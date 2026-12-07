@@ -1,0 +1,4 @@
+Polices embarquées (SIL Open Font License 1.1, redistribution et intégration autorisées) :
+- Carlito (métriquement compatible Calibri) et Caladea (compatible Cambria) — Google / Carlito & Caladea projects
+- Liberation Sans et Liberation Serif (compatibles Arial et Times New Roman) — Red Hat, Inc.
+Texte complet de la licence : https://openfontlicense.org

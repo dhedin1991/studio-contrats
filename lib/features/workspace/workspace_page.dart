@@ -2,9 +2,9 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../editor/editor_page.dart';
 import '../dashboard/dashboard_page.dart';
 import '../documents/document_list_page.dart';
-import '../documents/editor_placeholder.dart';
 import '../settings/settings_page.dart';
 import 'workspace_controller.dart';
 import 'workspace_models.dart';
@@ -455,7 +455,7 @@ class TabContent extends StatelessWidget {
       Section.favorites =>
         const DocumentListPage(title: 'Favoris', favoritesOnly: true),
       Section.settings => const SettingsPage(),
-      Section.editor => EditorPlaceholder(docId: tab.docId!),
+      Section.editor => EditorPage(docId: tab.docId!),
       _ => _ComingSoon(section: tab.section),
     };
   }

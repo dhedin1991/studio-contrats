@@ -99,6 +99,35 @@ class DocumentRepository {
     return rows.map(DocumentRecord.fromMap).toList();
   }
 
+  Future<String?> loadContent(String id) async {
+    final rows = await _db.query('documents',
+        columns: ['content'], where: 'id = ?', whereArgs: [id]);
+    return rows.isEmpty ? null : rows.first['content'] as String;
+  }
+
+  /// Enregistre le contenu. Avec [snapshot], une version est ajoutée à l'historique.
+  Future<void> saveContent(String id, String content, {bool snapshot = false}) async {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    await _db.transaction((txn) async {
+      await txn.update('documents', {'content': content, 'updated_at': now},
+          where: 'id = ?', whereArgs: [id]);
+      if (snapshot) {
+        await txn.insert('document_versions', {
+          'id': newId(),
+          'document_id': id,
+          'content': content,
+          'created_at': now,
+        });
+      }
+    });
+  }
+
+  Future<int> versionCount(String id) async {
+    final rows = await _db.rawQuery(
+        'SELECT COUNT(*) AS n FROM document_versions WHERE document_id = ?', [id]);
+    return (rows.first['n'] as int?) ?? 0;
+  }
+
   Future<void> rename(String id, String title) async {
     await _db.update(
       'documents',

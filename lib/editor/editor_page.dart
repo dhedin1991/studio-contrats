@@ -1,0 +1,393 @@
+import 'dart:async';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../core/providers.dart';
+import '../engine/layout.dart';
+import '../engine/model.dart';
+import '../features/documents/document_repository.dart';
+import 'doc_controller.dart';
+import 'editor_toolbar.dart';
+import 'page_preview.dart';
+
+/// Éditeur : rédaction à gauche, aperçu A4 fidèle à droite (onglets sur petit écran).
+class EditorPage extends ConsumerStatefulWidget {
+  const EditorPage({super.key, required this.docId});
+
+  final String docId;
+
+  @override
+  ConsumerState<EditorPage> createState() => _EditorPageState();
+}
+
+class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObserver {
+  late final DocumentRepository _repo;
+  DocController? _doc;
+  LayoutResult? _layout;
+  Timer? _layoutTimer;
+  Timer? _saveTimer;
+  DateTime _lastSnapshot = DateTime.fromMillisecondsSinceEpoch(0);
+  bool _dirty = false;
+  String _status = '';
+  String? _error;
+  double _zoom = 1.0;
+  bool _showPreview = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _repo = ref.read(documentRepositoryProvider);
+    WidgetsBinding.instance.addObserver(this);
+    _load();
+  }
+
+  Future<void> _load() async {
+    try {
+      final content = await _repo.loadContent(widget.docId);
+      if (content == null) {
+        if (mounted) setState(() => _error = 'Document introuvable.');
+        return;
+      }
+      final model = DocModel.fromJsonString(content);
+      final doc = DocController(model, onChanged: _onChanged);
+      if (!mounted) {
+        doc.dispose();
+        return;
+      }
+      setState(() {
+        _doc = doc;
+        _layout = paginate(model);
+        _status = 'Enregistré';
+      });
+    } catch (e) {
+      if (mounted) setState(() => _error = 'Ouverture impossible : $e');
+    }
+  }
+
+  void _onChanged() {
+    _dirty = true;
+    _layoutTimer?.cancel();
+    _layoutTimer = Timer(const Duration(milliseconds: 120), _relayout);
+    _saveTimer?.cancel();
+    _saveTimer = Timer(const Duration(milliseconds: 800), _save);
+    if (mounted && _status != 'Modifications en cours…') {
+      setState(() => _status = 'Modifications en cours…');
+    }
+  }
+
+  void _relayout() {
+    final d = _doc;
+    if (!mounted || d == null) return;
+    setState(() => _layout = paginate(d.snapshot()));
+  }
+
+  Future<void> _save() async {
+    final d = _doc;
+    if (d == null || !_dirty) return;
+    final json = d.snapshot().toJsonString();
+    _dirty = false;
+    final now = DateTime.now();
+    final snap = now.difference(_lastSnapshot) > const Duration(minutes: 5);
+    if (snap) _lastSnapshot = now;
+    try {
+      await _repo.saveContent(widget.docId, json, snapshot: snap);
+      if (mounted) {
+        ref.read(documentsRevisionProvider.notifier).state++;
+        setState(() => _status = 'Enregistré');
+      }
+    } catch (e) {
+      _dirty = true;
+      if (mounted) setState(() => _status = "Erreur d'enregistrement : $e");
+    }
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive) {
+      _saveTimer?.cancel();
+      _save();
+    }
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _layoutTimer?.cancel();
+    _saveTimer?.cancel();
+    final d = _doc;
+    if (d != null && _dirty) {
+      // Dernier enregistrement : l'onglet est fermé sans perte.
+      unawaited(_repo.saveContent(widget.docId, d.snapshot().toJsonString(), snapshot: true));
+    }
+    d?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    if (_error != null) return Center(child: Text(_error!));
+    final doc = _doc;
+    final layout = _layout;
+    if (doc == null || layout == null) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    return LayoutBuilder(builder: (context, box) {
+      final wide = box.maxWidth >= 900;
+      return Column(
+        children: [
+          EditorToolbar(doc: doc),
+          const Divider(height: 1),
+          Expanded(
+            child: wide
+                ? Row(
+                    children: [
+                      Expanded(child: _EditArea(doc: doc)),
+                      const VerticalDivider(width: 1),
+                      Expanded(child: PagePreview(layout: layout, zoom: _zoom)),
+                    ],
+                  )
+                : (_showPreview
+                    ? PagePreview(layout: layout, zoom: _zoom)
+                    : _EditArea(doc: doc)),
+          ),
+          const Divider(height: 1),
+          _statusBar(layout, wide),
+        ],
+      );
+    });
+  }
+
+  Widget _statusBar(LayoutResult layout, bool wide) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      height: 36,
+      color: scheme.surface,
+      padding: const EdgeInsets.symmetric(horizontal: 8),
+      child: Row(
+        children: [
+          Expanded(
+            child: Text(
+              '$_status · ${layout.pageCount} page${layout.pageCount > 1 ? 's' : ''}',
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(fontSize: 12, color: scheme.onSurface.withAlpha(170)),
+            ),
+          ),
+          if (!wide)
+            TextButton.icon(
+              onPressed: () => setState(() => _showPreview = !_showPreview),
+              icon: Icon(_showPreview ? Icons.edit : Icons.visibility_outlined, size: 16),
+              label: Text(_showPreview ? 'Rédaction' : 'Aperçu A4'),
+            ),
+          IconButton(
+            tooltip: "Réduire l'aperçu",
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.zoom_out, size: 18),
+            onPressed: () => setState(() => _zoom = (_zoom - 0.25).clamp(0.5, 3.0)),
+          ),
+          Text('${(_zoom * 100).round()} %', style: const TextStyle(fontSize: 12)),
+          IconButton(
+            tooltip: "Agrandir l'aperçu",
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(Icons.zoom_in, size: 18),
+            onPressed: () => setState(() => _zoom = (_zoom + 0.25).clamp(0.5, 3.0)),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _EditArea extends StatelessWidget {
+  const _EditArea({required this.doc});
+
+  final DocController doc;
+
+  @override
+  Widget build(BuildContext context) {
+    return Container(
+      color: Colors.white,
+      child: AnimatedBuilder(
+        animation: doc,
+        builder: (context, _) {
+          final blocks = doc.model.blocks;
+          final numbers = <int>[];
+          var n = 0;
+          for (final b in blocks) {
+            if (b is Paragraph && b.list == ListKind.numbered) {
+              n++;
+              numbers.add(n);
+            } else {
+              n = 0;
+              numbers.add(0);
+            }
+          }
+          return ListView.builder(
+            padding: const EdgeInsets.fromLTRB(4, 12, 16, 160),
+            itemCount: blocks.length,
+            itemBuilder: (_, i) => _BlockTile(
+              key: ValueKey(blocks[i].id),
+              doc: doc,
+              block: blocks[i],
+              index: i,
+              number: numbers[i],
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+class _BlockTile extends StatelessWidget {
+  const _BlockTile({
+    super.key,
+    required this.doc,
+    required this.block,
+    required this.index,
+    required this.number,
+  });
+
+  final DocController doc;
+  final Block block;
+  final int index;
+  final int number;
+
+  @override
+  Widget build(BuildContext context) {
+    final b = block;
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        _gutter(context),
+        Expanded(
+          child: switch (b) {
+            Paragraph() => _paragraph(b),
+            TableBlock() => _table(b),
+            _ => _pageBreak(context),
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _gutter(BuildContext context) {
+    return PopupMenuButton<String>(
+      tooltip: 'Options du bloc',
+      padding: EdgeInsets.zero,
+      iconSize: 16,
+      icon: const Icon(Icons.more_vert, size: 16, color: Colors.black38),
+      constraints: const BoxConstraints(minWidth: 28),
+      onSelected: (v) {
+        switch (v) {
+          case 'add':
+            doc.insertParagraphAfter(block.id);
+          case 'up':
+            doc.moveBlock(block.id, -1);
+          case 'down':
+            doc.moveBlock(block.id, 1);
+          case 'merge':
+            doc.mergeWithPrevious(block.id);
+          case 'delete':
+            doc.deleteBlock(block.id);
+        }
+      },
+      itemBuilder: (_) => [
+        const PopupMenuItem(value: 'add', child: Text('Ajouter un paragraphe dessous')),
+        const PopupMenuItem(value: 'up', child: Text('Monter')),
+        const PopupMenuItem(value: 'down', child: Text('Descendre')),
+        if (block is Paragraph && index > 0 && doc.model.blocks[index - 1] is Paragraph)
+          const PopupMenuItem(value: 'merge', child: Text('Fusionner avec le précédent')),
+        const PopupMenuItem(value: 'delete', child: Text('Supprimer ce bloc')),
+      ],
+    );
+  }
+
+  Widget _paragraph(Paragraph p) {
+    final ctl = doc.controllerFor(p.id, p.runs, lineHeight: p.lineHeight);
+    final focus = doc.focusNodeFor(p.id);
+    final style = toTextStyle(ctl.typing, lineHeight: p.lineHeight);
+    final isOnlyEmpty = doc.model.blocks.length == 1 && ctl.text.isEmpty;
+    final marker = switch (p.list) {
+      ListKind.bullet => '•',
+      ListKind.numbered => '$number.',
+      ListKind.none => null,
+    };
+    return Padding(
+      padding: EdgeInsets.only(
+        left: p.indent,
+        top: p.spaceBefore.clamp(0, 14).toDouble(),
+        bottom: p.spaceAfter.clamp(0, 10).toDouble(),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          if (marker != null) SizedBox(width: kListIndent, child: Text(marker, style: style)),
+          Expanded(
+            child: TextField(
+              controller: ctl,
+              focusNode: focus,
+              maxLines: null,
+              keyboardType: TextInputType.multiline,
+              textAlign: toTextAlign(p.align),
+              style: style,
+              cursorColor: Colors.black,
+              decoration: InputDecoration.collapsed(
+                hintText: isOnlyEmpty ? 'Écrivez votre document ici…' : null,
+                hintStyle: const TextStyle(color: Colors.black38),
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _table(TableBlock t) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: Table(
+        border: TableBorder.all(color: Colors.black38, width: 0.7),
+        children: [
+          for (var r = 0; r < t.rowCount; r++)
+            TableRow(children: [
+              for (var c = 0; c < t.colCount; c++) _cell(t, r, c),
+            ]),
+        ],
+      ),
+    );
+  }
+
+  Widget _cell(TableBlock t, int r, int c) {
+    final key = DocController.cellKey(t.id, r, c);
+    final ctl = doc.controllerFor(key, t.cells[r][c]);
+    return Padding(
+      padding: const EdgeInsets.all(4),
+      child: TextField(
+        controller: ctl,
+        focusNode: doc.focusNodeFor(key),
+        maxLines: null,
+        style: toTextStyle(ctl.typing),
+        cursorColor: Colors.black,
+        decoration: const InputDecoration.collapsed(hintText: ''),
+      ),
+    );
+  }
+
+  Widget _pageBreak(BuildContext context) {
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 8),
+      child: Row(
+        children: const [
+          Expanded(child: Divider(color: Colors.black38)),
+          Padding(
+            padding: EdgeInsets.symmetric(horizontal: 10),
+            child: Text('Saut de page',
+                style: TextStyle(color: Colors.black54, fontSize: 12)),
+          ),
+          Expanded(child: Divider(color: Colors.black38)),
+        ],
+      ),
+    );
+  }
+}

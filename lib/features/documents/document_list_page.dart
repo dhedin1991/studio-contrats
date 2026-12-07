@@ -52,7 +52,7 @@ Future<void> promptNewDocument(BuildContext context, WidgetRef ref,
     ),
   );
   final title = titleCtrl.text;
-  titleCtrl.dispose();
+  Future.delayed(const Duration(milliseconds: 500), titleCtrl.dispose);
   if (ok != true) return;
   try {
     final doc = await ref
@@ -104,7 +104,7 @@ class DocumentTile extends ConsumerWidget {
         ),
       );
       final name = ctrl.text;
-      ctrl.dispose();
+      Future.delayed(const Duration(milliseconds: 500), ctrl.dispose);
       if (ok == true) {
         await repo.rename(doc.id, name);
         refresh();

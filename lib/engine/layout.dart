@@ -1,0 +1,281 @@
+import 'dart:math' as math;
+
+import 'package:flutter/painting.dart';
+
+import 'model.dart';
+
+/// Moteur de mise en page : découpe un [DocModel] en pages A4.
+/// Le même résultat sert à l'aperçu et (plus tard) aux exports PDF / DOCX.
+
+const double kListIndent = 22;
+const double kCellPadding = 4;
+const double kMinRowHeight = 20;
+
+TextStyle toTextStyle(CharStyle s, {double lineHeight = 1.15}) => TextStyle(
+      fontFamily: s.font,
+      fontSize: s.size,
+      fontWeight: s.bold ? FontWeight.w700 : FontWeight.w400,
+      fontStyle: s.italic ? FontStyle.italic : FontStyle.normal,
+      decoration: s.underline ? TextDecoration.underline : TextDecoration.none,
+      color: Color(s.color),
+      height: lineHeight,
+      leadingDistribution: TextLeadingDistribution.even,
+    );
+
+TextAlign toTextAlign(Align a) => switch (a) {
+      Align.left => TextAlign.left,
+      Align.center => TextAlign.center,
+      Align.right => TextAlign.right,
+      Align.justify => TextAlign.justify,
+    };
+
+/// Construit un TextPainter identique pour la mise en page et le dessin.
+TextPainter buildPainter(
+  List<TextRun> runs, {
+  required double width,
+  Align align = Align.left,
+  double lineHeight = 1.15,
+}) {
+  final hasText = runs.any((r) => r.text.isNotEmpty);
+  final base = runs.isEmpty ? const CharStyle() : runs.first.style;
+  final span = hasText
+      ? TextSpan(children: [
+          for (final r in runs)
+            if (r.text.isNotEmpty)
+              TextSpan(text: r.text, style: toTextStyle(r.style, lineHeight: lineHeight))
+        ])
+      : TextSpan(text: ' ', style: toTextStyle(base, lineHeight: lineHeight));
+  final tp = TextPainter(
+    text: span,
+    textDirection: TextDirection.ltr,
+    textAlign: toTextAlign(align),
+  );
+  final w = math.max(1.0, width);
+  tp.layout(minWidth: w, maxWidth: w);
+  return tp;
+}
+
+List<TextRun> sliceRuns(List<TextRun> runs, int start, int end) {
+  final out = <TextRun>[];
+  var pos = 0;
+  for (final r in runs) {
+    final rs = pos;
+    final re = pos + r.text.length;
+    pos = re;
+    final a = math.max(start, rs);
+    final b = math.min(end, re);
+    if (a < b) out.add(TextRun(r.text.substring(a - rs, b - rs), r.style));
+  }
+  if (out.isEmpty) {
+    out.add(TextRun('', runs.isEmpty ? const CharStyle() : runs.first.style));
+  }
+  return out;
+}
+
+abstract class Placed {
+  const Placed(this.rect);
+
+  final Rect rect;
+}
+
+class PlacedText extends Placed {
+  const PlacedText({
+    required Rect rect,
+    required this.runs,
+    required this.align,
+    required this.lineHeight,
+    required this.blockId,
+    this.marker,
+    this.markerStyle,
+    this.continues = false,
+  }) : super(rect);
+
+  final List<TextRun> runs;
+  final Align align;
+  final double lineHeight;
+  final String blockId;
+  final String? marker;
+  final CharStyle? markerStyle;
+
+  /// Le paragraphe continue sur la page suivante.
+  final bool continues;
+
+  String get text => runs.map((r) => r.text).join();
+}
+
+class PlacedCell {
+  const PlacedCell(this.rect, this.runs, this.row, this.col);
+
+  final Rect rect;
+  final List<TextRun> runs;
+  final int row;
+  final int col;
+}
+
+class PlacedTable extends Placed {
+  const PlacedTable({
+    required Rect rect,
+    required this.cells,
+    required this.borders,
+    required this.blockId,
+  }) : super(rect);
+
+  final List<PlacedCell> cells;
+  final bool borders;
+  final String blockId;
+}
+
+class LayoutResult {
+  const LayoutResult(this.pages, this.setup);
+
+  final List<List<Placed>> pages;
+  final PageSetup setup;
+
+  int get pageCount => pages.length;
+}
+
+LayoutResult paginate(DocModel doc) {
+  final s = doc.setup;
+  final left = s.marginLeft;
+  final contentW = s.contentWidth;
+  final bottom = s.pageHeight - s.marginBottom;
+
+  final pages = <List<Placed>>[[]];
+  var y = s.marginTop;
+  var atTop = true;
+  var numbered = 0;
+
+  void newPage() {
+    pages.add([]);
+    y = s.marginTop;
+    atTop = true;
+  }
+
+  for (final block in doc.blocks) {
+    if (block is! Paragraph) numbered = 0;
+
+    if (block is PageBreakBlock) {
+      newPage();
+      continue;
+    }
+
+    if (block is Paragraph) {
+      String? marker;
+      if (block.list == ListKind.numbered) {
+        numbered++;
+        marker = '$numbered.';
+      } else {
+        numbered = 0;
+        if (block.list == ListKind.bullet) marker = '•';
+      }
+      final indentX = block.indent + (block.list == ListKind.none ? 0 : kListIndent);
+      final width = contentW - indentX;
+      final tp = buildPainter(block.runs,
+          width: width, align: block.align, lineHeight: block.lineHeight);
+      final lines = tp.computeLineMetrics();
+      final n = lines.length;
+      final tops = List<double>.filled(n + 1, 0);
+      for (var i = 0; i < n; i++) {
+        tops[i + 1] = tops[i] + lines[i].height;
+      }
+      final total = block.text.length;
+      int lineStart(int i) {
+        if (i <= 0) return 0;
+        if (i >= n) return total;
+        final pos = tp.getPositionForOffset(Offset(1, tops[i] + lines[i].height / 2));
+        return tp.getLineBoundary(pos).start.clamp(0, total);
+      }
+
+      if (!atTop) y += block.spaceBefore;
+      var a = 0;
+      while (a < n) {
+        final avail = bottom - y;
+        var fit = 0;
+        var h = 0.0;
+        while (a + fit < n && h + lines[a + fit].height <= avail + 0.01) {
+          h += lines[a + fit].height;
+          fit++;
+        }
+        final remaining = n - a;
+        if (fit < remaining) {
+          // Lignes veuves / orphelines : au moins 2 lignes de chaque côté si possible.
+          if (n >= 4) {
+            if (remaining - fit == 1) fit--;
+            if (a == 0 && fit == 1) fit = 0;
+          }
+          if (fit <= 0) {
+            if (atTop) {
+              fit = 1;
+            } else {
+              newPage();
+              continue;
+            }
+          }
+          h = tops[a + fit] - tops[a];
+        }
+        final startChar = lineStart(a);
+        final endChar = lineStart(a + fit);
+        final first = a == 0;
+        pages.last.add(PlacedText(
+          rect: Rect.fromLTWH(left + indentX, y, width, h),
+          runs: sliceRuns(block.runs, startChar, endChar),
+          align: block.align,
+          lineHeight: block.lineHeight,
+          blockId: block.id,
+          marker: first ? marker : null,
+          markerStyle: first ? block.runs.first.style : null,
+          continues: a + fit < n,
+        ));
+        y += h;
+        atTop = false;
+        a += fit;
+        if (a < n) newPage();
+      }
+      y += block.spaceAfter;
+      continue;
+    }
+
+    if (block is TableBlock) {
+      final cols = block.colCount;
+      final colW = contentW / cols;
+      var curCells = <PlacedCell>[];
+      var fragTop = y;
+
+      void flush() {
+        if (curCells.isNotEmpty) {
+          pages.last.add(PlacedTable(
+            rect: Rect.fromLTWH(left, fragTop, contentW, y - fragTop),
+            cells: curCells,
+            borders: block.borders,
+            blockId: block.id,
+          ));
+        }
+        curCells = [];
+      }
+
+      for (var r = 0; r < block.rowCount; r++) {
+        var rowH = kMinRowHeight;
+        for (var c = 0; c < cols; c++) {
+          final tp = buildPainter(block.cells[r][c], width: colW - 2 * kCellPadding);
+          rowH = math.max(rowH, tp.height + 2 * kCellPadding);
+        }
+        if (y + rowH > bottom + 0.01 && !atTop) {
+          flush();
+          newPage();
+          fragTop = y;
+        }
+        for (var c = 0; c < cols; c++) {
+          curCells.add(PlacedCell(
+              Rect.fromLTWH(left + c * colW, y, colW, rowH), block.cells[r][c], r, c));
+        }
+        y += rowH;
+        atTop = false;
+      }
+      flush();
+      y += 6;
+    }
+  }
+
+  if (pages.length > 1 && pages.last.isEmpty) pages.removeLast();
+  return LayoutResult(pages, s);
+}

@@ -10,4 +10,5 @@ Plan de développement : phases 1 à 8 (fondations, moteur documentaire, graphis
 
 ## État
 
-- Phase 1 en cours : espace de travail à onglets (colonnes, fenêtres flottantes), tableau de bord, base locale, gestion des documents.
+- Phase 1 : espace de travail à onglets (colonnes, fenêtres flottantes), tableau de bord, base locale, gestion des documents.
+- Phase 2 : moteur documentaire (modèle de document, pagination A4, texte riche, tableaux, listes, sauts de page, aperçu fidèle, enregistrement automatique, historique des versions).

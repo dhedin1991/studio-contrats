@@ -1,0 +1,385 @@
+import 'package:flutter/material.dart';
+
+import '../engine/model.dart';
+import 'doc_controller.dart';
+
+const _palette = <int>[
+  0xFF000000,
+  0xFF444444,
+  0xFF1F3A6E,
+  0xFF1F5FD6,
+  0xFFC0392B,
+  0xFF1E8449,
+  0xFFD68910,
+  0xFF7D3C98,
+  0xFFA8842C,
+  0xFF808080,
+];
+
+const _mmPerPt = 25.4 / 72;
+
+String _sizeLabel(double s) => s == s.roundToDouble() ? s.toInt().toString() : s.toString();
+
+class EditorToolbar extends StatelessWidget {
+  const EditorToolbar({super.key, required this.doc});
+
+  final DocController doc;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Container(
+      color: scheme.surfaceContainerHighest,
+      height: 46,
+      // Les boutons ne doivent pas voler le focus au champ de texte.
+      child: ExcludeFocus(
+        child: AnimatedBuilder(
+          animation: doc,
+          builder: (context, _) {
+            final st = doc.currentStyle;
+            final p = doc.activeParagraph;
+            return ListView(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 6),
+              children: [
+                _menu<ParaPreset>(
+                  context,
+                  label: p?.preset.label ?? 'Style',
+                  width: 108,
+                  tooltip: 'Style de paragraphe',
+                  items: {for (final v in ParaPreset.values) v: v.label},
+                  onSelected: doc.setPreset,
+                ),
+                _menu<String>(
+                  context,
+                  label: (kFonts[st.font] ?? st.font).split(' (').first,
+                  width: 122,
+                  tooltip: 'Police',
+                  items: {for (final e in kFonts.entries) e.key: e.value},
+                  onSelected: (f) => doc.applyCharStyle((s) => s.copyWith(font: f)),
+                ),
+                _menu<double>(
+                  context,
+                  label: _sizeLabel(st.size),
+                  width: 52,
+                  tooltip: 'Taille',
+                  items: {for (final s in kFontSizes) s: _sizeLabel(s)},
+                  onSelected: (v) => doc.applyCharStyle((s) => s.copyWith(size: v)),
+                ),
+                _sep(),
+                _btn(context, Icons.format_bold, 'Gras', st.bold,
+                    () => doc.applyCharStyle((s) => s.copyWith(bold: !st.bold))),
+                _btn(context, Icons.format_italic, 'Italique', st.italic,
+                    () => doc.applyCharStyle((s) => s.copyWith(italic: !st.italic))),
+                _btn(context, Icons.format_underlined, 'Souligné', st.underline,
+                    () => doc.applyCharStyle((s) => s.copyWith(underline: !st.underline))),
+                PopupMenuButton<int>(
+                  tooltip: 'Couleur du texte',
+                  icon: Icon(Icons.format_color_text, size: 20, color: Color(st.color)),
+                  onSelected: (c) => doc.applyCharStyle((s) => s.copyWith(color: c)),
+                  itemBuilder: (_) => [
+                    for (final c in _palette)
+                      PopupMenuItem(
+                        value: c,
+                        height: 36,
+                        child: Row(children: [
+                          Container(
+                            width: 18,
+                            height: 18,
+                            decoration: BoxDecoration(
+                                color: Color(c),
+                                shape: BoxShape.circle,
+                                border: Border.all(color: Colors.black26)),
+                          ),
+                        ]),
+                      ),
+                  ],
+                ),
+                _sep(),
+                _btn(context, Icons.format_align_left, 'Aligner à gauche',
+                    p?.align == Align.left, () => doc.setAlign(Align.left)),
+                _btn(context, Icons.format_align_center, 'Centrer',
+                    p?.align == Align.center, () => doc.setAlign(Align.center)),
+                _btn(context, Icons.format_align_right, 'Aligner à droite',
+                    p?.align == Align.right, () => doc.setAlign(Align.right)),
+                _btn(context, Icons.format_align_justify, 'Justifier',
+                    p?.align == Align.justify, () => doc.setAlign(Align.justify)),
+                _sep(),
+                _btn(context, Icons.format_list_bulleted, 'Liste à puces',
+                    p?.list == ListKind.bullet, () => doc.toggleList(ListKind.bullet)),
+                _btn(context, Icons.format_list_numbered, 'Liste numérotée',
+                    p?.list == ListKind.numbered, () => doc.toggleList(ListKind.numbered)),
+                _btn(context, Icons.format_indent_decrease, 'Réduire le retrait', false,
+                    () => doc.changeIndent(-18)),
+                _btn(context, Icons.format_indent_increase, 'Augmenter le retrait', false,
+                    () => doc.changeIndent(18)),
+                PopupMenuButton<String>(
+                  tooltip: 'Interligne et espacement',
+                  icon: const Icon(Icons.format_line_spacing, size: 20),
+                  onSelected: (v) {
+                    final parts = v.split(':');
+                    final n = double.parse(parts[1]);
+                    switch (parts[0]) {
+                      case 'lh':
+                        doc.setLineHeight(n);
+                      case 'sb':
+                        doc.setSpaceBefore(n);
+                      case 'sa':
+                        doc.setSpaceAfter(n);
+                    }
+                  },
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(enabled: false, height: 28, child: Text('Interligne')),
+                    PopupMenuItem(value: 'lh:1.0', child: Text('Simple')),
+                    PopupMenuItem(value: 'lh:1.15', child: Text('1,15')),
+                    PopupMenuItem(value: 'lh:1.5', child: Text('1,5')),
+                    PopupMenuItem(value: 'lh:2.0', child: Text('Double')),
+                    PopupMenuDivider(),
+                    PopupMenuItem(enabled: false, height: 28, child: Text('Espace après')),
+                    PopupMenuItem(value: 'sa:0', child: Text('0 pt')),
+                    PopupMenuItem(value: 'sa:6', child: Text('6 pt')),
+                    PopupMenuItem(value: 'sa:12', child: Text('12 pt')),
+                    PopupMenuItem(value: 'sa:18', child: Text('18 pt')),
+                    PopupMenuDivider(),
+                    PopupMenuItem(enabled: false, height: 28, child: Text('Espace avant')),
+                    PopupMenuItem(value: 'sb:0', child: Text('0 pt')),
+                    PopupMenuItem(value: 'sb:6', child: Text('6 pt')),
+                    PopupMenuItem(value: 'sb:12', child: Text('12 pt')),
+                    PopupMenuItem(value: 'sb:18', child: Text('18 pt')),
+                  ],
+                ),
+                _sep(),
+                PopupMenuButton<String>(
+                  tooltip: 'Insérer',
+                  icon: const Icon(Icons.add_box_outlined, size: 20),
+                  onSelected: (v) => _insert(context, v),
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: 'pagebreak', child: Text('Saut de page')),
+                    const PopupMenuItem(value: 'table', child: Text('Tableau…')),
+                    if (doc.activeTable != null) ...const [
+                      PopupMenuDivider(),
+                      PopupMenuItem(value: 'rowAfter', child: Text('Tableau : ajouter une ligne')),
+                      PopupMenuItem(value: 'colAfter', child: Text('Tableau : ajouter une colonne')),
+                      PopupMenuItem(value: 'delRow', child: Text('Tableau : supprimer la ligne')),
+                      PopupMenuItem(value: 'delCol', child: Text('Tableau : supprimer la colonne')),
+                      PopupMenuItem(value: 'borders', child: Text('Tableau : afficher / masquer les bordures')),
+                      PopupMenuItem(value: 'delTable', child: Text('Tableau : supprimer')),
+                    ],
+                  ],
+                ),
+                _btn(context, Icons.tune, 'Mise en page (marges, orientation)', false,
+                    () => _pageSetup(context)),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _sep() => const SizedBox(
+      width: 14, child: Center(child: SizedBox(height: 22, child: VerticalDivider(width: 1))));
+
+  Widget _btn(BuildContext context, IconData icon, String tip, bool selected,
+      VoidCallback onTap) {
+    final scheme = Theme.of(context).colorScheme;
+    return IconButton(
+      tooltip: tip,
+      visualDensity: VisualDensity.compact,
+      onPressed: onTap,
+      icon: Icon(icon, size: 20, color: selected ? scheme.primary : null),
+      style: IconButton.styleFrom(
+        backgroundColor: selected ? scheme.primary.withAlpha(36) : null,
+      ),
+    );
+  }
+
+  Widget _menu<T>(
+    BuildContext context, {
+    required String label,
+    required double width,
+    required String tooltip,
+    required Map<T, String> items,
+    required void Function(T) onSelected,
+  }) {
+    final scheme = Theme.of(context).colorScheme;
+    return PopupMenuButton<T>(
+      tooltip: tooltip,
+      onSelected: onSelected,
+      itemBuilder: (_) => [
+        for (final e in items.entries) PopupMenuItem<T>(value: e.key, child: Text(e.value)),
+      ],
+      child: Container(
+        width: width,
+        height: 32,
+        margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+        padding: const EdgeInsets.only(left: 8, right: 2),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(label,
+                  overflow: TextOverflow.ellipsis, style: const TextStyle(fontSize: 12.5)),
+            ),
+            const Icon(Icons.arrow_drop_down, size: 18),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _insert(BuildContext context, String v) async {
+    switch (v) {
+      case 'pagebreak':
+        doc.insertPageBreak();
+      case 'table':
+        var rows = 3;
+        var cols = 3;
+        final ok = await showDialog<bool>(
+          context: context,
+          builder: (dialogContext) => StatefulBuilder(
+            builder: (_, setState) => AlertDialog(
+              title: const Text('Insérer un tableau'),
+              content: Row(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Expanded(
+                    child: DropdownButtonFormField<int>(
+                      value: rows,
+                      decoration: const InputDecoration(labelText: 'Lignes'),
+                      items: [
+                        for (var i = 1; i <= 30; i++)
+                          DropdownMenuItem(value: i, child: Text('$i'))
+                      ],
+                      onChanged: (x) => setState(() => rows = x ?? rows),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: DropdownButtonFormField<int>(
+                      value: cols,
+                      decoration: const InputDecoration(labelText: 'Colonnes'),
+                      items: [
+                        for (var i = 1; i <= 8; i++)
+                          DropdownMenuItem(value: i, child: Text('$i'))
+                      ],
+                      onChanged: (x) => setState(() => cols = x ?? cols),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(false),
+                    child: const Text('Annuler')),
+                FilledButton(
+                    onPressed: () => Navigator.of(dialogContext).pop(true),
+                    child: const Text('Insérer')),
+              ],
+            ),
+          ),
+        );
+        if (ok == true) doc.insertTable(rows, cols);
+      default:
+        doc.tableOp(v);
+    }
+  }
+
+  Future<void> _pageSetup(BuildContext context) async {
+    final s = doc.model.setup;
+    var landscape = s.landscape;
+    var numbers = s.showPageNumbers;
+    String mm(double pt) => (pt * _mmPerPt).toStringAsFixed(0);
+    final top = TextEditingController(text: mm(s.marginTop));
+    final bottom = TextEditingController(text: mm(s.marginBottom));
+    final left = TextEditingController(text: mm(s.marginLeft));
+    final right = TextEditingController(text: mm(s.marginRight));
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (dialogContext) => StatefulBuilder(
+        builder: (_, setState) => AlertDialog(
+          title: const Text('Mise en page (A4)'),
+          content: SizedBox(
+            width: 380,
+            child: SingleChildScrollView(
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  SegmentedButton<bool>(
+                    segments: const [
+                      ButtonSegment(value: false, label: Text('Portrait')),
+                      ButtonSegment(value: true, label: Text('Paysage')),
+                    ],
+                    selected: {landscape},
+                    onSelectionChanged: (v) => setState(() => landscape = v.first),
+                  ),
+                  const SizedBox(height: 14),
+                  const Text('Marges (mm)'),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    Expanded(child: _num(top, 'Haut')),
+                    const SizedBox(width: 8),
+                    Expanded(child: _num(bottom, 'Bas')),
+                  ]),
+                  const SizedBox(height: 8),
+                  Row(children: [
+                    Expanded(child: _num(left, 'Gauche')),
+                    const SizedBox(width: 8),
+                    Expanded(child: _num(right, 'Droite')),
+                  ]),
+                  SwitchListTile(
+                    contentPadding: EdgeInsets.zero,
+                    title: const Text('Numéroter les pages'),
+                    value: numbers,
+                    onChanged: (v) => setState(() => numbers = v),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          actions: [
+            TextButton(
+                onPressed: () => Navigator.of(dialogContext).pop(false),
+                child: const Text('Annuler')),
+            FilledButton(
+                onPressed: () => Navigator.of(dialogContext).pop(true),
+                child: const Text('Appliquer')),
+          ],
+        ),
+      ),
+    );
+    double parse(TextEditingController c, double fallback) {
+      final v = double.tryParse(c.text.replaceAll(',', '.'));
+      if (v == null) return fallback;
+      return (v.clamp(5, 80) / _mmPerPt).toDouble();
+    }
+
+    if (ok == true) {
+      doc.updatePageSetup((st) {
+        st.landscape = landscape;
+        st.showPageNumbers = numbers;
+        st.marginTop = parse(top, st.marginTop);
+        st.marginBottom = parse(bottom, st.marginBottom);
+        st.marginLeft = parse(left, st.marginLeft);
+        st.marginRight = parse(right, st.marginRight);
+      });
+    }
+    // Libération différée : le dialogue joue encore son animation de fermeture.
+    Future.delayed(const Duration(milliseconds: 500), () {
+      for (final c in [top, bottom, left, right]) {
+        c.dispose();
+      }
+    });
+  }
+
+  Widget _num(TextEditingController c, String label) => TextField(
+        controller: c,
+        keyboardType: const TextInputType.numberWithOptions(decimal: true),
+        decoration: InputDecoration(labelText: label),
+      );
+}

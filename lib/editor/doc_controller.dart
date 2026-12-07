@@ -1,0 +1,346 @@
+import 'package:flutter/material.dart';
+
+import '../engine/model.dart';
+import 'styled_text_controller.dart';
+
+/// Chef d'orchestre de l'édition : modèle du document, contrôleurs de texte,
+/// focus, et opérations de structure (paragraphes, tableaux, sauts de page).
+class DocController extends ChangeNotifier {
+  DocController(this.model, {this.onChanged});
+
+  final DocModel model;
+
+  /// Appelé après toute modification (pour l'enregistrement automatique et la mise en page).
+  final VoidCallback? onChanged;
+
+  final Map<String, StyledTextController> _ctl = {};
+  final Map<String, FocusNode> _focus = {};
+  final List<StyledTextController> _graveyard = [];
+  String? activeKey;
+  bool _disposed = false;
+
+  // ---------------------------------------------------------------- contrôleurs
+
+  static String cellKey(String blockId, int r, int c) => '$blockId:$r:$c';
+
+  StyledTextController controllerFor(String key, List<TextRun> runs,
+      {double lineHeight = 1.15}) {
+    var c = _ctl[key];
+    if (c == null) {
+      c = StyledTextController(runs: runs, lineHeight: lineHeight)
+        ..onEdited = _edited
+        ..onNewline = _newline;
+      _ctl[key] = c;
+    }
+    c.lineHeight = lineHeight;
+    return c;
+  }
+
+  FocusNode focusNodeFor(String key) {
+    var f = _focus[key];
+    if (f == null) {
+      f = FocusNode();
+      f.addListener(() {
+        if (_focus[key]?.hasFocus == true && activeKey != key) {
+          activeKey = key;
+          notifyListeners();
+        }
+      });
+      _focus[key] = f;
+    }
+    return f;
+  }
+
+  StyledTextController? get activeController =>
+      activeKey == null ? null : _ctl[activeKey];
+
+  String? _keyOf(StyledTextController c) {
+    for (final e in _ctl.entries) {
+      if (identical(e.value, c)) return e.key;
+    }
+    return null;
+  }
+
+  void _edited() {
+    notifyListeners();
+    onChanged?.call();
+  }
+
+  /// Recopie le texte des contrôleurs dans le modèle.
+  DocModel snapshot() {
+    for (final b in model.blocks) {
+      if (b is Paragraph) {
+        final c = _ctl[b.id];
+        if (c != null) b.runs = c.toRuns();
+      } else if (b is TableBlock) {
+        for (var r = 0; r < b.rowCount; r++) {
+          for (var col = 0; col < b.colCount; col++) {
+            final c = _ctl[cellKey(b.id, r, col)];
+            if (c != null) b.cells[r][col] = c.toRuns();
+          }
+        }
+      }
+    }
+    return model;
+  }
+
+  void _resetControllers() {
+    _graveyard.addAll(_ctl.values);
+    _ctl.clear();
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      for (final c in _graveyard) {
+        c.dispose();
+      }
+      _graveyard.clear();
+    });
+  }
+
+  void _structureChanged({String? focusKey, int offset = 0}) {
+    _resetControllers();
+    notifyListeners();
+    onChanged?.call();
+    if (focusKey != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (_disposed) return;
+        focusNodeFor(focusKey).requestFocus();
+        final c = _ctl[focusKey];
+        if (c != null) {
+          c.selection = TextSelection.collapsed(offset: offset.clamp(0, c.text.length));
+        }
+      });
+    }
+  }
+
+  void refocus() {
+    final k = activeKey;
+    if (k != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!_disposed) focusNodeFor(k).requestFocus();
+      });
+    }
+  }
+
+  // ---------------------------------------------------------------- accès
+
+  int indexOfBlock(String id) => model.blocks.indexWhere((b) => b.id == id);
+
+  /// Bloc contenant le champ actif (paragraphe ou tableau).
+  Block? get activeBlock {
+    final k = activeKey;
+    if (k == null) return null;
+    final id = k.split(':').first;
+    final i = indexOfBlock(id);
+    return i < 0 ? null : model.blocks[i];
+  }
+
+  Paragraph? get activeParagraph {
+    final b = activeBlock;
+    return b is Paragraph ? b : null;
+  }
+
+  CharStyle get currentStyle => activeController?.currentStyle ?? const CharStyle();
+
+  // ---------------------------------------------------------------- texte
+
+  void applyCharStyle(CharStyle Function(CharStyle) fn) {
+    activeController?.applyStyle(fn);
+    refocus();
+  }
+
+  // ---------------------------------------------------------------- paragraphe
+
+  void _mutateParagraph(void Function(Paragraph p) fn, {bool reset = false}) {
+    final p = activeParagraph;
+    if (p == null) return;
+    final key = activeKey;
+    snapshot();
+    fn(p);
+    if (reset) {
+      _structureChanged(focusKey: key, offset: _ctl[key]?.selection.start ?? 0);
+    } else {
+      final c = _ctl[p.id];
+      c?.lineHeight = p.lineHeight;
+      notifyListeners();
+      onChanged?.call();
+      refocus();
+    }
+  }
+
+  void setAlign(Align a) => _mutateParagraph((p) => p.align = a);
+
+  void setLineHeight(double v) => _mutateParagraph((p) => p.lineHeight = v);
+
+  void setSpaceAfter(double v) => _mutateParagraph((p) => p.spaceAfter = v);
+
+  void setSpaceBefore(double v) => _mutateParagraph((p) => p.spaceBefore = v);
+
+  void changeIndent(double delta) =>
+      _mutateParagraph((p) => p.indent = (p.indent + delta).clamp(0, 200).toDouble());
+
+  void toggleList(ListKind kind) =>
+      _mutateParagraph((p) => p.list = p.list == kind ? ListKind.none : kind);
+
+  void setPreset(ParaPreset preset) =>
+      _mutateParagraph((p) => p.applyPreset(preset), reset: true);
+
+  // ---------------------------------------------------------------- structure
+
+  Paragraph insertParagraphAfter(String blockId, {List<TextRun>? runs}) {
+    snapshot();
+    final i = indexOfBlock(blockId);
+    final base = i >= 0 && model.blocks[i] is Paragraph
+        ? (model.blocks[i] as Paragraph).copyEmpty()
+        : Paragraph();
+    if (runs != null) base.runs = runs;
+    model.blocks.insert(i < 0 ? model.blocks.length : i + 1, base);
+    _structureChanged(focusKey: base.id);
+    return base;
+  }
+
+  void insertPageBreak() {
+    snapshot();
+    final i = activeBlock == null ? model.blocks.length - 1 : indexOfBlock(activeBlock!.id);
+    final after = Paragraph();
+    model.blocks.insertAll(i + 1, [PageBreakBlock(), after]);
+    _structureChanged(focusKey: after.id);
+  }
+
+  void insertTable(int rows, int cols) {
+    snapshot();
+    final i = activeBlock == null ? model.blocks.length - 1 : indexOfBlock(activeBlock!.id);
+    final table = TableBlock.empty(rows, cols);
+    final after = Paragraph();
+    model.blocks.insertAll(i + 1, [table, after]);
+    _structureChanged(focusKey: cellKey(table.id, 0, 0));
+  }
+
+  void deleteBlock(String id) {
+    snapshot();
+    final i = indexOfBlock(id);
+    if (i < 0) return;
+    model.blocks.removeAt(i);
+    if (model.blocks.isEmpty) model.blocks.add(Paragraph());
+    final next = model.blocks[i.clamp(0, model.blocks.length - 1)];
+    _structureChanged(focusKey: next is Paragraph ? next.id : null);
+  }
+
+  void moveBlock(String id, int delta) {
+    snapshot();
+    final i = indexOfBlock(id);
+    final j = i + delta;
+    if (i < 0 || j < 0 || j >= model.blocks.length) return;
+    final b = model.blocks.removeAt(i);
+    model.blocks.insert(j, b);
+    _structureChanged(focusKey: b is Paragraph ? b.id : null);
+  }
+
+  /// Fusionne le paragraphe avec le précédent.
+  void mergeWithPrevious(String id) {
+    snapshot();
+    final i = indexOfBlock(id);
+    if (i <= 0) return;
+    final cur = model.blocks[i];
+    final prev = model.blocks[i - 1];
+    if (cur is! Paragraph || prev is! Paragraph) return;
+    final offset = prev.text.length;
+    prev.runs = [...prev.runs.where((r) => r.text.isNotEmpty), ...cur.runs];
+    if (prev.runs.isEmpty) prev.runs = [const TextRun('', CharStyle())];
+    model.blocks.removeAt(i);
+    _structureChanged(focusKey: prev.id, offset: offset);
+  }
+
+  void _newline(StyledTextController c) {
+    final key = _keyOf(c);
+    if (key == null) return;
+    if (key.contains(':')) {
+      // Cellule de tableau : pas de retour à la ligne, remplacé par un espace.
+      Future.microtask(() {
+        if (_disposed) return;
+        final t = c.text.replaceAll('\n', ' ');
+        c.value = TextEditingValue(
+            text: t, selection: TextSelection.collapsed(offset: t.length));
+      });
+      return;
+    }
+    Future.microtask(() {
+      if (_disposed || !identical(_ctl[key], c)) return;
+      final parts = c.splitLines();
+      final i = indexOfBlock(key);
+      if (i < 0 || model.blocks[i] is! Paragraph) return;
+      snapshot();
+      final p = model.blocks[i] as Paragraph;
+      p.runs = parts.first;
+      Paragraph? last;
+      var at = i + 1;
+      for (final runs in parts.skip(1)) {
+        final np = p.copyEmpty()..runs = runs;
+        model.blocks.insert(at++, np);
+        last = np;
+      }
+      _structureChanged(focusKey: last?.id ?? key);
+    });
+  }
+
+  // ---------------------------------------------------------------- tableaux
+
+  (int, int)? _activeCell() {
+    final k = activeKey;
+    if (k == null) return null;
+    final parts = k.split(':');
+    if (parts.length != 3) return null;
+    return (int.parse(parts[1]), int.parse(parts[2]));
+  }
+
+  TableBlock? get activeTable {
+    final b = activeBlock;
+    return b is TableBlock ? b : null;
+  }
+
+  void tableOp(String op) {
+    final t = activeTable;
+    final cell = _activeCell();
+    if (t == null) return;
+    snapshot();
+    final r = cell?.$1 ?? 0;
+    final c = cell?.$2 ?? 0;
+    switch (op) {
+      case 'rowAfter':
+        t.addRow(r + 1);
+      case 'colAfter':
+        t.addColumn(c + 1);
+      case 'delRow':
+        t.removeRow(r);
+      case 'delCol':
+        t.removeColumn(c);
+      case 'delTable':
+        deleteBlock(t.id);
+        return;
+      case 'borders':
+        t.borders = !t.borders;
+    }
+    _structureChanged(focusKey: cellKey(t.id, r.clamp(0, t.rowCount - 1), c.clamp(0, t.colCount - 1)));
+  }
+
+  // ---------------------------------------------------------------- page
+
+  void updatePageSetup(void Function(PageSetup s) fn) {
+    fn(model.setup);
+    notifyListeners();
+    onChanged?.call();
+  }
+
+  @override
+  void dispose() {
+    _disposed = true;
+    for (final c in _ctl.values) {
+      c.dispose();
+    }
+    for (final c in _graveyard) {
+      c.dispose();
+    }
+    for (final f in _focus.values) {
+      f.dispose();
+    }
+    super.dispose();
+  }
+}

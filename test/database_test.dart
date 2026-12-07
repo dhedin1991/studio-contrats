@@ -51,6 +51,18 @@ void main() {
     expect(await repo.get(d.id), isNull);
   });
 
+  test('contenu : enregistrement, relecture et historique des versions', () async {
+    final d = await repo.create(title: 'Contrat');
+    expect(await repo.loadContent(d.id), '{}');
+    await repo.saveContent(d.id, '{"v":1}');
+    expect(await repo.loadContent(d.id), '{"v":1}');
+    expect(await repo.versionCount(d.id), 0);
+    await repo.saveContent(d.id, '{"v":2}', snapshot: true);
+    expect(await repo.versionCount(d.id), 1);
+    await repo.delete(d.id);
+    expect(await repo.versionCount(d.id), 0);
+  });
+
   test('paramètres : écriture puis relecture', () async {
     expect(await db.getSetting('theme'), isNull);
     await db.setSetting('theme', 'light');
