@@ -166,7 +166,7 @@ class DocController extends ChangeNotifier {
     }
   }
 
-  void setAlign(Align a) => _mutateParagraph((p) => p.align = a);
+  void setAlign(ParaAlign a) => _mutateParagraph((p) => p.align = a);
 
   void setLineHeight(double v) => _mutateParagraph((p) => p.lineHeight = v);
 

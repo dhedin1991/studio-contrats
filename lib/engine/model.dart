@@ -95,7 +95,7 @@ List<TextRun> runsFromJson(Object? v) => [
         TextRun.fromJson((r as Map).cast<String, Object?>())
     ];
 
-enum Align { left, center, right, justify }
+enum ParaAlign { left, center, right, justify }
 
 enum ParaPreset { normal, title, heading1, heading2, heading3 }
 
@@ -141,7 +141,7 @@ class Paragraph extends Block {
   Paragraph({
     String? id,
     List<TextRun>? runs,
-    this.align = Align.left,
+    this.align = ParaAlign.left,
     this.preset = ParaPreset.normal,
     this.list = ListKind.none,
     this.spaceBefore = 0,
@@ -152,7 +152,7 @@ class Paragraph extends Block {
         super(id ?? newId());
 
   List<TextRun> runs;
-  Align align;
+  ParaAlign align;
   ParaPreset preset;
   ListKind list;
   double spaceBefore;
@@ -207,7 +207,7 @@ class Paragraph extends Block {
     return Paragraph(
       id: m['id'] as String?,
       runs: runs.isEmpty ? null : runs,
-      align: _enumByName(Align.values, m['align'], Align.left),
+      align: _enumByName(ParaAlign.values, m['align'], ParaAlign.left),
       preset: _enumByName(ParaPreset.values, m['preset'], ParaPreset.normal),
       list: _enumByName(ListKind.values, m['list'], ListKind.none),
       spaceBefore: (m['sb'] as num?)?.toDouble() ?? 0,

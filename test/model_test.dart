@@ -11,7 +11,7 @@ void main() {
             const TextRun('Titre ', CharStyle(bold: true, size: 20, color: 0xFFC0392B)),
             const TextRun('suite', CharStyle(italic: true, underline: true, font: 'Caladea')),
           ],
-          align: Align.justify,
+          align: ParaAlign.justify,
           list: ListKind.numbered,
           preset: ParaPreset.heading1,
           lineHeight: 1.5,
@@ -31,7 +31,7 @@ void main() {
     expect(p.runs[0].style.bold, isTrue);
     expect(p.runs[0].style.color, 0xFFC0392B);
     expect(p.runs[1].style.font, 'Caladea');
-    expect(p.align, Align.justify);
+    expect(p.align, ParaAlign.justify);
     expect(p.list, ListKind.numbered);
     expect(p.preset, ParaPreset.heading1);
     expect(p.lineHeight, 1.5);

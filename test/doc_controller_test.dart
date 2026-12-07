@@ -35,11 +35,11 @@ void main() {
   });
 
   test('alignement, liste, interligne, retrait', () {
-    doc.setAlign(Align.center);
+    doc.setAlign(ParaAlign.center);
     doc.toggleList(ListKind.numbered);
     doc.setLineHeight(1.5);
     doc.changeIndent(18);
-    expect(first.align, Align.center);
+    expect(first.align, ParaAlign.center);
     expect(first.list, ListKind.numbered);
     expect(first.lineHeight, 1.5);
     expect(first.indent, 18);

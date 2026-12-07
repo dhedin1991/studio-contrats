@@ -36,7 +36,7 @@ void main() {
     }
     for (var i = 0; i < blocks.length; i++) {
       final got = texts(r).where((t) => t.blockId == blocks[i].id).map((t) => t.text).join();
-      expect(got, (blocks[i] as Paragraph).text);
+      expect(got, blocks[i].text);
     }
   });
 

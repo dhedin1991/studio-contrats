@@ -22,18 +22,18 @@ TextStyle toTextStyle(CharStyle s, {double lineHeight = 1.15}) => TextStyle(
       leadingDistribution: TextLeadingDistribution.even,
     );
 
-TextAlign toTextAlign(Align a) => switch (a) {
-      Align.left => TextAlign.left,
-      Align.center => TextAlign.center,
-      Align.right => TextAlign.right,
-      Align.justify => TextAlign.justify,
+TextAlign toTextAlign(ParaAlign a) => switch (a) {
+      ParaAlign.left => TextAlign.left,
+      ParaAlign.center => TextAlign.center,
+      ParaAlign.right => TextAlign.right,
+      ParaAlign.justify => TextAlign.justify,
     };
 
 /// Construit un TextPainter identique pour la mise en page et le dessin.
 TextPainter buildPainter(
   List<TextRun> runs, {
   required double width,
-  Align align = Align.left,
+  ParaAlign align = ParaAlign.left,
   double lineHeight = 1.15,
 }) {
   final hasText = runs.any((r) => r.text.isNotEmpty);
@@ -91,7 +91,7 @@ class PlacedText extends Placed {
   }) : super(rect);
 
   final List<TextRun> runs;
-  final Align align;
+  final ParaAlign align;
   final double lineHeight;
   final String blockId;
   final String? marker;
