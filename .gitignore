@@ -1,0 +1,16 @@
+# Les dossiers android/ et windows/ sont générés par `flutter create` dans le CI.
+/android/
+/windows/
+/ios/
+/linux/
+/macos/
+/web/
+/build/
+/.dart_tool/
+/.idea/
+.flutter-plugins
+.flutter-plugins-dependencies
+.packages
+pubspec.lock
+*.iml
+.metadata
