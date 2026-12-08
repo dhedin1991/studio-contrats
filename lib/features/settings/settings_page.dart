@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../core/theme/palettes.dart';
+import '../../core/widgets/app_logo.dart';
 import '../security/security_section.dart';
 import '../workspace/workspace_controller.dart';
 import '../workspace/workspace_models.dart';
@@ -69,6 +70,31 @@ class SettingsPage extends ConsumerWidget {
               ),
           ],
         ),
+        h('Logo'),
+        Wrap(spacing: 8, runSpacing: 8, children: [
+          for (final id in kLogoIds)
+            InkWell(
+              key: ValueKey('logo-$id'),
+              onTap: () => st.setLogo(id),
+              child: Container(
+                width: 92,
+                padding: const EdgeInsets.all(6),
+                decoration: BoxDecoration(
+                  border: Border.all(
+                      color: id == s.logo ? scheme.primary : scheme.outline,
+                      width: id == s.logo ? 2 : 1),
+                  borderRadius: BorderRadius.circular(4),
+                ),
+                child: Column(children: [
+                  LogoMark(id: id, size: 40),
+                  const SizedBox(height: 4),
+                  Text('$id · ${kLogoNames[id]}',
+                      textAlign: TextAlign.center,
+                      style: const TextStyle(fontSize: 11)),
+                ]),
+              ),
+            ),
+        ]),
         h('Zoom de l’interface : ${(s.zoom * 100).round()} %'),
         Slider(
           value: kZoomSteps.indexOf(kZoomSteps.reduce(

@@ -90,6 +90,7 @@ class AppSettings {
     this.showHistory = true,
     this.showNavigator = true,
     this.density = Density.compact,
+    this.logo = 'D',
   });
 
   final String themeId;
@@ -98,6 +99,7 @@ class AppSettings {
   final bool showHistory;
   final bool showNavigator;
   final Density density;
+  final String logo;
 
   AppSettings copyWith({
     String? themeId,
@@ -106,6 +108,7 @@ class AppSettings {
     bool? showHistory,
     bool? showNavigator,
     Density? density,
+    String? logo,
   }) =>
       AppSettings(
         themeId: themeId ?? this.themeId,
@@ -114,6 +117,7 @@ class AppSettings {
         showHistory: showHistory ?? this.showHistory,
         showNavigator: showNavigator ?? this.showNavigator,
         density: density ?? this.density,
+        logo: logo ?? this.logo,
       );
 
   static Future<AppSettings> load(AppDatabase db) async {
@@ -126,6 +130,9 @@ class AppSettings {
       showHistory: (await db.getSetting('showHistory')) != '0',
       showNavigator: (await db.getSetting('showNavigator')) != '0',
       density: parseDensity(await db.getSetting('density')),
+      logo: const ['A', 'B', 'C', 'D', 'E', 'F'].contains(await db.getSetting('logo'))
+          ? (await db.getSetting('logo'))!
+          : 'D',
     );
   }
 }
@@ -178,6 +185,11 @@ class SettingsController extends Notifier<AppSettings> {
   void setShowHistory(bool v) {
     state = state.copyWith(showHistory: v);
     _save('showHistory', v ? '1' : '0');
+  }
+
+  void setLogo(String id) {
+    state = state.copyWith(logo: id);
+    _save('logo', id);
   }
 
   void setDensity(Density d) {
