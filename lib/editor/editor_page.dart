@@ -7,7 +7,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/providers.dart';
 import '../core/shortcuts.dart';
-import '../engine/elements.dart';
 import '../engine/layout.dart';
 import '../engine/model.dart';
 import '../features/documents/document_repository.dart';
