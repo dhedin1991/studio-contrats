@@ -101,8 +101,6 @@ class _LockScreenState extends ConsumerState<LockScreen> {
       _error = null;
     });
     final svc = ref.read(securityServiceProvider);
-    // Laisse l'interface se redessiner avant le calcul du hachage.
-    await Future<void>.delayed(const Duration(milliseconds: 30));
     final r = await svc.verify(_user.text, _pass.text);
     if (!mounted) return;
     switch (r) {
