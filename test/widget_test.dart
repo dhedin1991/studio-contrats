@@ -9,7 +9,9 @@ import 'package:studio_contrats/features/security/security_providers.dart';
 import 'package:studio_contrats/features/security/security_service.dart';
 
 Future<void> finish(WidgetTester tester) async {
+  await settle(tester);
   await tester.pumpWidget(const SizedBox());
+  await settle(tester);
   await tester.pump(const Duration(seconds: 2));
 }
 
