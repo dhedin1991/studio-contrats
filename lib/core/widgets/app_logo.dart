@@ -27,8 +27,8 @@ class AppLogo extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final id = variant ?? ref.watch(settingsProvider.select((s) => s.logo));
-    return LogoMark(id: id, size: size);
+    final String chosen = ref.watch(settingsProvider.select<String>((s) => s.logo));
+    return LogoMark(id: variant ?? chosen, size: size);
   }
 }
 

@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../core/ids.dart';
 import '../engine/elements.dart';
 import '../engine/model.dart';
+import 'decor.dart';
 import 'styled_text_controller.dart';
 
 /// Chef d'orchestre de l'édition : modèle du document, contrôleurs de texte,
