@@ -1,3 +1,4 @@
+import 'package:flutter/widgets.dart' show SingleActivator;
 import 'package:flutter/services.dart';
 
 /// Raccourcis clavier de l'application. La liste sert à la fois à les activer,

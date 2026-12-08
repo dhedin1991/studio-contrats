@@ -8,6 +8,7 @@ import '../core/providers.dart';
 import '../engine/elements.dart';
 import '../engine/model.dart';
 import '../features/assets/asset_picker.dart';
+import '../features/assets/asset_repository.dart' show HeaderPreset;
 import 'decor.dart';
 
 const kHeaderColors = <int>[
