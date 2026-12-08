@@ -5,6 +5,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../editor/editor_page.dart';
 import '../dashboard/dashboard_page.dart';
 import '../documents/document_list_page.dart';
+import '../assets/asset_library_page.dart';
+import '../assets/headers_page.dart';
 import '../help/help_page.dart';
 import '../notes/notes_page.dart';
 import '../settings/settings_page.dart';
@@ -311,6 +313,10 @@ class TabContent extends StatelessWidget {
       Section.drafts =>
         const DocumentListPage(title: 'Brouillons', status: 'brouillon'),
       Section.trash => const DocumentListPage(title: 'Corbeille', trash: true),
+      Section.images => const AssetLibraryPage(kind: 'image'),
+      Section.logos => const AssetLibraryPage(kind: 'logo'),
+      Section.backgrounds => const AssetLibraryPage(kind: 'background'),
+      Section.headers => const HeadersPage(),
       Section.notes => const NotesPage(),
       Section.help => const HelpPage(),
       Section.settings => const SettingsPage(),

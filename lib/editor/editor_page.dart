@@ -1,13 +1,19 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../core/providers.dart';
+import '../core/shortcuts.dart';
+import '../engine/elements.dart';
 import '../engine/layout.dart';
 import '../engine/model.dart';
 import '../features/documents/document_repository.dart';
+import 'decor.dart';
 import 'doc_controller.dart';
+import 'elements_panel.dart';
 import 'editor_toolbar.dart';
 import 'page_preview.dart';
 
@@ -33,6 +39,7 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
   String? _error;
   double _zoom = 1.0;
   bool _showPreview = false;
+  bool _showPanel = false;
 
   @override
   void initState() {
@@ -132,33 +139,89 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
     if (doc == null || layout == null) {
       return const Center(child: CircularProgressIndicator());
     }
-    return LayoutBuilder(builder: (context, box) {
-      final wide = box.maxWidth >= 900;
-      return Column(
-        children: [
-          EditorToolbar(doc: doc),
-          const Divider(height: 1),
-          Expanded(
-            child: wide
-                ? Row(
-                    children: [
-                      Expanded(child: _EditArea(doc: doc)),
-                      const VerticalDivider(width: 1),
-                      Expanded(child: PagePreview(layout: layout, zoom: _zoom)),
-                    ],
-                  )
-                : (_showPreview
-                    ? PagePreview(layout: layout, zoom: _zoom)
-                    : _EditArea(doc: doc)),
-          ),
-          const Divider(height: 1),
-          _statusBar(layout, wide),
-        ],
-      );
-    });
+    // Images décodées des éléments, en-tête compris.
+    final images = <String, ui.Image>{};
+    for (final id in PageDecor.assetIds(doc.model)) {
+      final img = ref.watch(assetImageProvider(id)).valueOrNull;
+      if (img != null) images[id] = img;
+    }
+    return CallbackShortcuts(
+      bindings: _bindings(doc),
+      child: LayoutBuilder(builder: (context, box) {
+        final wide = box.maxWidth >= 900;
+        final preview = PagePreview(layout: layout, zoom: _zoom, doc: doc, images: images);
+        return Column(
+          children: [
+            EditorToolbar(doc: doc),
+            const Divider(height: 1),
+            Expanded(
+              child: wide
+                  ? Row(
+                      children: [
+                        Expanded(child: _EditArea(doc: doc)),
+                        const VerticalDivider(width: 1),
+                        Expanded(child: preview),
+                        if (_showPanel) ...[
+                          const VerticalDivider(width: 1),
+                          SizedBox(width: 300, child: ElementsPanel(doc: doc, images: images)),
+                        ],
+                      ],
+                    )
+                  : (_showPreview ? preview : _EditArea(doc: doc)),
+            ),
+            const Divider(height: 1),
+            _statusBar(layout, wide, doc, images),
+          ],
+        );
+      }),
+    );
   }
 
-  Widget _statusBar(LayoutResult layout, bool wide) {
+  Map<ShortcutActivator, VoidCallback> _bindings(DocController doc) {
+    final map = <ShortcutActivator, VoidCallback>{};
+    void on(String id, VoidCallback f) {
+      final s = kEditorShortcuts.firstWhere((e) => e.id == id);
+      map[s.activator] = f;
+    }
+
+    void nudge(double dx, double dy) {
+      final id = doc.selectedId;
+      if (id != null) doc.moveElement(id, dx, dy);
+    }
+
+    on('save', () {
+      _saveTimer?.cancel();
+      _save();
+    });
+    on('bold', () => doc.applyCharStyle((s) => s.copyWith(bold: !doc.currentStyle.bold)));
+    on('italic', () => doc.applyCharStyle((s) => s.copyWith(italic: !doc.currentStyle.italic)));
+    on('underline',
+        () => doc.applyCharStyle((s) => s.copyWith(underline: !doc.currentStyle.underline)));
+    on('alignLeft', () => doc.setAlign(ParaAlign.left));
+    on('alignCenter', () => doc.setAlign(ParaAlign.center));
+    on('alignRight', () => doc.setAlign(ParaAlign.right));
+    on('alignJustify', () => doc.setAlign(ParaAlign.justify));
+    on('pageBreak', doc.insertPageBreak);
+    on('bullets', () => doc.toggleList(ListKind.bullet));
+    on('numbered', () => doc.toggleList(ListKind.numbered));
+    on('panel', () => setState(() => _showPanel = !_showPanel));
+    on('dupElement', () {
+      final id = doc.selectedId;
+      if (id != null) doc.duplicateElement(id);
+    });
+    on('delElement', () {
+      final id = doc.selectedId;
+      if (id != null) doc.removeElement(id);
+    });
+    on('deselect', () => doc.select(null));
+    on('nudgeLeft', () => nudge(-1, 0));
+    on('nudgeRight', () => nudge(1, 0));
+    on('nudgeUp', () => nudge(0, -1));
+    on('nudgeDown', () => nudge(0, 1));
+    return map;
+  }
+
+  Widget _statusBar(LayoutResult layout, bool wide, DocController doc, Map<String, ui.Image> images) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       height: 36,
@@ -172,6 +235,24 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12, color: scheme.onSurface.withAlpha(170)),
             ),
+          ),
+          TextButton.icon(
+            onPressed: () {
+              if (wide) {
+                setState(() => _showPanel = !_showPanel);
+              } else {
+                showModalBottomSheet<void>(
+                  context: context,
+                  isScrollControlled: true,
+                  builder: (_) => SizedBox(
+                    height: MediaQuery.sizeOf(context).height * 0.75,
+                    child: ElementsPanel(doc: doc, images: images),
+                  ),
+                );
+              }
+            },
+            icon: const Icon(Icons.layers_outlined, size: 16),
+            label: const Text('Calques'),
           ),
           if (!wide)
             TextButton.icon(

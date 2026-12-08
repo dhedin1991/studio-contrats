@@ -156,9 +156,7 @@ class _SecuritySectionState extends ConsumerState<SecuritySection> {
         Text('Choisissez votre identifiant et votre mot de passe pour protéger le logiciel.',
             style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
         const SizedBox(height: 8),
-        SizedBox(
-          width: 320,
-          child: Column(children: [
+        Column(children: [
             TextField(
                 key: const ValueKey('sec-user'),
                 controller: _user,
@@ -175,8 +173,7 @@ class _SecuritySectionState extends ConsumerState<SecuritySection> {
                 controller: _confirm,
                 obscureText: true,
                 decoration: const InputDecoration(labelText: 'Confirmer le mot de passe')),
-          ]),
-        ),
+        ]),
         const SizedBox(height: 8),
         ...msg,
         const SizedBox(height: 8),
