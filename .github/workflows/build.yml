@@ -42,6 +42,7 @@ jobs:
           channel: stable
           cache: true
       - run: flutter create --platforms=android --org com.studiocontrats --project-name studio_contrats .
+      - run: bash tool/patch_android.sh
       - run: flutter pub get
       - run: flutter build apk --release
       - run: cp build/app/outputs/flutter-apk/app-release.apk StudioContrats-Android.apk

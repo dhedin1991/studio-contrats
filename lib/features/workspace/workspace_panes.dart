@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../editor/editor_page.dart';
 import '../dashboard/dashboard_page.dart';
 import '../documents/document_list_page.dart';
+import '../help/help_page.dart';
 import '../notes/notes_page.dart';
 import '../settings/settings_page.dart';
 import 'workspace_controller.dart';
@@ -308,6 +309,7 @@ class TabContent extends StatelessWidget {
       Section.favorites =>
         const DocumentListPage(title: 'Favoris', favoritesOnly: true),
       Section.notes => const NotesPage(),
+      Section.help => const HelpPage(),
       Section.settings => const SettingsPage(),
       Section.editor => EditorPage(docId: tab.docId!),
       _ => _ComingSoon(section: tab.section),

@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../core/ids.dart';
 import '../../core/providers.dart';
 import '../documents/document_list_page.dart';
+import '../../core/widgets/app_logo.dart';
+import '../security/security_providers.dart';
 import '../documents/document_repository.dart';
 import 'workspace_controller.dart';
 import 'workspace_models.dart';
@@ -23,22 +25,7 @@ class WorkspacePage extends ConsumerWidget {
 
     final center = Stack(
       children: [
-        Row(
-          children: [
-            for (var i = 0; i < panes.length; i++) ...[
-              if (i > 0) const VerticalDivider(width: 1),
-              Expanded(
-                child: PaneView(
-                  key: ValueKey(panes[i].id),
-                  pane: panes[i],
-                  isActive: panes[i].id == ws.activePaneId,
-                  multi: panes.length > 1,
-                  canSplit: wide,
-                ),
-              ),
-            ],
-          ],
-        ),
+        _paneLayout(panes, ws.activePaneId, wide && settings.windowMode == WindowMode.tile, wide),
         for (final f in ws.floats) FloatingWindow(key: ValueKey('float-${f.tab.id}'), win: f),
       ],
     );
@@ -110,6 +97,35 @@ class WorkspacePage extends ConsumerWidget {
   }
 }
 
+Widget _paneLayout(List<Pane> panes, String activeId, bool tile, bool wide) {
+  Widget view(Pane p) => PaneView(
+        key: ValueKey(p.id),
+        pane: p,
+        isActive: p.id == activeId,
+        multi: panes.length > 1,
+        canSplit: wide,
+      );
+  Widget row(List<Pane> ps) => Row(children: [
+        for (var i = 0; i < ps.length; i++) ...[
+          if (i > 0) const VerticalDivider(width: 1),
+          Expanded(child: view(ps[i])),
+        ],
+      ]);
+  if (!tile || panes.length < 3) return row(panes);
+  // Mosaïque : grille de colonnes × lignes.
+  final cols = panes.length <= 4 ? 2 : 3;
+  final rows = <List<Pane>>[
+    for (var i = 0; i < panes.length; i += cols)
+      panes.sublist(i, i + cols > panes.length ? panes.length : i + cols),
+  ];
+  return Column(children: [
+    for (var r = 0; r < rows.length; r++) ...[
+      if (r > 0) const Divider(height: 1),
+      Expanded(child: row(rows[r])),
+    ],
+  ]);
+}
+
 // ------------------------------------------------------------------ menus
 
 class _MenuItem {
@@ -136,22 +152,21 @@ List<(String, List<_MenuItem>)> _menus(BuildContext context, WidgetRef ref) {
       'Fichier',
       [
         _MenuItem('Nouveau document…', () => promptNewDocument(context, ref)),
-        _MenuItem('Ouvrir le bloc-notes', () => ws.openSection(Section.notes)),
-        const _MenuItem.divider(),
-        _MenuItem('Paramètres', () => ws.openSection(Section.settings)),
+        _MenuItem('Mes documents', () => ws.openSection(Section.documents)),
         const _MenuItem.divider(),
         _MenuItem("Fermer l'onglet actif", active == null ? null : () => ws.closeTab(active.id)),
+        _MenuItem('Tout fermer', ws.closeAll),
       ],
     ),
     (
       'Affichage',
       [
-        for (final m in WindowMode.values)
-          _MenuItem('Fenêtres : ${m.label}', () => ws.setMode(m), checked: s.windowMode == m),
-        const _MenuItem.divider(),
         _MenuItem('Zoom avant  (Ctrl +)', st.zoomIn),
         _MenuItem('Zoom arrière  (Ctrl −)', st.zoomOut),
         _MenuItem('Zoom 100 %  (Ctrl 0)', st.resetZoom),
+        const _MenuItem.divider(),
+        for (final d in Density.values)
+          _MenuItem('Densité : ${d.label}', () => st.setDensity(d), checked: s.density == d),
         const _MenuItem.divider(),
         _MenuItem('Navigateur', () => st.setShowNavigator(!s.showNavigator),
             checked: s.showNavigator),
@@ -162,13 +177,30 @@ List<(String, List<_MenuItem>)> _menus(BuildContext context, WidgetRef ref) {
     (
       'Fenêtre',
       [
+        for (final m in WindowMode.values)
+          _MenuItem(m.label, () => ws.setMode(m), checked: s.windowMode == m),
+        const _MenuItem.divider(),
         _MenuItem('Ancrer les fenêtres flottantes', ws.dockAllFloats),
-        _MenuItem('Fermer les fenêtres flottantes', ws.closeAllFloats),
+        _MenuItem('Tout fermer', ws.closeAll),
+      ],
+    ),
+    (
+      'Outils',
+      [
+        _MenuItem('Tableau de bord', () => ws.openSection(Section.dashboard)),
+        _MenuItem('Bloc-notes', () => ws.openSection(Section.notes)),
+        _MenuItem('Atelier de cachets', () => ws.openSection(Section.stamps)),
+        _MenuItem('Atelier de signatures', () => ws.openSection(Section.signatures)),
+        _MenuItem("Bibliothèque d'images", () => ws.openSection(Section.images)),
+        const _MenuItem.divider(),
+        _MenuItem('Verrouiller maintenant', () => ref.read(lockProvider.notifier).lock()),
+        _MenuItem('Paramètres', () => ws.openSection(Section.settings)),
       ],
     ),
     (
       'Aide',
       [
+        _MenuItem("Mode d'emploi", () => ws.openSection(Section.help)),
         _MenuItem('À propos', () => _about(context)),
       ],
     ),
@@ -243,19 +275,17 @@ class _MenuBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
-    final mode = ref.watch(settingsProvider.select((s) => s.windowMode));
-    final ws = ref.read(workspaceProvider.notifier);
     return Container(
-      height: 28,
+      height: 34,
       color: scheme.surface,
-      padding: const EdgeInsets.symmetric(horizontal: 6),
+      padding: const EdgeInsets.symmetric(horizontal: 8),
       child: Row(
         children: [
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            child: Text('Studio Contrats',
-                style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12, color: scheme.onSurface)),
-          ),
+          const AppLogo(size: 20),
+          const SizedBox(width: 8),
+          Text('Studio Contrats',
+              style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12.5, color: scheme.onSurface)),
+          const SizedBox(width: 12),
           Builder(builder: (context) {
             // Reconstruit à chaque ouverture : les cases cochées restent à jour.
             return Row(children: [
@@ -263,52 +293,103 @@ class _MenuBar extends ConsumerWidget {
                 _popup(
                   g.$2,
                   Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 6),
-                    child: Text(g.$1, style: const TextStyle(fontSize: 12)),
+                    padding: const EdgeInsets.symmetric(horizontal: 9, vertical: 8),
+                    child: Text(g.$1, style: const TextStyle(fontSize: 12.5)),
                   ),
                 ),
             ]);
           }),
           const Spacer(),
-          Text('Fenêtres :', style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant)),
-          const SizedBox(width: 6),
-          for (final m in WindowMode.values) ...[
-            _Chip(label: m.label, selected: m == mode, onTap: () => ws.setMode(m)),
-            const SizedBox(width: 4),
-          ],
+          const SizedBox(width: 360, child: GlobalSearch()),
+          const Spacer(),
+          IconButton(
+            tooltip: 'Verrouiller',
+            visualDensity: VisualDensity.compact,
+            iconSize: 17,
+            onPressed: () => ref.read(lockProvider.notifier).lock(),
+            icon: const Icon(Icons.lock_outline),
+          ),
         ],
       ),
     );
   }
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip({required this.label, required this.selected, required this.onTap});
+class _Hit {
+  const _Hit(this.label, this.sub, this.icon, this.open);
 
   final String label;
-  final bool selected;
-  final VoidCallback onTap;
+  final String sub;
+  final IconData icon;
+  final VoidCallback open;
+}
+
+/// Barre de recherche globale : documents et rubriques du logiciel.
+class GlobalSearch extends ConsumerWidget {
+  const GlobalSearch({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(4),
-      child: Container(
-        height: 22,
-        padding: const EdgeInsets.symmetric(horizontal: 9),
-        alignment: Alignment.center,
-        decoration: BoxDecoration(
-          color: selected ? scheme.primary : scheme.surfaceContainerHighest,
-          borderRadius: BorderRadius.circular(4),
-          border: Border.all(color: selected ? scheme.primary : scheme.outline),
+    return RawAutocomplete<_Hit>(
+      displayStringForOption: (h) => h.label,
+      optionsBuilder: (v) async {
+        final q = v.text.trim();
+        if (q.isEmpty) return const Iterable<_Hit>.empty();
+        final ws = ref.read(workspaceProvider.notifier);
+        final hits = <_Hit>[
+          for (final s in Section.values)
+            if (s.inNav && s.label.toLowerCase().contains(q.toLowerCase()))
+              _Hit(s.label, 'Rubrique', s.icon, () => ws.openSection(s)),
+        ];
+        final docs = await ref.read(documentRepositoryProvider).list(query: q, limit: 8);
+        for (final d in docs) {
+          hits.add(_Hit(d.title, '${d.categoryLabel} · ${formatShort(d.updatedAt)}',
+              Icons.description_outlined, () => openDocument(ref, d)));
+        }
+        return hits;
+      },
+      onSelected: (h) => h.open(),
+      fieldViewBuilder: (context, ctrl, focus, _) => SizedBox(
+        height: 26,
+        child: TextField(
+          controller: ctrl,
+          focusNode: focus,
+          style: const TextStyle(fontSize: 12.5),
+          decoration: InputDecoration(
+            hintText: 'Rechercher un document ou une rubrique…',
+            hintStyle: TextStyle(fontSize: 12.5, color: scheme.onSurfaceVariant),
+            prefixIcon: const Icon(Icons.search, size: 16),
+            prefixIconConstraints: const BoxConstraints(minWidth: 30),
+            contentPadding: const EdgeInsets.symmetric(vertical: 0, horizontal: 8),
+          ),
         ),
-        child: Text(label,
-            style: TextStyle(
-                fontSize: 11.5,
-                fontWeight: selected ? FontWeight.w600 : FontWeight.w400,
-                color: selected ? scheme.onPrimary : scheme.onSurface)),
+      ),
+      optionsViewBuilder: (context, onSelected, options) => Align(
+        alignment: Alignment.topLeft,
+        child: Material(
+          color: scheme.surfaceContainerHighest,
+          elevation: 6,
+          shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(6), side: BorderSide(color: scheme.outline)),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 360, maxHeight: 260),
+            child: ListView(
+              padding: EdgeInsets.zero,
+              shrinkWrap: true,
+              children: [
+                for (final h in options)
+                  ListTile(
+                    dense: true,
+                    leading: Icon(h.icon, size: 16),
+                    title: Text(h.label, overflow: TextOverflow.ellipsis),
+                    subtitle: Text(h.sub, style: const TextStyle(fontSize: 11)),
+                    onTap: () => onSelected(h),
+                  ),
+              ],
+            ),
+          ),
+        ),
       ),
     );
   }
@@ -320,6 +401,8 @@ class _ToolBar extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final scheme = Theme.of(context).colorScheme;
+    final mode = ref.watch(settingsProvider.select((s) => s.windowMode));
+    final ws = ref.read(workspaceProvider.notifier);
     return Container(
       height: 34,
       color: scheme.surfaceContainerHighest,
@@ -344,16 +427,61 @@ class _ToolBar extends ConsumerWidget {
               style: OutlinedButton.styleFrom(
                   padding: const EdgeInsets.symmetric(horizontal: 10),
                   textStyle: const TextStyle(fontSize: 12)),
-              onPressed: () => ref.read(workspaceProvider.notifier).openSection(Section.notes),
+              onPressed: () => ws.openSection(Section.notes),
               icon: const Icon(Icons.sticky_note_2_outlined, size: 15),
               label: const Text('Bloc-notes'),
             ),
           ),
           const Spacer(),
-          Text('Zoom', style: TextStyle(fontSize: 11.5, color: scheme.onSurfaceVariant)),
-          const SizedBox(width: 4),
+          // Disposition des fenêtres : un seul groupe d'icônes, le mode actif est surligné.
+          for (final m in WindowMode.values)
+            _IconToggle(
+              tooltip: m.label,
+              icon: m.icon,
+              selected: m == mode,
+              onTap: () => ws.setMode(m),
+            ),
+          Container(width: 1, height: 18, margin: const EdgeInsets.symmetric(horizontal: 6), color: scheme.outline),
+          _IconToggle(
+              tooltip: 'Tout fermer',
+              icon: Icons.clear_all,
+              selected: false,
+              onTap: ws.closeAll),
+          Container(width: 1, height: 18, margin: const EdgeInsets.symmetric(horizontal: 6), color: scheme.outline),
           const ZoomControl(),
         ],
+      ),
+    );
+  }
+}
+
+class _IconToggle extends StatelessWidget {
+  const _IconToggle(
+      {required this.tooltip, required this.icon, required this.selected, required this.onTap});
+
+  final String tooltip;
+  final IconData icon;
+  final bool selected;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final scheme = Theme.of(context).colorScheme;
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: onTap,
+        borderRadius: BorderRadius.circular(4),
+        child: Container(
+          width: 28,
+          height: 24,
+          margin: const EdgeInsets.symmetric(horizontal: 1),
+          decoration: BoxDecoration(
+            color: selected ? scheme.primary : null,
+            borderRadius: BorderRadius.circular(4),
+          ),
+          child: Icon(icon, size: 16, color: selected ? scheme.onPrimary : scheme.onSurface),
+        ),
       ),
     );
   }

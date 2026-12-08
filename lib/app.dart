@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'core/providers.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/palettes.dart';
+import 'features/security/lock_screen.dart';
 import 'features/workspace/workspace_shell.dart';
 
 /// Applique le zoom global : l'interface est dessinée dans une zone (taille / zoom)
@@ -60,7 +61,7 @@ class StudioApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Studio Contrats',
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(paletteById(settings.themeId)),
+      theme: buildTheme(paletteById(settings.themeId), density: settings.density.visual),
       builder: (context, child) => CallbackShortcuts(
         bindings: {
           const SingleActivator(LogicalKeyboardKey.equal, control: true): st.zoomIn,
@@ -73,10 +74,17 @@ class StudioApp extends ConsumerWidget {
         },
         child: Focus(
           autofocus: true,
-          child: ZoomShell(zoom: settings.zoom, child: child ?? const SizedBox.shrink()),
+          child: ZoomShell(
+            zoom: settings.zoom,
+            child: MediaQuery(
+              data: MediaQuery.of(context)
+                  .copyWith(textScaler: TextScaler.linear(settings.density.textScale)),
+              child: child ?? const SizedBox.shrink(),
+            ),
+          ),
         ),
       ),
-      home: const WorkspacePage(),
+      home: const SecurityGate(child: WorkspacePage()),
     );
   }
 }

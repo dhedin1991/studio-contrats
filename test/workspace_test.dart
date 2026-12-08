@@ -85,8 +85,8 @@ void main() {
     expect(st().panes.length, kMaxColumns);
   });
 
-  test('mode flottant : la nouvelle section devient une fenêtre', () {
-    ctl().setMode(WindowMode.floating);
+  test('mode cascade : la nouvelle section devient une fenêtre', () {
+    ctl().setMode(WindowMode.cascade);
     ctl().openSection(Section.notes);
     expect(st().floats.length, 1);
     expect(st().panes.first.tabs.length, 1);
@@ -101,5 +101,31 @@ void main() {
     ctl().setMode(WindowMode.tabs);
     expect(st().panes.length, 1);
     expect(st().panes.first.tabs.length, 3);
+  });
+
+  test('mosaïque : jusqu\'à 6 fenêtres', () {
+    ctl().setMode(WindowMode.tile);
+    for (final s in [
+      Section.settings, Section.notes, Section.contracts, Section.documents,
+      Section.favorites, Section.templates, Section.help
+    ]) {
+      ctl().openSection(s);
+    }
+    expect(st().panes.length, kMaxTiles);
+  });
+
+  test('cascade : réorganise les onglets existants en fenêtres décalées', () {
+    ctl().openSection(Section.settings);
+    ctl().openSection(Section.notes);
+    ctl().setMode(WindowMode.cascade);
+    expect(st().floats.length, 3);
+    expect(st().floats[1].pos, isNot(st().floats[0].pos));
+  });
+
+  test('tout fermer', () {
+    ctl().openSection(Section.settings);
+    ctl().closeAll();
+    expect(st().panes.single.tabs, isEmpty);
+    expect(st().floats, isEmpty);
   });
 }

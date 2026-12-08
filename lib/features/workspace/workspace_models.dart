@@ -14,6 +14,7 @@ enum Section {
   favorites,
   notes,
   settings,
+  help,
   editor,
 }
 
@@ -34,6 +35,7 @@ extension SectionInfo on Section {
         Section.favorites => 'Favoris',
         Section.notes => 'Bloc-notes',
         Section.settings => 'Paramètres',
+        Section.help => "Mode d'emploi",
         Section.editor => 'Éditeur',
       };
 
@@ -51,6 +53,7 @@ extension SectionInfo on Section {
         Section.favorites => Icons.star_outline,
         Section.notes => Icons.sticky_note_2_outlined,
         Section.settings => Icons.settings_outlined,
+        Section.help => Icons.menu_book_outlined,
         Section.editor => Icons.edit_document,
       };
 
@@ -67,19 +70,28 @@ extension SectionInfo on Section {
       };
 }
 
-/// Comment les nouvelles fenêtres s'ouvrent : onglets, colonnes ou fenêtres flottantes.
-enum WindowMode { tabs, columns, floating }
+/// Disposition des fenêtres : onglets, cascade (fenêtres flottantes), colonnes ou mosaïque.
+enum WindowMode { tabs, cascade, columns, tile }
 
 extension WindowModeInfo on WindowMode {
   String get label => switch (this) {
         WindowMode.tabs => 'Onglets',
+        WindowMode.cascade => 'Cascade',
         WindowMode.columns => 'Colonnes',
-        WindowMode.floating => 'Flottantes',
+        WindowMode.tile => 'Mosaïque',
+      };
+
+  IconData get icon => switch (this) {
+        WindowMode.tabs => Icons.tab,
+        WindowMode.cascade => Icons.filter_none,
+        WindowMode.columns => Icons.view_column_outlined,
+        WindowMode.tile => Icons.grid_view,
       };
 }
 
-WindowMode parseWindowMode(String? s) => WindowMode.values
-    .firstWhere((m) => m.name == s, orElse: () => WindowMode.tabs);
+WindowMode parseWindowMode(String? s) => s == 'floating'
+    ? WindowMode.cascade
+    : WindowMode.values.firstWhere((m) => m.name == s, orElse: () => WindowMode.tabs);
 
 class WorkTab {
   const WorkTab({

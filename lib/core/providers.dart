@@ -1,3 +1,4 @@
+import 'package:flutter/material.dart' show VisualDensity;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/documents/document_repository.dart';
@@ -54,6 +55,33 @@ final notesListProvider = FutureProvider.autoDispose<List<Note>>((ref) {
 /// Paliers du zoom global de l'interface : de 70 % à 300 %.
 const kZoomSteps = <double>[0.7, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];
 
+/// Densité de l'affichage : compact, normal ou aéré.
+enum Density { compact, normal, airy }
+
+extension DensityInfo on Density {
+  String get label => switch (this) {
+        Density.compact => 'Compact',
+        Density.normal => 'Normal',
+        Density.airy => 'Aéré',
+      };
+
+  /// Échelle du texte appliquée à toute l'interface.
+  double get textScale => switch (this) {
+        Density.compact => 0.92,
+        Density.normal => 1.0,
+        Density.airy => 1.1,
+      };
+
+  VisualDensity get visual => switch (this) {
+        Density.compact => VisualDensity.compact,
+        Density.normal => const VisualDensity(horizontal: -1, vertical: -1),
+        Density.airy => VisualDensity.standard,
+      };
+}
+
+Density parseDensity(String? s) =>
+    Density.values.firstWhere((d) => d.name == s, orElse: () => Density.compact);
+
 class AppSettings {
   const AppSettings({
     this.themeId = kDefaultThemeId,
@@ -61,6 +89,7 @@ class AppSettings {
     this.windowMode = WindowMode.tabs,
     this.showHistory = true,
     this.showNavigator = true,
+    this.density = Density.compact,
   });
 
   final String themeId;
@@ -68,6 +97,7 @@ class AppSettings {
   final WindowMode windowMode;
   final bool showHistory;
   final bool showNavigator;
+  final Density density;
 
   AppSettings copyWith({
     String? themeId,
@@ -75,6 +105,7 @@ class AppSettings {
     WindowMode? windowMode,
     bool? showHistory,
     bool? showNavigator,
+    Density? density,
   }) =>
       AppSettings(
         themeId: themeId ?? this.themeId,
@@ -82,6 +113,7 @@ class AppSettings {
         windowMode: windowMode ?? this.windowMode,
         showHistory: showHistory ?? this.showHistory,
         showNavigator: showNavigator ?? this.showNavigator,
+        density: density ?? this.density,
       );
 
   static Future<AppSettings> load(AppDatabase db) async {
@@ -93,6 +125,7 @@ class AppSettings {
       windowMode: parseWindowMode(await db.getSetting('windowMode')),
       showHistory: (await db.getSetting('showHistory')) != '0',
       showNavigator: (await db.getSetting('showNavigator')) != '0',
+      density: parseDensity(await db.getSetting('density')),
     );
   }
 }
@@ -145,6 +178,11 @@ class SettingsController extends Notifier<AppSettings> {
   void setShowHistory(bool v) {
     state = state.copyWith(showHistory: v);
     _save('showHistory', v ? '1' : '0');
+  }
+
+  void setDensity(Density d) {
+    state = state.copyWith(density: d);
+    _save('density', d.name);
   }
 
   void setShowNavigator(bool v) {

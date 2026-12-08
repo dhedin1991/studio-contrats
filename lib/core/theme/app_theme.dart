@@ -3,7 +3,7 @@ import 'package:flutter/material.dart';
 import 'palettes.dart';
 
 /// Thème compact (esprit MT5 / TradingView) construit à partir d'une palette.
-ThemeData buildTheme(AppPalette p) {
+ThemeData buildTheme(AppPalette p, {VisualDensity density = VisualDensity.compact}) {
   final scheme = ColorScheme(
     brightness: p.dark ? Brightness.dark : Brightness.light,
     primary: p.primary,
@@ -22,7 +22,7 @@ ThemeData buildTheme(AppPalette p) {
   final base = ThemeData(
     useMaterial3: true,
     colorScheme: scheme,
-    visualDensity: VisualDensity.compact,
+    visualDensity: density,
   );
   return base.copyWith(
     scaffoldBackgroundColor: p.bg,

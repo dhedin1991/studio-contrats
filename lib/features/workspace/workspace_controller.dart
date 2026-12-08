@@ -7,6 +7,9 @@ import 'workspace_models.dart';
 /// Nombre maximum de colonnes côte à côte.
 const kMaxColumns = 4;
 
+/// Nombre maximum de fenêtres en mosaïque.
+const kMaxTiles = 6;
+
 final workspaceProvider =
     NotifierProvider<WorkspaceController, WorkspaceState>(WorkspaceController.new);
 
@@ -51,18 +54,20 @@ class WorkspaceController extends Notifier<WorkspaceState> {
     _place(tab);
   }
 
-  /// Place un nouvel onglet selon le mode choisi : onglets, colonnes ou fenêtre flottante.
+  /// Place un nouvel onglet selon la disposition choisie.
   void _place(WorkTab tab) {
     final s = state;
     if (s.activePane.tabs.isEmpty) {
       _addToPane(s.activePane.id, tab, s);
       return;
     }
-    switch (ref.read(settingsProvider).windowMode) {
+    final mode = ref.read(settingsProvider).windowMode;
+    switch (mode) {
       case WindowMode.tabs:
         _addToPane(s.activePane.id, tab, s);
-      case WindowMode.columns:
-        if (s.panes.length < kMaxColumns) {
+      case WindowMode.columns || WindowMode.tile:
+        final max = mode == WindowMode.columns ? kMaxColumns : kMaxTiles;
+        if (s.panes.length < max) {
           final np = Pane(id: _id('p'), tabs: [tab], activeTabId: tab.id);
           final i = s.panes.indexWhere((p) => p.id == s.activePaneId);
           final panes = [...s.panes]..insert(i < 0 ? s.panes.length : i + 1, np);
@@ -70,18 +75,18 @@ class WorkspaceController extends Notifier<WorkspaceState> {
         } else {
           _addToPane(s.activePane.id, tab, s);
         }
-      case WindowMode.floating:
-        final off = 24.0 + 28.0 * (s.floats.length % 6);
+      case WindowMode.cascade:
         state = s.copyWith(
-            floats: [...s.floats, FloatWin(tab: tab, pos: Offset(off, off))]);
+            floats: [...s.floats, FloatWin(tab: tab, pos: _cascadePos(s.floats.length))]);
     }
   }
 
-  /// Change le mode des fenêtres et réorganise celles qui sont ouvertes.
+  Offset _cascadePos(int i) => Offset(24.0 + 28.0 * (i % 8), 24.0 + 28.0 * (i % 8));
+
+  /// Change la disposition et réorganise les fenêtres ouvertes.
   void setMode(WindowMode mode) {
     ref.read(settingsProvider.notifier).setWindowMode(mode);
     final s = state;
-    if (mode == WindowMode.floating) return;
     final tabs = <WorkTab>[
       for (final p in s.panes) ...p.tabs,
       for (final f in s.floats) f.tab,
@@ -93,7 +98,15 @@ class WorkspaceController extends Notifier<WorkspaceState> {
       state = WorkspaceState(panes: [pane], activePaneId: pane.id, floats: const []);
       return;
     }
-    final n = tabs.length < kMaxColumns ? tabs.length : kMaxColumns;
+    if (mode == WindowMode.cascade) {
+      final pane = Pane(id: _id('p'), tabs: const []);
+      state = WorkspaceState(panes: [pane], activePaneId: pane.id, floats: [
+        for (var i = 0; i < tabs.length; i++) FloatWin(tab: tabs[i], pos: _cascadePos(i)),
+      ]);
+      return;
+    }
+    final cap = mode == WindowMode.columns ? kMaxColumns : kMaxTiles;
+    final n = tabs.length < cap ? tabs.length : cap;
     final panes = <Pane>[];
     for (var i = 0; i < n; i++) {
       final group = i == n - 1 ? tabs.sublist(i) : [tabs[i]];
@@ -103,6 +116,12 @@ class WorkspaceController extends Notifier<WorkspaceState> {
     final activePane = panes.firstWhere((p) => p.tabs.any((t) => t.id == activeId),
         orElse: () => panes.first);
     state = WorkspaceState(panes: panes, activePaneId: activePane.id, floats: const []);
+  }
+
+  /// Ferme tous les onglets et toutes les fenêtres.
+  void closeAll() {
+    final pane = Pane(id: _id('p'), tabs: const []);
+    state = WorkspaceState(panes: [pane], activePaneId: pane.id, floats: const []);
   }
 
   /// Remet toutes les fenêtres flottantes dans la colonne active.
@@ -183,9 +202,8 @@ class WorkspaceController extends Notifier<WorkspaceState> {
   void floatTab(String tabId) {
     final (s, tab) = _extract(state, tabId);
     if (tab == null) return;
-    final offset = 24.0 + 28.0 * (s.floats.length % 6);
     state = s.copyWith(
-        floats: [...s.floats, FloatWin(tab: tab, pos: Offset(offset, offset))]);
+        floats: [...s.floats, FloatWin(tab: tab, pos: _cascadePos(s.floats.length))]);
   }
 
   /// Remet une fenêtre flottante dans la colonne active.

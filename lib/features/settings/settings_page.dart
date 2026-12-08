@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../core/theme/palettes.dart';
+import '../security/security_section.dart';
 import '../workspace/workspace_controller.dart';
 import '../workspace/workspace_models.dart';
 
@@ -84,15 +85,25 @@ class SettingsPage extends ConsumerWidget {
         h('Fenêtres'),
         SegmentedButton<WindowMode>(
           segments: [
-            for (final m in WindowMode.values) ButtonSegment(value: m, label: Text(m.label)),
+            for (final m in WindowMode.values)
+              ButtonSegment(value: m, label: Text(m.label), icon: Icon(m.icon, size: 15)),
           ],
           selected: {s.windowMode},
           onSelectionChanged: (v) => ref.read(workspaceProvider.notifier).setMode(v.first),
         ),
         const SizedBox(height: 6),
         Text(
-            'Onglets : comme un navigateur. Colonnes : côte à côte (4 max). '
-            'Flottantes : fenêtres déplaçables.',
+            'Onglets : comme un navigateur. Cascade : fenêtres flottantes décalées. '
+            'Colonnes : côte à côte (4 max). Mosaïque : grille (6 max).',
+            style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
+        h('Densité de l’affichage'),
+        SegmentedButton<Density>(
+          segments: [for (final d in Density.values) ButtonSegment(value: d, label: Text(d.label))],
+          selected: {s.density},
+          onSelectionChanged: (v) => st.setDensity(v.first),
+        ),
+        const SizedBox(height: 6),
+        Text('Compact : le plus d’informations. Normal : équilibré. Aéré : plus d’espace.',
             style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 12)),
         h('Panneaux'),
         SwitchListTile(
@@ -107,6 +118,8 @@ class SettingsPage extends ConsumerWidget {
           value: s.showHistory,
           onChanged: st.setShowHistory,
         ),
+        h('Sécurité'),
+        const SecuritySection(),
       ],
     );
   }
