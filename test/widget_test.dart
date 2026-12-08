@@ -9,7 +9,7 @@ import 'package:studio_contrats/core/providers.dart';
 void main() {
   sqfliteFfiInit();
 
-  testWidgets('démarrage : menu latéral et onglet tableau de bord', (tester) async {
+  testWidgets('démarrage : navigateur et onglet tableau de bord', (tester) async {
     tester.view.physicalSize = const Size(1400, 900);
     tester.view.devicePixelRatio = 1.0;
     addTearDown(tester.view.reset);
@@ -29,6 +29,6 @@ void main() {
 
     await tester.tap(find.text('Paramètres').first);
     await tester.pump();
-    expect(find.text('Thème'), findsOneWidget);
+    expect(find.textContaining('Thème'), findsWidgets);
   });
 }

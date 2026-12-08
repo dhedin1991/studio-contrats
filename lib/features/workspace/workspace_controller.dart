@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../core/providers.dart';
 import 'workspace_models.dart';
+
+/// Nombre maximum de colonnes côte à côte.
+const kMaxColumns = 4;
 
 final workspaceProvider =
     NotifierProvider<WorkspaceController, WorkspaceState>(WorkspaceController.new);
@@ -44,7 +48,72 @@ class WorkspaceController extends Notifier<WorkspaceState> {
     }
     final tab = WorkTab(
         id: _id('t'), section: section, title: title ?? section.label, docId: docId);
-    _addToPane(s.activePane.id, tab, s);
+    _place(tab);
+  }
+
+  /// Place un nouvel onglet selon le mode choisi : onglets, colonnes ou fenêtre flottante.
+  void _place(WorkTab tab) {
+    final s = state;
+    if (s.activePane.tabs.isEmpty) {
+      _addToPane(s.activePane.id, tab, s);
+      return;
+    }
+    switch (ref.read(settingsProvider).windowMode) {
+      case WindowMode.tabs:
+        _addToPane(s.activePane.id, tab, s);
+      case WindowMode.columns:
+        if (s.panes.length < kMaxColumns) {
+          final np = Pane(id: _id('p'), tabs: [tab], activeTabId: tab.id);
+          final i = s.panes.indexWhere((p) => p.id == s.activePaneId);
+          final panes = [...s.panes]..insert(i < 0 ? s.panes.length : i + 1, np);
+          state = s.copyWith(panes: panes, activePaneId: np.id);
+        } else {
+          _addToPane(s.activePane.id, tab, s);
+        }
+      case WindowMode.floating:
+        final off = 24.0 + 28.0 * (s.floats.length % 6);
+        state = s.copyWith(
+            floats: [...s.floats, FloatWin(tab: tab, pos: Offset(off, off))]);
+    }
+  }
+
+  /// Change le mode des fenêtres et réorganise celles qui sont ouvertes.
+  void setMode(WindowMode mode) {
+    ref.read(settingsProvider.notifier).setWindowMode(mode);
+    final s = state;
+    if (mode == WindowMode.floating) return;
+    final tabs = <WorkTab>[
+      for (final p in s.panes) ...p.tabs,
+      for (final f in s.floats) f.tab,
+    ];
+    if (tabs.isEmpty) return;
+    final activeId = s.activePane.activeTab?.id ?? tabs.first.id;
+    if (mode == WindowMode.tabs) {
+      final pane = Pane(id: _id('p'), tabs: tabs, activeTabId: activeId);
+      state = WorkspaceState(panes: [pane], activePaneId: pane.id, floats: const []);
+      return;
+    }
+    final n = tabs.length < kMaxColumns ? tabs.length : kMaxColumns;
+    final panes = <Pane>[];
+    for (var i = 0; i < n; i++) {
+      final group = i == n - 1 ? tabs.sublist(i) : [tabs[i]];
+      final active = group.any((t) => t.id == activeId) ? activeId : group.first.id;
+      panes.add(Pane(id: _id('p'), tabs: group, activeTabId: active));
+    }
+    final activePane = panes.firstWhere((p) => p.tabs.any((t) => t.id == activeId),
+        orElse: () => panes.first);
+    state = WorkspaceState(panes: panes, activePaneId: activePane.id, floats: const []);
+  }
+
+  /// Remet toutes les fenêtres flottantes dans la colonne active.
+  void dockAllFloats() {
+    for (final f in [...state.floats]) {
+      dockFloat(f.tab.id);
+    }
+  }
+
+  void closeAllFloats() {
+    state = state.copyWith(floats: const []);
   }
 
   void _addToPane(String paneId, WorkTab tab, WorkspaceState s) {

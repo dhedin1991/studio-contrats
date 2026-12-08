@@ -15,11 +15,11 @@ Future<void> main() async {
     databaseFactory = databaseFactoryFfi;
   }
   final db = await AppDatabase.open();
-  final theme = parseThemeMode(await db.getSetting('theme'));
+  final settings = await AppSettings.load(db);
   runApp(ProviderScope(
     overrides: [
       databaseProvider.overrideWithValue(db),
-      initialThemeModeProvider.overrideWithValue(theme),
+      initialSettingsProvider.overrideWithValue(settings),
     ],
     child: const StudioApp(),
   ));

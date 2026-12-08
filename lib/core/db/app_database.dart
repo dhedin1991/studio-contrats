@@ -8,7 +8,7 @@ class AppDatabase {
 
   final Database db;
 
-  static const schemaVersion = 1;
+  static const schemaVersion = 2;
 
   /// Ouvre la base. [factory] et [path] servent aux tests (base en mémoire).
   static Future<AppDatabase> open({DatabaseFactory? factory, String? path}) async {
@@ -35,6 +35,7 @@ class AppDatabase {
         category TEXT NOT NULL DEFAULT 'document',
         content TEXT NOT NULL DEFAULT '{}',
         favorite INTEGER NOT NULL DEFAULT 0,
+        status TEXT NOT NULL DEFAULT 'brouillon',
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       )''');
@@ -53,10 +54,37 @@ class AppDatabase {
         key TEXT PRIMARY KEY,
         value TEXT NOT NULL
       )''');
+    await _createV2Tables(d);
   }
 
+  /// Bloc-notes et journal d'activité (ajoutés en version 2).
+  static Future<void> _createV2Tables(Database d) async {
+    await d.execute('''
+      CREATE TABLE notes (
+        id TEXT PRIMARY KEY,
+        title TEXT NOT NULL DEFAULT '',
+        content TEXT NOT NULL DEFAULT '',
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )''');
+    await d.execute('''
+      CREATE TABLE activity (
+        id INTEGER PRIMARY KEY AUTOINCREMENT,
+        ts INTEGER NOT NULL,
+        kind TEXT NOT NULL,
+        label TEXT NOT NULL,
+        doc_id TEXT
+      )''');
+    await d.execute('CREATE INDEX idx_activity_ts ON activity(ts)');
+  }
+
+  // Les migrations s'ajoutent ici (toujours en plus de _onCreate).
   static Future<void> _onUpgrade(Database d, int from, int to) async {
-    // Les migrations futures s'ajoutent ici (toujours en plus de _onCreate).
+    if (from < 2) {
+      await d.execute(
+          "ALTER TABLE documents ADD COLUMN status TEXT NOT NULL DEFAULT 'brouillon'");
+      await _createV2Tables(d);
+    }
   }
 
   Future<String?> getSetting(String key) async {

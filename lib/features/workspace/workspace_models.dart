@@ -12,6 +12,7 @@ enum Section {
   headers,
   backgrounds,
   favorites,
+  notes,
   settings,
   editor,
 }
@@ -31,6 +32,7 @@ extension SectionInfo on Section {
         Section.headers => 'Mes en-têtes',
         Section.backgrounds => 'Mes arrière-plans',
         Section.favorites => 'Favoris',
+        Section.notes => 'Bloc-notes',
         Section.settings => 'Paramètres',
         Section.editor => 'Éditeur',
       };
@@ -47,6 +49,7 @@ extension SectionInfo on Section {
         Section.headers => Icons.vertical_align_top,
         Section.backgrounds => Icons.wallpaper_outlined,
         Section.favorites => Icons.star_outline,
+        Section.notes => Icons.sticky_note_2_outlined,
         Section.settings => Icons.settings_outlined,
         Section.editor => Icons.edit_document,
       };
@@ -63,6 +66,20 @@ extension SectionInfo on Section {
         _ => '',
       };
 }
+
+/// Comment les nouvelles fenêtres s'ouvrent : onglets, colonnes ou fenêtres flottantes.
+enum WindowMode { tabs, columns, floating }
+
+extension WindowModeInfo on WindowMode {
+  String get label => switch (this) {
+        WindowMode.tabs => 'Onglets',
+        WindowMode.columns => 'Colonnes',
+        WindowMode.floating => 'Flottantes',
+      };
+}
+
+WindowMode parseWindowMode(String? s) => WindowMode.values
+    .firstWhere((m) => m.name == s, orElse: () => WindowMode.tabs);
 
 class WorkTab {
   const WorkTab({

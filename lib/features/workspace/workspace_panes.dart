@@ -5,158 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../editor/editor_page.dart';
 import '../dashboard/dashboard_page.dart';
 import '../documents/document_list_page.dart';
+import '../notes/notes_page.dart';
 import '../settings/settings_page.dart';
 import 'workspace_controller.dart';
 import 'workspace_models.dart';
-
-class WorkspacePage extends ConsumerWidget {
-  const WorkspacePage({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ws = ref.watch(workspaceProvider);
-    final wide = MediaQuery.sizeOf(context).width >= 820;
-    final panes = wide ? ws.panes : [ws.activePane];
-
-    return Scaffold(
-      drawer: wide ? null : const Drawer(child: SafeArea(child: SideNav())),
-      appBar: wide ? null : AppBar(title: const Text('Studio Contrats'), toolbarHeight: 48),
-      body: Row(
-        children: [
-          if (wide) const SizedBox(width: 232, child: SideNav()),
-          if (wide) const VerticalDivider(width: 1),
-          Expanded(
-            child: Stack(
-              children: [
-                Row(
-                  children: [
-                    for (var i = 0; i < panes.length; i++) ...[
-                      if (i > 0) const VerticalDivider(width: 1),
-                      Expanded(
-                        child: PaneView(
-                          key: ValueKey(panes[i].id),
-                          pane: panes[i],
-                          isActive: panes[i].id == ws.activePaneId,
-                          multi: panes.length > 1,
-                          canSplit: wide,
-                        ),
-                      ),
-                    ],
-                  ],
-                ),
-                for (final f in ws.floats)
-                  FloatingWindow(key: ValueKey('float-${f.tab.id}'), win: f),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class SideNav extends ConsumerWidget {
-  const SideNav({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ws = ref.watch(workspaceProvider);
-    final scheme = Theme.of(context).colorScheme;
-    final activeSection = ws.activePane.activeTab?.section;
-    return Container(
-      color: scheme.surface,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 18, 16, 14),
-            child: Row(
-              children: [
-                Container(
-                  width: 30,
-                  height: 30,
-                  decoration: BoxDecoration(
-                    color: scheme.primary,
-                    borderRadius: BorderRadius.circular(8),
-                  ),
-                  child: Icon(Icons.edit_document, size: 18, color: scheme.onPrimary),
-                ),
-                const SizedBox(width: 10),
-                const Expanded(
-                  child: Text('Studio Contrats',
-                      style: TextStyle(fontWeight: FontWeight.w700, fontSize: 15)),
-                ),
-              ],
-            ),
-          ),
-          const Divider(),
-          Expanded(
-            child: ListView(
-              padding: const EdgeInsets.symmetric(vertical: 6),
-              children: [
-                for (final s in Section.values.where((s) => s.inNav))
-                  _NavItem(
-                    section: s,
-                    selected: s == activeSection,
-                    onTap: () {
-                      ref.read(workspaceProvider.notifier).openSection(s);
-                      final scaffold = Scaffold.maybeOf(context);
-                      if (scaffold != null && scaffold.isDrawerOpen) {
-                        Navigator.of(context).pop();
-                      }
-                    },
-                  ),
-              ],
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-}
-
-class _NavItem extends StatelessWidget {
-  const _NavItem({required this.section, required this.selected, required this.onTap});
-
-  final Section section;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return InkWell(
-      onTap: onTap,
-      child: Container(
-        height: 40,
-        padding: const EdgeInsets.symmetric(horizontal: 16),
-        decoration: BoxDecoration(
-          color: selected ? scheme.primary.withAlpha(30) : null,
-          border: Border(
-            left: BorderSide(
-                color: selected ? scheme.primary : Colors.transparent, width: 3),
-          ),
-        ),
-        child: Row(
-          children: [
-            Icon(section.icon,
-                size: 19, color: selected ? scheme.primary : scheme.onSurface.withAlpha(170)),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Text(
-                section.label,
-                overflow: TextOverflow.ellipsis,
-                style: TextStyle(
-                    fontSize: 13.5,
-                    fontWeight: selected ? FontWeight.w600 : FontWeight.w400),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-}
 
 bool get _isDesktop => const {
       TargetPlatform.windows,
@@ -231,7 +83,7 @@ class _TabStrip extends ConsumerWidget {
     final notifier = ref.read(workspaceProvider.notifier);
     final active = pane.activeTab;
     return Container(
-      height: 40,
+      height: 30,
       decoration: BoxDecoration(
         color: scheme.surfaceContainerHighest,
         border: Border(
@@ -302,7 +154,7 @@ class _TabChip extends StatelessWidget {
   Widget _chip(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return Container(
-      constraints: const BoxConstraints(maxWidth: 220, minWidth: 110),
+      constraints: const BoxConstraints(maxWidth: 220, minWidth: 100),
       padding: const EdgeInsets.only(left: 12, right: 4),
       decoration: BoxDecoration(
         color: selected ? scheme.surface : null,
@@ -383,9 +235,10 @@ class FloatingWindow extends ConsumerWidget {
               Column(
                 children: [
                   GestureDetector(
+                    onDoubleTap: () => notifier.dockFloat(win.tab.id),
                     onPanUpdate: (d) => notifier.moveFloat(win.tab.id, d.delta),
                     child: Container(
-                      height: 36,
+                      height: 30,
                       color: scheme.surfaceContainerHighest,
                       padding: const EdgeInsets.only(left: 12),
                       child: Row(
@@ -454,6 +307,7 @@ class TabContent extends StatelessWidget {
       Section.documents => const DocumentListPage(title: 'Mes documents'),
       Section.favorites =>
         const DocumentListPage(title: 'Favoris', favoritesOnly: true),
+      Section.notes => const NotesPage(),
       Section.settings => const SettingsPage(),
       Section.editor => EditorPage(docId: tab.docId!),
       _ => _ComingSoon(section: tab.section),

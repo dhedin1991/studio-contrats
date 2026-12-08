@@ -9,6 +9,7 @@ void main() {
   WorkspaceState st() => c.read(workspaceProvider);
 
   setUp(() => c = ProviderContainer());
+
   tearDown(() => c.dispose());
 
   test('démarre avec le tableau de bord', () {
@@ -66,5 +67,39 @@ void main() {
     ctl().dockFloat(tabId);
     expect(st().floats, isEmpty);
     expect(st().panes.first.tabs.any((t) => t.id == tabId), isTrue);
+  });
+
+  test('mode colonnes : chaque section s\'ouvre dans une nouvelle colonne', () {
+    ctl().setMode(WindowMode.columns);
+    ctl().openSection(Section.settings);
+    ctl().openSection(Section.notes);
+    expect(st().panes.length, 3);
+    expect(st().activePane.activeTab!.section, Section.notes);
+  });
+
+  test('mode colonnes : 4 colonnes maximum', () {
+    ctl().setMode(WindowMode.columns);
+    for (final s in [Section.settings, Section.notes, Section.contracts, Section.documents]) {
+      ctl().openSection(s);
+    }
+    expect(st().panes.length, kMaxColumns);
+  });
+
+  test('mode flottant : la nouvelle section devient une fenêtre', () {
+    ctl().setMode(WindowMode.floating);
+    ctl().openSection(Section.notes);
+    expect(st().floats.length, 1);
+    expect(st().panes.first.tabs.length, 1);
+    ctl().closeAllFloats();
+    expect(st().floats, isEmpty);
+  });
+
+  test('revenir au mode onglets regroupe tout', () {
+    ctl().setMode(WindowMode.columns);
+    ctl().openSection(Section.settings);
+    ctl().openSection(Section.notes);
+    ctl().setMode(WindowMode.tabs);
+    expect(st().panes.length, 1);
+    expect(st().panes.first.tabs.length, 3);
   });
 }

@@ -1,60 +1,78 @@
 import 'package:flutter/material.dart';
 
-/// Thème premium sobre : bleu nuit + accent bleu, filets fins (esprit MT5 / TradingView).
-ThemeData buildTheme(Brightness b) {
-  final dark = b == Brightness.dark;
+import 'palettes.dart';
+
+/// Thème compact (esprit MT5 / TradingView) construit à partir d'une palette.
+ThemeData buildTheme(AppPalette p) {
   final scheme = ColorScheme(
-    brightness: b,
-    primary: dark ? const Color(0xFF4C8DFF) : const Color(0xFF1F5FD6),
-    onPrimary: Colors.white,
-    secondary: const Color(0xFFC9A24B),
-    onSecondary: const Color(0xFF1A1405),
-    error: const Color(0xFFE5484D),
-    onError: Colors.white,
-    surface: dark ? const Color(0xFF131A24) : Colors.white,
-    onSurface: dark ? const Color(0xFFE6EAF0) : const Color(0xFF141B26),
-    surfaceContainerHighest:
-        dark ? const Color(0xFF1B2431) : const Color(0xFFEEF1F6),
-    outline: dark ? const Color(0xFF2B3647) : const Color(0xFFD5DBE5),
-    outlineVariant: dark ? const Color(0xFF222C3A) : const Color(0xFFE3E8EF),
+    brightness: p.dark ? Brightness.dark : Brightness.light,
+    primary: p.primary,
+    onPrimary: onColorFor(p.primary),
+    secondary: p.accent,
+    onSecondary: onColorFor(p.accent),
+    error: p.dark ? const Color(0xFFFF6B6B) : const Color(0xFFC62828),
+    onError: p.dark ? Colors.black : Colors.white,
+    surface: p.surface,
+    onSurface: p.text,
+    onSurfaceVariant: p.muted,
+    surfaceContainerHighest: p.panel,
+    outline: p.border,
+    outlineVariant: p.border,
   );
-  final base = ThemeData(useMaterial3: true, colorScheme: scheme);
+  final base = ThemeData(
+    useMaterial3: true,
+    colorScheme: scheme,
+    visualDensity: VisualDensity.compact,
+  );
   return base.copyWith(
-    scaffoldBackgroundColor:
-        dark ? const Color(0xFF0D121A) : const Color(0xFFF4F6F9),
-    dividerColor: scheme.outlineVariant,
-    dividerTheme: DividerThemeData(color: scheme.outlineVariant, space: 1, thickness: 1),
+    scaffoldBackgroundColor: p.bg,
+    dividerColor: p.border,
+    dividerTheme: DividerThemeData(color: p.border, space: 1, thickness: 1),
     cardTheme: CardThemeData(
-      color: scheme.surface,
+      color: p.surface,
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(10),
-        side: BorderSide(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(6),
+        side: BorderSide(color: p.border),
       ),
     ),
     appBarTheme: AppBarTheme(
-      backgroundColor: scheme.surface,
-      foregroundColor: scheme.onSurface,
+      backgroundColor: p.surface,
+      foregroundColor: p.text,
       elevation: 0,
       scrolledUnderElevation: 0,
+    ),
+    popupMenuTheme: PopupMenuThemeData(
+      color: p.panel,
+      surfaceTintColor: Colors.transparent,
+      textStyle: TextStyle(color: p.text, fontSize: 12.5),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(6),
+        side: BorderSide(color: p.border),
+      ),
+    ),
+    dialogTheme: DialogThemeData(
+      backgroundColor: p.surface,
+      surfaceTintColor: Colors.transparent,
     ),
     inputDecorationTheme: InputDecorationTheme(
       isDense: true,
       filled: true,
-      fillColor: scheme.surfaceContainerHighest,
+      fillColor: p.panel,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(5),
+        borderSide: BorderSide(color: p.border),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(8),
-        borderSide: BorderSide(color: scheme.outlineVariant),
+        borderRadius: BorderRadius.circular(5),
+        borderSide: BorderSide(color: p.border),
       ),
     ),
     textTheme: base.textTheme.apply(
-      bodyColor: scheme.onSurface,
-      displayColor: scheme.onSurface,
+      bodyColor: p.text,
+      displayColor: p.text,
+      fontSizeFactor: 0.94,
     ),
   );
 }

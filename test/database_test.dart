@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:studio_contrats/core/db/app_database.dart';
 import 'package:studio_contrats/features/documents/document_repository.dart';
+import 'package:studio_contrats/features/notes/notes_repository.dart';
 
 void main() {
   sqfliteFfiInit();
@@ -68,5 +69,31 @@ void main() {
     await db.setSetting('theme', 'light');
     await db.setSetting('theme', 'dark');
     expect(await db.getSetting('theme'), 'dark');
+  });
+
+  test('statut, activité et statistiques', () async {
+    final a = await repo.create(title: 'A');
+    final b = await repo.create(title: 'B');
+    await repo.setStatus(a.id, kStatusDone);
+    await repo.setFavorite(b.id, true);
+    final s = await repo.stats();
+    expect(s.total, 2);
+    expect(s.finalised, 1);
+    expect(s.favorites, 1);
+    expect(s.activityPerDay.length, 7);
+    expect(s.activityPerDay.last, greaterThan(0));
+    final act = await repo.recentActivity(limit: 20);
+    expect(act.any((e) => e.kind == 'created'), isTrue);
+    expect((await repo.get(a.id))!.isFinal, isTrue);
+  });
+
+  test('bloc-notes : créer, modifier, supprimer', () async {
+    final notes = NotesRepository(db.db);
+    final n = await notes.create();
+    await notes.update(n.id, title: 'Idée', content: 'Texte');
+    expect((await notes.get(n.id))!.displayTitle, 'Idée');
+    expect((await notes.list()).length, 1);
+    await notes.delete(n.id);
+    expect(await notes.list(), isEmpty);
   });
 }

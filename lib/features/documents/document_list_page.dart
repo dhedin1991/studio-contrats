@@ -137,7 +137,7 @@ class DocumentTile extends ConsumerWidget {
       dense: true,
       leading: Icon(Section.documents.icon),
       title: Text(doc.title, overflow: TextOverflow.ellipsis),
-      subtitle: Text('${doc.categoryLabel} · ${formatDateTime(doc.updatedAt)}'),
+      subtitle: Text('${doc.categoryLabel} · ${doc.statusLabel} · ${formatDateTime(doc.updatedAt)}'),
       onTap: () => openDocument(ref, doc),
       trailing: Row(
         mainAxisSize: MainAxisSize.min,
@@ -152,10 +152,22 @@ class DocumentTile extends ConsumerWidget {
             },
           ),
           PopupMenuButton<String>(
-            onSelected: (v) => v == 'rename' ? rename() : remove(),
-            itemBuilder: (_) => const [
-              PopupMenuItem(value: 'rename', child: Text('Renommer')),
-              PopupMenuItem(value: 'delete', child: Text('Supprimer')),
+            onSelected: (v) async {
+              if (v == 'rename') {
+                await rename();
+              } else if (v == 'status') {
+                await repo.setStatus(doc.id, doc.isFinal ? kStatusDraft : kStatusDone);
+                refresh();
+              } else {
+                await remove();
+              }
+            },
+            itemBuilder: (_) => [
+              const PopupMenuItem(value: 'rename', child: Text('Renommer')),
+              PopupMenuItem(
+                  value: 'status',
+                  child: Text(doc.isFinal ? 'Remettre en brouillon' : 'Marquer comme finalisé')),
+              const PopupMenuItem(value: 'delete', child: Text('Supprimer')),
             ],
           ),
         ],

@@ -11,12 +11,24 @@ const docCategories = <String, String>{
   'document': 'Document libre',
 };
 
+/// Catégories comptées comme « contrats » dans le tableau de bord.
+const contractCategories = ['contrat', 'convention', 'accord'];
+
+const kStatusDraft = 'brouillon';
+const kStatusDone = 'finalise';
+
+const docStatuses = <String, String>{
+  kStatusDraft: 'Brouillon',
+  kStatusDone: 'Finalisé',
+};
+
 class DocumentRecord {
   const DocumentRecord({
     required this.id,
     required this.title,
     required this.category,
     required this.favorite,
+    required this.status,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -25,19 +37,62 @@ class DocumentRecord {
   final String title;
   final String category;
   final bool favorite;
+  final String status;
   final DateTime createdAt;
   final DateTime updatedAt;
 
   String get categoryLabel => docCategories[category] ?? category;
+  String get statusLabel => docStatuses[status] ?? status;
+  bool get isFinal => status == kStatusDone;
 
   factory DocumentRecord.fromMap(Map<String, Object?> m) => DocumentRecord(
         id: m['id'] as String,
         title: m['title'] as String,
         category: m['category'] as String,
         favorite: (m['favorite'] as int) == 1,
+        status: (m['status'] as String?) ?? kStatusDraft,
         createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
         updatedAt: DateTime.fromMillisecondsSinceEpoch(m['updated_at'] as int),
       );
+}
+
+class ActivityEntry {
+  const ActivityEntry({
+    required this.ts,
+    required this.kind,
+    required this.label,
+    this.docId,
+  });
+
+  final DateTime ts;
+  final String kind;
+  final String label;
+  final String? docId;
+}
+
+/// Chiffres du tableau de bord, calculés à partir des vrais documents.
+class DocStats {
+  const DocStats({
+    required this.total,
+    required this.finalised,
+    required this.favorites,
+    required this.active7,
+    required this.contracts,
+    required this.activityPerDay,
+  });
+
+  final int total;
+  final int finalised;
+  final int favorites;
+
+  /// Documents modifiés au cours des 7 derniers jours.
+  final int active7;
+  final int contracts;
+
+  /// Nombre d'événements par jour, du plus ancien (J-6) à aujourd'hui.
+  final List<int> activityPerDay;
+
+  double ratio(int n) => total == 0 ? 0 : n / total;
 }
 
 class DocumentRepository {
@@ -45,7 +100,16 @@ class DocumentRepository {
 
   final Database _db;
 
-  static const _cols = 'id, title, category, favorite, created_at, updated_at';
+  static const _cols = 'id, title, category, favorite, status, created_at, updated_at';
+
+  Future<void> _log(DatabaseExecutor e, String kind, String label, String? docId) async {
+    await e.insert('activity', {
+      'ts': DateTime.now().millisecondsSinceEpoch,
+      'kind': kind,
+      'label': label,
+      'doc_id': docId,
+    });
+  }
 
   Future<DocumentRecord> create({
     required String title,
@@ -53,14 +117,19 @@ class DocumentRepository {
   }) async {
     final now = DateTime.now().millisecondsSinceEpoch;
     final id = newId();
-    await _db.insert('documents', {
-      'id': id,
-      'title': title.trim().isEmpty ? 'Sans titre' : title.trim(),
-      'category': category,
-      'content': '{}',
-      'favorite': 0,
-      'created_at': now,
-      'updated_at': now,
+    final name = title.trim().isEmpty ? 'Sans titre' : title.trim();
+    await _db.transaction((txn) async {
+      await txn.insert('documents', {
+        'id': id,
+        'title': name,
+        'category': category,
+        'content': '{}',
+        'favorite': 0,
+        'status': kStatusDraft,
+        'created_at': now,
+        'updated_at': now,
+      });
+      await _log(txn, 'created', '$name — créé', id);
     });
     return (await get(id))!;
   }
@@ -75,6 +144,7 @@ class DocumentRepository {
     String query = '',
     bool favoritesOnly = false,
     List<String> categories = const [],
+    String? status,
     int? limit,
   }) async {
     final where = <String>[];
@@ -84,6 +154,10 @@ class DocumentRepository {
       args.add('%${query.trim()}%');
     }
     if (favoritesOnly) where.add('favorite = 1');
+    if (status != null) {
+      where.add('status = ?');
+      args.add(status);
+    }
     if (categories.isNotEmpty) {
       where.add('category IN (${List.filled(categories.length, '?').join(',')})');
       args.addAll(categories);
@@ -118,6 +192,10 @@ class DocumentRepository {
           'content': content,
           'created_at': now,
         });
+        final t = await txn.query('documents',
+            columns: ['title'], where: 'id = ?', whereArgs: [id]);
+        final title = t.isEmpty ? 'Document' : t.first['title'] as String;
+        await _log(txn, 'edited', '$title — modifié', id);
       }
     });
   }
@@ -129,15 +207,16 @@ class DocumentRepository {
   }
 
   Future<void> rename(String id, String title) async {
-    await _db.update(
-      'documents',
-      {
-        'title': title.trim().isEmpty ? 'Sans titre' : title.trim(),
-        'updated_at': DateTime.now().millisecondsSinceEpoch,
-      },
-      where: 'id = ?',
-      whereArgs: [id],
-    );
+    final name = title.trim().isEmpty ? 'Sans titre' : title.trim();
+    await _db.transaction((txn) async {
+      await txn.update(
+        'documents',
+        {'title': name, 'updated_at': DateTime.now().millisecondsSinceEpoch},
+        where: 'id = ?',
+        whereArgs: [id],
+      );
+      await _log(txn, 'renamed', 'Renommé en « $name »', id);
+    });
   }
 
   Future<void> setFavorite(String id, bool value) async {
@@ -145,7 +224,71 @@ class DocumentRepository {
         where: 'id = ?', whereArgs: [id]);
   }
 
+  Future<void> setStatus(String id, String status) async {
+    await _db.transaction((txn) async {
+      await txn.update('documents', {'status': status}, where: 'id = ?', whereArgs: [id]);
+      final t = await txn.query('documents',
+          columns: ['title'], where: 'id = ?', whereArgs: [id]);
+      final title = t.isEmpty ? 'Document' : t.first['title'] as String;
+      await _log(txn, 'status', '$title — ${(docStatuses[status] ?? status).toLowerCase()}', id);
+    });
+  }
+
   Future<void> delete(String id) async {
-    await _db.delete('documents', where: 'id = ?', whereArgs: [id]);
+    await _db.transaction((txn) async {
+      final t = await txn.query('documents',
+          columns: ['title'], where: 'id = ?', whereArgs: [id]);
+      if (t.isEmpty) return;
+      await txn.delete('documents', where: 'id = ?', whereArgs: [id]);
+      await _log(txn, 'deleted', '${t.first['title']} — supprimé', null);
+    });
+  }
+
+  Future<List<ActivityEntry>> recentActivity({int limit = 50}) async {
+    final rows = await _db.query('activity', orderBy: 'ts DESC, id DESC', limit: limit);
+    return [
+      for (final r in rows)
+        ActivityEntry(
+          ts: DateTime.fromMillisecondsSinceEpoch(r['ts'] as int),
+          kind: r['kind'] as String,
+          label: r['label'] as String,
+          docId: r['doc_id'] as String?,
+        )
+    ];
+  }
+
+  Future<DocStats> stats({DateTime? now}) async {
+    final today = now ?? DateTime.now();
+    final startToday = DateTime(today.year, today.month, today.day);
+    final since7 = today.subtract(const Duration(days: 7)).millisecondsSinceEpoch;
+    final marks = List.filled(contractCategories.length, '?').join(',');
+    final r = (await _db.rawQuery('''
+      SELECT COUNT(*) AS total,
+        COALESCE(SUM(CASE WHEN status = ? THEN 1 ELSE 0 END), 0) AS fin,
+        COALESCE(SUM(CASE WHEN favorite = 1 THEN 1 ELSE 0 END), 0) AS fav,
+        COALESCE(SUM(CASE WHEN updated_at >= ? THEN 1 ELSE 0 END), 0) AS act,
+        COALESCE(SUM(CASE WHEN category IN ($marks) THEN 1 ELSE 0 END), 0) AS con
+      FROM documents''', [kStatusDone, since7, ...contractCategories])).first;
+
+    final from = startToday.subtract(const Duration(days: 6));
+    final events = await _db.query('activity',
+        columns: ['ts'],
+        where: 'ts >= ?',
+        whereArgs: [from.millisecondsSinceEpoch]);
+    final perDay = List.filled(7, 0);
+    for (final e in events) {
+      final d = DateTime.fromMillisecondsSinceEpoch(e['ts'] as int);
+      final day = DateTime(d.year, d.month, d.day);
+      final i = day.difference(from).inDays;
+      if (i >= 0 && i < 7) perDay[i]++;
+    }
+    return DocStats(
+      total: r['total'] as int,
+      finalised: r['fin'] as int,
+      favorites: r['fav'] as int,
+      active7: r['act'] as int,
+      contracts: r['con'] as int,
+      activityPerDay: perDay,
+    );
   }
 }

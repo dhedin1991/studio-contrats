@@ -1,8 +1,10 @@
-import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../features/documents/document_repository.dart';
+import '../features/notes/notes_repository.dart';
+import '../features/workspace/workspace_models.dart';
 import 'db/app_database.dart';
+import 'theme/palettes.dart';
 
 /// Remplacé dans main() par la base ouverte.
 final databaseProvider = Provider<AppDatabase>((ref) {
@@ -12,8 +14,13 @@ final databaseProvider = Provider<AppDatabase>((ref) {
 final documentRepositoryProvider = Provider<DocumentRepository>(
     (ref) => DocumentRepository(ref.watch(databaseProvider).db));
 
+final notesRepositoryProvider =
+    Provider<NotesRepository>((ref) => NotesRepository(ref.watch(databaseProvider).db));
+
 /// Incrémenté après chaque modification pour rafraîchir les listes.
 final documentsRevisionProvider = StateProvider<int>((ref) => 0);
+
+final notesRevisionProvider = StateProvider<int>((ref) => 0);
 
 typedef DocFilter = ({String query, bool favorites, String categories});
 
@@ -27,20 +34,124 @@ final documentsProvider =
       );
 });
 
-final initialThemeModeProvider = Provider<ThemeMode>((ref) => ThemeMode.dark);
+final statsProvider = FutureProvider.autoDispose<DocStats>((ref) {
+  ref.watch(documentsRevisionProvider);
+  return ref.watch(documentRepositoryProvider).stats();
+});
 
-class ThemeModeController extends Notifier<ThemeMode> {
-  @override
-  ThemeMode build() => ref.read(initialThemeModeProvider);
+final activityProvider = FutureProvider.autoDispose<List<ActivityEntry>>((ref) {
+  ref.watch(documentsRevisionProvider);
+  return ref.watch(documentRepositoryProvider).recentActivity(limit: 60);
+});
 
-  Future<void> set(ThemeMode mode) async {
-    state = mode;
-    await ref.read(databaseProvider).setSetting('theme', mode.name);
+final notesListProvider = FutureProvider.autoDispose<List<Note>>((ref) {
+  ref.watch(notesRevisionProvider);
+  return ref.watch(notesRepositoryProvider).list();
+});
+
+// ------------------------------------------------------------------ réglages
+
+/// Paliers du zoom global de l'interface : de 70 % à 300 %.
+const kZoomSteps = <double>[0.7, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];
+
+class AppSettings {
+  const AppSettings({
+    this.themeId = kDefaultThemeId,
+    this.zoom = 1.0,
+    this.windowMode = WindowMode.tabs,
+    this.showHistory = true,
+    this.showNavigator = true,
+  });
+
+  final String themeId;
+  final double zoom;
+  final WindowMode windowMode;
+  final bool showHistory;
+  final bool showNavigator;
+
+  AppSettings copyWith({
+    String? themeId,
+    double? zoom,
+    WindowMode? windowMode,
+    bool? showHistory,
+    bool? showNavigator,
+  }) =>
+      AppSettings(
+        themeId: themeId ?? this.themeId,
+        zoom: zoom ?? this.zoom,
+        windowMode: windowMode ?? this.windowMode,
+        showHistory: showHistory ?? this.showHistory,
+        showNavigator: showNavigator ?? this.showNavigator,
+      );
+
+  static Future<AppSettings> load(AppDatabase db) async {
+    final theme = paletteById(await db.getSetting('theme')).id;
+    final zoom = double.tryParse(await db.getSetting('zoom') ?? '') ?? 1.0;
+    return AppSettings(
+      themeId: theme,
+      zoom: zoom.clamp(kZoomSteps.first, kZoomSteps.last).toDouble(),
+      windowMode: parseWindowMode(await db.getSetting('windowMode')),
+      showHistory: (await db.getSetting('showHistory')) != '0',
+      showNavigator: (await db.getSetting('showNavigator')) != '0',
+    );
   }
 }
 
-final themeModeProvider =
-    NotifierProvider<ThemeModeController, ThemeMode>(ThemeModeController.new);
+/// Remplacé dans main() par les réglages enregistrés.
+final initialSettingsProvider = Provider<AppSettings>((ref) => const AppSettings());
 
-ThemeMode parseThemeMode(String? s) => ThemeMode.values
-    .firstWhere((m) => m.name == s, orElse: () => ThemeMode.dark);
+class SettingsController extends Notifier<AppSettings> {
+  @override
+  AppSettings build() => ref.read(initialSettingsProvider);
+
+  Future<void> _save(String key, String value) async {
+    try {
+      await ref.read(databaseProvider).setSetting(key, value);
+    } catch (_) {
+      // Les réglages restent appliqués pour la session même si l'écriture échoue.
+    }
+  }
+
+  void setTheme(String id) {
+    state = state.copyWith(themeId: id);
+    _save('theme', id);
+  }
+
+  void setZoom(double z) {
+    final v = z.clamp(kZoomSteps.first, kZoomSteps.last).toDouble();
+    state = state.copyWith(zoom: v);
+    _save('zoom', v.toString());
+  }
+
+  void zoomIn() {
+    for (final s in kZoomSteps) {
+      if (s > state.zoom + 0.001) return setZoom(s);
+    }
+  }
+
+  void zoomOut() {
+    for (final s in kZoomSteps.reversed) {
+      if (s < state.zoom - 0.001) return setZoom(s);
+    }
+  }
+
+  void resetZoom() => setZoom(1.0);
+
+  void setWindowMode(WindowMode m) {
+    state = state.copyWith(windowMode: m);
+    _save('windowMode', m.name);
+  }
+
+  void setShowHistory(bool v) {
+    state = state.copyWith(showHistory: v);
+    _save('showHistory', v ? '1' : '0');
+  }
+
+  void setShowNavigator(bool v) {
+    state = state.copyWith(showNavigator: v);
+    _save('showNavigator', v ? '1' : '0');
+  }
+}
+
+final settingsProvider =
+    NotifierProvider<SettingsController, AppSettings>(SettingsController.new);
