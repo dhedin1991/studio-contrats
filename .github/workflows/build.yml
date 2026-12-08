@@ -63,6 +63,8 @@ jobs:
       - run: flutter create --platforms=windows --org com.studiocontrats --project-name studio_contrats .
       - run: flutter pub get
       - run: flutter build windows --release
+        env:
+          CL: /D_SILENCE_EXPERIMENTAL_COROUTINE_DEPRECATION_WARNINGS
       - name: Archive ZIP
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath StudioContrats-Windows.zip
