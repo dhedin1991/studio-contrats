@@ -8,7 +8,7 @@ class AppDatabase {
 
   final Database db;
 
-  static const schemaVersion = 2;
+  static const schemaVersion = 3;
 
   /// Ouvre la base. [factory] et [path] servent aux tests (base en mémoire).
   static Future<AppDatabase> open({DatabaseFactory? factory, String? path}) async {
@@ -55,6 +55,30 @@ class AppDatabase {
         value TEXT NOT NULL
       )''');
     await _createV2Tables(d);
+    await _createV3Tables(d);
+  }
+
+  /// Images importées et en-têtes personnels (ajoutés en version 3).
+  static Future<void> _createV3Tables(Database d) async {
+    await d.execute('''
+      CREATE TABLE assets (
+        id TEXT PRIMARY KEY,
+        kind TEXT NOT NULL,
+        name TEXT NOT NULL,
+        mime TEXT NOT NULL DEFAULT '',
+        bytes BLOB NOT NULL,
+        width INTEGER NOT NULL DEFAULT 0,
+        height INTEGER NOT NULL DEFAULT 0,
+        created_at INTEGER NOT NULL
+      )''');
+    await d.execute('CREATE INDEX idx_assets_kind ON assets(kind, created_at)');
+    await d.execute('''
+      CREATE TABLE header_presets (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        json TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )''');
   }
 
   /// Bloc-notes et journal d'activité (ajoutés en version 2).
@@ -84,6 +108,9 @@ class AppDatabase {
       await d.execute(
           "ALTER TABLE documents ADD COLUMN status TEXT NOT NULL DEFAULT 'brouillon'");
       await _createV2Tables(d);
+    }
+    if (from < 3) {
+      await _createV3Tables(d);
     }
   }
 

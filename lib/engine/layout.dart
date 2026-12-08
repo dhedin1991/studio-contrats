@@ -138,16 +138,21 @@ LayoutResult paginate(DocModel doc) {
   final s = doc.setup;
   final left = s.marginLeft;
   final contentW = s.contentWidth;
-  final bottom = s.pageHeight - s.marginBottom;
+  final footerReserve = doc.footer.enabled && doc.footer.lines.isNotEmpty ? doc.footer.reserve : 0.0;
+  final bottom = s.pageHeight - math.max(s.marginBottom, footerReserve);
+
+  /// Haut de la zone de texte : sous l'en-tête quand il s'affiche sur cette page.
+  double topFor(int pageIndex) =>
+      doc.header.showsOn(pageIndex) ? math.max(s.marginTop, doc.header.bottom) : s.marginTop;
 
   final pages = <List<Placed>>[[]];
-  var y = s.marginTop;
+  var y = topFor(0);
   var atTop = true;
   var numbered = 0;
 
   void newPage() {
     pages.add([]);
-    y = s.marginTop;
+    y = topFor(pages.length - 1);
     atTop = true;
   }
 

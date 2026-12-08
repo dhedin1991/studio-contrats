@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../core/ids.dart';
+import '../engine/elements.dart';
 import '../engine/model.dart';
 import 'styled_text_controller.dart';
 
@@ -319,6 +321,204 @@ class DocController extends ChangeNotifier {
         t.borders = !t.borders;
     }
     _structureChanged(focusKey: cellKey(t.id, r.clamp(0, t.rowCount - 1), c.clamp(0, t.colCount - 1)));
+  }
+
+  // ---------------------------------------------------------------- éléments (images, filigranes)
+
+  String? selectedId;
+
+  DocElement? get selected {
+    for (final e in model.elements) {
+      if (e.id == selectedId) return e;
+    }
+    return null;
+  }
+
+  void select(String? id) {
+    if (selectedId == id) return;
+    selectedId = id;
+    notifyListeners();
+  }
+
+  void _elementsChanged() {
+    notifyListeners();
+    onChanged?.call();
+  }
+
+  /// Ajoute une image (logo, photo…) à l'emplacement choisi ; [aspect] = largeur / hauteur.
+  DocElement addImage(String assetId, double aspect,
+      {Slot slot = Slot.center, double width = 200, bool front = false, String name = ''}) {
+    final w = width.clamp(20.0, model.setup.pageWidth).toDouble();
+    final h = w / (aspect <= 0 ? 1 : aspect);
+    final pos = slotPosition(slot, model.setup, w, h);
+    final e = DocElement(
+        id: newId(),
+        kind: ElementKind.image,
+        assetId: assetId,
+        name: name,
+        x: pos.x,
+        y: pos.y,
+        w: w,
+        h: h,
+        front: front);
+    model.elements.add(e);
+    selectedId = e.id;
+    _elementsChanged();
+    return e;
+  }
+
+  /// Arrière-plan plein page, derrière le texte et verrouillé pour ne pas bouger par accident.
+  DocElement addBackground(String assetId,
+      {double opacity = 1, PageScope scope = PageScope.all, String name = ''}) {
+    final s = model.setup;
+    final e = DocElement(
+        id: newId(),
+        kind: ElementKind.image,
+        assetId: assetId,
+        name: name,
+        w: s.pageWidth,
+        h: s.pageHeight,
+        opacity: opacity,
+        scope: scope,
+        locked: true,
+        fullPage: true);
+    // Les arrière-plans passent tout en bas de la pile.
+    model.elements.insert(0, e);
+    selectedId = e.id;
+    _elementsChanged();
+    return e;
+  }
+
+  DocElement addWatermark(String text,
+      {int color = 0xFF808080,
+      double fontSize = 72,
+      double rotation = -35,
+      double opacity = 0.18,
+      Slot slot = Slot.center}) {
+    final size = measureWatermark(text, fontSize);
+    final pos = slotPosition(slot, model.setup, size.width, size.height);
+    final e = DocElement(
+        id: newId(),
+        kind: ElementKind.watermark,
+        text: text,
+        name: 'Filigrane',
+        x: pos.x,
+        y: pos.y,
+        w: size.width,
+        h: size.height,
+        rotation: rotation,
+        opacity: opacity,
+        colorValue: color,
+        fontSize: fontSize);
+    model.elements.add(e);
+    selectedId = e.id;
+    _elementsChanged();
+    return e;
+  }
+
+  void updateElement(String id, void Function(DocElement e) fn) {
+    for (final e in model.elements) {
+      if (e.id == id) {
+        fn(e);
+        if (e.kind == ElementKind.watermark) {
+          final size = measureWatermark(e.text, e.fontSize);
+          final c = e.rect.center;
+          e.w = size.width;
+          e.h = size.height;
+          e.x = c.dx - e.w / 2;
+          e.y = c.dy - e.h / 2;
+        }
+        _elementsChanged();
+        return;
+      }
+    }
+  }
+
+  void placeInSlot(String id, Slot slot) {
+    updateElement(id, (e) {
+      if (slot == Slot.background) {
+        e.fullPage = true;
+        e.front = false;
+        e.rotation = 0;
+        e.locked = true;
+        return;
+      }
+      e.fullPage = false;
+      if (e.w >= model.setup.pageWidth - 1 && e.h >= model.setup.pageHeight - 1) {
+        e.w = model.setup.pageWidth / 2;
+        e.h = e.w * model.setup.pageHeight / model.setup.pageWidth;
+      }
+      final pos = slotPosition(slot, model.setup, e.w, e.h);
+      e.x = pos.x;
+      e.y = pos.y;
+    });
+  }
+
+  /// Déplacement à la souris / au doigt (ignoré si l'élément est verrouillé).
+  void moveElement(String id, double dx, double dy) {
+    final e = model.elements.where((e) => e.id == id).firstOrNull;
+    if (e == null || e.locked || e.fullPage) return;
+    updateElement(id, (e) {
+      e.x += dx;
+      e.y += dy;
+    });
+  }
+
+  /// Redimensionne en gardant les proportions (images) ou en agrandissant le texte (filigranes).
+  void resizeElementTo(String id, double newWidth) {
+    final e = model.elements.where((e) => e.id == id).firstOrNull;
+    if (e == null || e.locked || e.fullPage) return;
+    final w = newWidth.clamp(16.0, model.setup.pageWidth * 2).toDouble();
+    updateElement(id, (e) {
+      if (e.kind == ElementKind.watermark) {
+        e.fontSize = (e.fontSize * w / e.w).clamp(8.0, 400.0).toDouble();
+      } else {
+        final ratio = e.h / e.w;
+        e.w = w;
+        e.h = w * ratio;
+      }
+    });
+  }
+
+  void removeElement(String id) {
+    model.elements.removeWhere((e) => e.id == id);
+    if (selectedId == id) selectedId = null;
+    _elementsChanged();
+  }
+
+  DocElement? duplicateElement(String id) {
+    final e = model.elements.where((e) => e.id == id).firstOrNull;
+    if (e == null) return null;
+    final c = e.copy(newId())
+      ..x = e.x + 18
+      ..y = e.y + 18
+      ..locked = false;
+    final i = model.elements.indexOf(e);
+    model.elements.insert(i + 1, c);
+    selectedId = c.id;
+    _elementsChanged();
+    return c;
+  }
+
+  /// Avancer (+1) ou reculer (−1) d'un cran dans la pile des calques.
+  void moveElementZ(String id, int delta) {
+    final i = model.elements.indexWhere((e) => e.id == id);
+    if (i < 0) return;
+    final j = (i + delta).clamp(0, model.elements.length - 1);
+    if (i == j) return;
+    final e = model.elements.removeAt(i);
+    model.elements.insert(j, e);
+    _elementsChanged();
+  }
+
+  void setHeader(HeaderConfig h) {
+    model.header = h;
+    _elementsChanged();
+  }
+
+  void setFooter(FooterConfig f) {
+    model.footer = f;
+    _elementsChanged();
   }
 
   // ---------------------------------------------------------------- page

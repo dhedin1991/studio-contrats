@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 
 import '../engine/layout.dart';
+import 'decor.dart';
 import '../engine/model.dart';
 
 /// Dessine une page à partir du résultat de mise en page (échelle 1 unité = 1 pt).
@@ -11,6 +12,7 @@ class PagePainter extends CustomPainter {
     required this.pageIndex,
     required this.pageCount,
     required this.scale,
+    this.decor,
   });
 
   final List<Placed> items;
@@ -18,11 +20,14 @@ class PagePainter extends CustomPainter {
   final int pageIndex;
   final int pageCount;
   final double scale;
+  final PageDecor? decor;
 
   @override
   void paint(Canvas canvas, Size size) {
     canvas.save();
     canvas.scale(scale);
+    final dc = decor;
+    if (dc != null) paintElements(canvas, setup, dc, pageIndex, front: false);
     for (final it in items) {
       if (it is PlacedText) {
         final tp = buildPainter(it.runs,
@@ -49,6 +54,11 @@ class PagePainter extends CustomPainter {
         }
       }
     }
+    if (dc != null) {
+      paintElements(canvas, setup, dc, pageIndex, front: true);
+      paintHeader(canvas, setup, dc, pageIndex);
+      paintFooter(canvas, setup, dc, pageIndex);
+    }
     if (setup.showPageNumbers) {
       final tp = TextPainter(
         text: TextSpan(
@@ -64,6 +74,7 @@ class PagePainter extends CustomPainter {
             setup.pageHeight - setup.marginBottom / 2 - tp.height / 2),
       );
     }
+    if (dc != null) paintSelection(canvas, setup, dc, pageIndex, scale);
     canvas.restore();
   }
 

@@ -1,6 +1,10 @@
+import 'dart:typed_data';
+import 'dart:ui' as ui;
+
 import 'package:flutter/material.dart' show VisualDensity;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../features/assets/asset_repository.dart';
 import '../features/documents/document_repository.dart';
 import '../features/notes/notes_repository.dart';
 import '../features/workspace/workspace_models.dart';
@@ -14,6 +18,31 @@ final databaseProvider = Provider<AppDatabase>((ref) {
 
 final documentRepositoryProvider = Provider<DocumentRepository>(
     (ref) => DocumentRepository(ref.watch(databaseProvider).db));
+
+final assetRepositoryProvider =
+    Provider<AssetRepository>((ref) => AssetRepository(ref.watch(databaseProvider).db));
+
+final assetsRevisionProvider = StateProvider<int>((ref) => 0);
+
+final assetsProvider =
+    FutureProvider.autoDispose.family<List<AssetRecord>, String?>((ref, kind) {
+  ref.watch(assetsRevisionProvider);
+  return ref.watch(assetRepositoryProvider).list(kind: kind);
+});
+
+final headerPresetsProvider = FutureProvider.autoDispose<List<HeaderPreset>>((ref) {
+  ref.watch(assetsRevisionProvider);
+  return ref.watch(assetRepositoryProvider).headerPresets();
+});
+
+/// Image décodée prête à être dessinée (null si l'élément n'existe plus).
+final assetImageProvider = FutureProvider.family<ui.Image?, String>((ref, id) async {
+  final Uint8List? bytes = await ref.watch(assetRepositoryProvider).loadBytes(id);
+  if (bytes == null) return null;
+  final codec = await ui.instantiateImageCodec(bytes);
+  final frame = await codec.getNextFrame();
+  return frame.image;
+});
 
 final notesRepositoryProvider =
     Provider<NotesRepository>((ref) => NotesRepository(ref.watch(databaseProvider).db));

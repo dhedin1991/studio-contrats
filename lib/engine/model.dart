@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import '../core/ids.dart';
+import 'elements.dart';
 
 /// Modèle de document indépendant de l'interface : sert à l'éditeur, à la
 /// mise en page, à l'aperçu et (plus tard) aux exports PDF et DOCX.
@@ -335,19 +336,35 @@ class PageSetup {
 }
 
 class DocModel {
-  DocModel({PageSetup? setup, List<Block>? blocks})
-      : setup = setup ?? PageSetup(),
-        blocks = blocks ?? [Paragraph()];
+  DocModel({
+    PageSetup? setup,
+    List<Block>? blocks,
+    List<DocElement>? elements,
+    HeaderConfig? header,
+    FooterConfig? footer,
+  })  : setup = setup ?? PageSetup(),
+        blocks = blocks ?? [Paragraph()],
+        elements = elements ?? [],
+        header = header ?? HeaderConfig(),
+        footer = footer ?? FooterConfig();
 
-  static const formatVersion = 1;
+  static const formatVersion = 2;
 
   PageSetup setup;
   List<Block> blocks;
+
+  /// Images, arrière-plans et filigranes (l'ordre de la liste = ordre des calques).
+  List<DocElement> elements;
+  HeaderConfig header;
+  FooterConfig footer;
 
   String toJsonString() => jsonEncode({
         'v': formatVersion,
         'setup': setup.toJson(),
         'blocks': [for (final b in blocks) b.toJson()],
+        'els': [for (final e in elements) e.toJson()],
+        'hdr': header.toJson(),
+        'ftr': footer.toJson(),
       });
 
   /// Tolérant : un contenu vide ou invalide donne un document vierge.
@@ -362,6 +379,12 @@ class DocModel {
       return DocModel(
         setup: PageSetup.fromJson((m['setup'] as Map?)?.cast<String, Object?>() ?? const {}),
         blocks: blocks.isEmpty ? null : blocks,
+        elements: [
+          for (final e in (m['els'] as List? ?? const []))
+            DocElement.fromJson((e as Map).cast<String, Object?>())
+        ],
+        header: HeaderConfig.fromJson((m['hdr'] as Map?)?.cast<String, Object?>() ?? const {}),
+        footer: FooterConfig.fromJson((m['ftr'] as Map?)?.cast<String, Object?>() ?? const {}),
       );
     } catch (_) {
       return DocModel();
