@@ -6,6 +6,7 @@ import '../../core/providers.dart';
 import '../documents/document_list_page.dart';
 import '../../core/widgets/app_logo.dart';
 import '../security/security_providers.dart';
+import 'app_actions.dart';
 import '../documents/document_repository.dart';
 import 'workspace_controller.dart';
 import 'workspace_models.dart';
@@ -325,13 +326,28 @@ class _Hit {
 }
 
 /// Barre de recherche globale : documents et rubriques du logiciel.
-class GlobalSearch extends ConsumerWidget {
+class GlobalSearch extends ConsumerStatefulWidget {
   const GlobalSearch({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<GlobalSearch> createState() => _GlobalSearchState();
+}
+
+class _GlobalSearchState extends ConsumerState<GlobalSearch> {
+  final _ctrl = TextEditingController();
+
+  @override
+  void dispose() {
+    Future.delayed(const Duration(milliseconds: 500), _ctrl.dispose);
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     return RawAutocomplete<_Hit>(
+      focusNode: ref.watch(searchFocusProvider),
+      textEditingController: _ctrl,
       displayStringForOption: (h) => h.label,
       optionsBuilder: (v) async {
         final q = v.text.trim();
@@ -554,7 +570,7 @@ class _NavGroup {
 
 const _navTree = <Object>[
   Section.dashboard,
-  _NavGroup('docs', 'Documents', [Section.contracts, Section.documents, Section.favorites]),
+  _NavGroup('docs', 'Documents', [Section.contracts, Section.documents, Section.favorites, Section.drafts, Section.trash]),
   Section.templates,
   _NavGroup('lib', 'Bibliothèque',
       [Section.images, Section.logos, Section.backgrounds, Section.headers]),

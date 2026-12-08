@@ -147,6 +147,15 @@ class WorkspaceController extends Notifier<WorkspaceState> {
     );
   }
 
+  /// Passe à l'onglet suivant (+1) ou précédent (−1) de la colonne active.
+  void cycleTab(int delta) {
+    final p = state.activePane;
+    if (p.tabs.length < 2) return;
+    final i = p.tabs.indexWhere((t) => t.id == p.activeTab?.id);
+    final n = (i + delta) % p.tabs.length;
+    activateTab(p.id, p.tabs[n < 0 ? n + p.tabs.length : n].id);
+  }
+
   void setActivePane(String paneId) {
     if (state.activePaneId != paneId && state.panes.any((p) => p.id == paneId)) {
       state = state.copyWith(activePaneId: paneId);

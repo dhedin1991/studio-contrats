@@ -320,6 +320,23 @@ class EditorToolbar extends StatelessWidget {
                   ),
                   const SizedBox(height: 14),
                   const Text('Marges (mm)'),
+                  const SizedBox(height: 6),
+                  Wrap(spacing: 6, runSpacing: 4, children: [
+                    for (final e in const {
+                      'Au ras du bord': 5,
+                      'Étroites': 12,
+                      'Normales': 25,
+                      'Larges': 35,
+                    }.entries)
+                      ActionChip(
+                        label: Text('${e.key} (${e.value} mm)', style: const TextStyle(fontSize: 12)),
+                        onPressed: () => setState(() {
+                          for (final c in [top, bottom, left, right]) {
+                            c.text = '${e.value}';
+                          }
+                        }),
+                      ),
+                  ]),
                   const SizedBox(height: 8),
                   Row(children: [
                     Expanded(child: _num(top, 'Haut')),
@@ -356,7 +373,7 @@ class EditorToolbar extends StatelessWidget {
     double parse(TextEditingController c, double fallback) {
       final v = double.tryParse(c.text.replaceAll(',', '.'));
       if (v == null) return fallback;
-      return (v.clamp(5, 80) / _mmPerPt).toDouble();
+      return (v.clamp(3, 80) / _mmPerPt).toDouble();
     }
 
     if (ok == true) {

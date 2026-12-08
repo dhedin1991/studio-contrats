@@ -8,7 +8,7 @@ class AppDatabase {
 
   final Database db;
 
-  static const schemaVersion = 3;
+  static const schemaVersion = 4;
 
   /// Ouvre la base. [factory] et [path] servent aux tests (base en mémoire).
   static Future<AppDatabase> open({DatabaseFactory? factory, String? path}) async {
@@ -36,6 +36,7 @@ class AppDatabase {
         content TEXT NOT NULL DEFAULT '{}',
         favorite INTEGER NOT NULL DEFAULT 0,
         status TEXT NOT NULL DEFAULT 'brouillon',
+        deleted_at INTEGER,
         created_at INTEGER NOT NULL,
         updated_at INTEGER NOT NULL
       )''');
@@ -111,6 +112,9 @@ class AppDatabase {
     }
     if (from < 3) {
       await _createV3Tables(d);
+    }
+    if (from < 4) {
+      await d.execute('ALTER TABLE documents ADD COLUMN deleted_at INTEGER');
     }
   }
 

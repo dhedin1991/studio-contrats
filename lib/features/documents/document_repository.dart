@@ -29,6 +29,7 @@ class DocumentRecord {
     required this.category,
     required this.favorite,
     required this.status,
+    this.deletedAt,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -38,12 +39,14 @@ class DocumentRecord {
   final String category;
   final bool favorite;
   final String status;
+  final DateTime? deletedAt;
   final DateTime createdAt;
   final DateTime updatedAt;
 
   String get categoryLabel => docCategories[category] ?? category;
   String get statusLabel => docStatuses[status] ?? status;
   bool get isFinal => status == kStatusDone;
+  bool get inTrash => deletedAt != null;
 
   factory DocumentRecord.fromMap(Map<String, Object?> m) => DocumentRecord(
         id: m['id'] as String,
@@ -51,6 +54,9 @@ class DocumentRecord {
         category: m['category'] as String,
         favorite: (m['favorite'] as int) == 1,
         status: (m['status'] as String?) ?? kStatusDraft,
+        deletedAt: m['deleted_at'] == null
+            ? null
+            : DateTime.fromMillisecondsSinceEpoch(m['deleted_at'] as int),
         createdAt: DateTime.fromMillisecondsSinceEpoch(m['created_at'] as int),
         updatedAt: DateTime.fromMillisecondsSinceEpoch(m['updated_at'] as int),
       );
@@ -100,7 +106,8 @@ class DocumentRepository {
 
   final Database _db;
 
-  static const _cols = 'id, title, category, favorite, status, created_at, updated_at';
+  static const _cols =
+      'id, title, category, favorite, status, deleted_at, created_at, updated_at';
 
   Future<void> _log(DatabaseExecutor e, String kind, String label, String? docId) async {
     await e.insert('activity', {
@@ -145,9 +152,10 @@ class DocumentRepository {
     bool favoritesOnly = false,
     List<String> categories = const [],
     String? status,
+    bool trash = false,
     int? limit,
   }) async {
-    final where = <String>[];
+    final where = <String>[trash ? 'deleted_at IS NOT NULL' : 'deleted_at IS NULL'];
     final args = <Object?>[];
     if (query.trim().isNotEmpty) {
       where.add('title LIKE ?');
@@ -165,9 +173,9 @@ class DocumentRepository {
     final rows = await _db.query(
       'documents',
       columns: _cols.split(', '),
-      where: where.isEmpty ? null : where.join(' AND '),
+      where: where.join(' AND '),
       whereArgs: args.isEmpty ? null : args,
-      orderBy: 'updated_at DESC',
+      orderBy: trash ? 'deleted_at DESC' : 'updated_at DESC',
       limit: limit,
     );
     return rows.map(DocumentRecord.fromMap).toList();
@@ -234,14 +242,50 @@ class DocumentRepository {
     });
   }
 
+  /// Met le document à la corbeille (récupérable).
   Future<void> delete(String id) async {
     await _db.transaction((txn) async {
       final t = await txn.query('documents',
           columns: ['title'], where: 'id = ?', whereArgs: [id]);
       if (t.isEmpty) return;
-      await txn.delete('documents', where: 'id = ?', whereArgs: [id]);
-      await _log(txn, 'deleted', '${t.first['title']} — supprimé', null);
+      await txn.update('documents', {'deleted_at': DateTime.now().millisecondsSinceEpoch},
+          where: 'id = ?', whereArgs: [id]);
+      await _log(txn, 'deleted', '${t.first['title']} — mis à la corbeille', id);
     });
+  }
+
+  Future<void> restore(String id) async {
+    await _db.transaction((txn) async {
+      final t = await txn.query('documents',
+          columns: ['title'], where: 'id = ?', whereArgs: [id]);
+      if (t.isEmpty) return;
+      await txn.update('documents', {'deleted_at': null}, where: 'id = ?', whereArgs: [id]);
+      await _log(txn, 'restored', '${t.first['title']} — restauré', id);
+    });
+  }
+
+  /// Suppression définitive (depuis la corbeille).
+  Future<void> purge(String id) async {
+    await _db.transaction((txn) async {
+      final t = await txn.query('documents',
+          columns: ['title'], where: 'id = ?', whereArgs: [id]);
+      if (t.isEmpty) return;
+      await txn.delete('documents', where: 'id = ?', whereArgs: [id]);
+      await _log(txn, 'deleted', '${t.first['title']} — supprimé définitivement', null);
+    });
+  }
+
+  Future<int> emptyTrash() async {
+    return _db.transaction((txn) async {
+      final n = await txn.delete('documents', where: 'deleted_at IS NOT NULL');
+      if (n > 0) await _log(txn, 'deleted', 'Corbeille vidée ($n document${n > 1 ? 's' : ''})', null);
+      return n;
+    });
+  }
+
+  Future<int> trashCount() async {
+    final r = await _db.rawQuery('SELECT COUNT(*) AS n FROM documents WHERE deleted_at IS NOT NULL');
+    return r.first['n'] as int;
   }
 
   Future<List<ActivityEntry>> recentActivity({int limit = 50}) async {
@@ -268,7 +312,7 @@ class DocumentRepository {
         COALESCE(SUM(CASE WHEN favorite = 1 THEN 1 ELSE 0 END), 0) AS fav,
         COALESCE(SUM(CASE WHEN updated_at >= ? THEN 1 ELSE 0 END), 0) AS act,
         COALESCE(SUM(CASE WHEN category IN ($marks) THEN 1 ELSE 0 END), 0) AS con
-      FROM documents''', [kStatusDone, since7, ...contractCategories])).first;
+      FROM documents WHERE deleted_at IS NULL''', [kStatusDone, since7, ...contractCategories])).first;
 
     final from = startToday.subtract(const Duration(days: 6));
     final events = await _db.query('activity',

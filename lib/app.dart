@@ -1,11 +1,11 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'core/providers.dart';
 import 'core/theme/app_theme.dart';
 import 'core/theme/palettes.dart';
 import 'features/security/lock_screen.dart';
+import 'features/workspace/app_actions.dart';
 import 'features/workspace/workspace_shell.dart';
 
 /// Applique le zoom global : l'interface est dessinée dans une zone (taille / zoom)
@@ -51,27 +51,21 @@ class ZoomShell extends StatelessWidget {
   }
 }
 
+final _navKey = GlobalKey<NavigatorState>();
+
 class StudioApp extends ConsumerWidget {
   const StudioApp({super.key});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
-    final st = ref.read(settingsProvider.notifier);
     return MaterialApp(
       title: 'Studio Contrats',
       debugShowCheckedModeBanner: false,
       theme: buildTheme(paletteById(settings.themeId), density: settings.density.visual),
+      navigatorKey: _navKey,
       builder: (context, child) => CallbackShortcuts(
-        bindings: {
-          const SingleActivator(LogicalKeyboardKey.equal, control: true): st.zoomIn,
-          const SingleActivator(LogicalKeyboardKey.add, control: true): st.zoomIn,
-          const SingleActivator(LogicalKeyboardKey.numpadAdd, control: true): st.zoomIn,
-          const SingleActivator(LogicalKeyboardKey.minus, control: true): st.zoomOut,
-          const SingleActivator(LogicalKeyboardKey.numpadSubtract, control: true): st.zoomOut,
-          const SingleActivator(LogicalKeyboardKey.digit0, control: true): st.resetZoom,
-          const SingleActivator(LogicalKeyboardKey.numpad0, control: true): st.resetZoom,
-        },
+        bindings: globalBindings(ref, _navKey),
         child: Focus(
           autofocus: true,
           child: ZoomShell(

@@ -52,7 +52,22 @@ final documentsRevisionProvider = StateProvider<int>((ref) => 0);
 
 final notesRevisionProvider = StateProvider<int>((ref) => 0);
 
-typedef DocFilter = ({String query, bool favorites, String categories});
+typedef DocFilter = ({
+  String query,
+  bool favorites,
+  String categories,
+  String status,
+  bool trash,
+});
+
+DocFilter docFilter({
+  String query = '',
+  bool favorites = false,
+  String categories = '',
+  String status = '',
+  bool trash = false,
+}) =>
+    (query: query, favorites: favorites, categories: categories, status: status, trash: trash);
 
 final documentsProvider =
     FutureProvider.autoDispose.family<List<DocumentRecord>, DocFilter>((ref, f) {
@@ -61,7 +76,14 @@ final documentsProvider =
         query: f.query,
         favoritesOnly: f.favorites,
         categories: f.categories.isEmpty ? const [] : f.categories.split(','),
+        status: f.status.isEmpty ? null : f.status,
+        trash: f.trash,
       );
+});
+
+final trashCountProvider = FutureProvider.autoDispose<int>((ref) {
+  ref.watch(documentsRevisionProvider);
+  return ref.watch(documentRepositoryProvider).trashCount();
 });
 
 final statsProvider = FutureProvider.autoDispose<DocStats>((ref) {
@@ -83,6 +105,12 @@ final notesListProvider = FutureProvider.autoDispose<List<Note>>((ref) {
 
 /// Paliers du zoom global de l'interface : de 70 % à 300 %.
 const kZoomSteps = <double>[0.7, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];
+
+/// Présentation des listes : liste ou colonnes (grille).
+enum ViewMode { list, grid }
+
+ViewMode parseViewMode(String? s) =>
+    ViewMode.values.firstWhere((m) => m.name == s, orElse: () => ViewMode.list);
 
 /// Densité de l'affichage : compact, normal ou aéré.
 enum Density { compact, normal, airy }
@@ -120,6 +148,7 @@ class AppSettings {
     this.showNavigator = true,
     this.density = Density.compact,
     this.logo = 'D',
+    this.viewMode = ViewMode.list,
   });
 
   final String themeId;
@@ -129,6 +158,7 @@ class AppSettings {
   final bool showNavigator;
   final Density density;
   final String logo;
+  final ViewMode viewMode;
 
   AppSettings copyWith({
     String? themeId,
@@ -138,6 +168,7 @@ class AppSettings {
     bool? showNavigator,
     Density? density,
     String? logo,
+    ViewMode? viewMode,
   }) =>
       AppSettings(
         themeId: themeId ?? this.themeId,
@@ -147,6 +178,7 @@ class AppSettings {
         showNavigator: showNavigator ?? this.showNavigator,
         density: density ?? this.density,
         logo: logo ?? this.logo,
+        viewMode: viewMode ?? this.viewMode,
       );
 
   static Future<AppSettings> load(AppDatabase db) async {
@@ -159,6 +191,7 @@ class AppSettings {
       showHistory: (await db.getSetting('showHistory')) != '0',
       showNavigator: (await db.getSetting('showNavigator')) != '0',
       density: parseDensity(await db.getSetting('density')),
+      viewMode: parseViewMode(await db.getSetting('viewMode')),
       logo: const ['A', 'B', 'C', 'D', 'E', 'F'].contains(await db.getSetting('logo'))
           ? (await db.getSetting('logo'))!
           : 'D',
@@ -214,6 +247,11 @@ class SettingsController extends Notifier<AppSettings> {
   void setShowHistory(bool v) {
     state = state.copyWith(showHistory: v);
     _save('showHistory', v ? '1' : '0');
+  }
+
+  void setViewMode(ViewMode m) {
+    state = state.copyWith(viewMode: m);
+    _save('viewMode', m.name);
   }
 
   void setLogo(String id) {

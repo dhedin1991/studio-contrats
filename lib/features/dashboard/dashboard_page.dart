@@ -144,7 +144,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
     final searching = _query.trim().isNotEmpty;
     final stats = ref.watch(statsProvider).valueOrNull;
     final docs = ref.watch(
-        documentsProvider((query: _query, favorites: false, categories: '')));
+        documentsProvider(docFilter(query: _query)));
     final activity = ref.watch(activityProvider).valueOrNull ?? const <ActivityEntry>[];
 
     return LayoutBuilder(builder: (context, c) {

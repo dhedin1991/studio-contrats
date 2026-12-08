@@ -308,6 +308,9 @@ class TabContent extends StatelessWidget {
       Section.documents => const DocumentListPage(title: 'Mes documents'),
       Section.favorites =>
         const DocumentListPage(title: 'Favoris', favoritesOnly: true),
+      Section.drafts =>
+        const DocumentListPage(title: 'Brouillons', status: 'brouillon'),
+      Section.trash => const DocumentListPage(title: 'Corbeille', trash: true),
       Section.notes => const NotesPage(),
       Section.help => const HelpPage(),
       Section.settings => const SettingsPage(),

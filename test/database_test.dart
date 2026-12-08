@@ -49,6 +49,8 @@ void main() {
     await repo.rename(d.id, 'Nouveau nom');
     expect((await repo.get(d.id))!.title, 'Nouveau nom');
     await repo.delete(d.id);
+    expect((await repo.get(d.id))!.inTrash, isTrue);
+    await repo.purge(d.id);
     expect(await repo.get(d.id), isNull);
   });
 
@@ -60,7 +62,7 @@ void main() {
     expect(await repo.versionCount(d.id), 0);
     await repo.saveContent(d.id, '{"v":2}', snapshot: true);
     expect(await repo.versionCount(d.id), 1);
-    await repo.delete(d.id);
+    await repo.purge(d.id);
     expect(await repo.versionCount(d.id), 0);
   });
 
@@ -95,5 +97,31 @@ void main() {
     expect((await notes.list()).length, 1);
     await notes.delete(n.id);
     expect(await notes.list(), isEmpty);
+  });
+
+  test('corbeille : mise à la corbeille, restauration, suppression définitive', () async {
+    final a = await repo.create(title: 'A');
+    final b = await repo.create(title: 'B');
+    await repo.delete(a.id);
+    expect((await repo.list()).map((d) => d.title), ['B']);
+    final trash = await repo.list(trash: true);
+    expect(trash.single.title, 'A');
+    expect(trash.single.inTrash, isTrue);
+    expect((await repo.stats()).total, 1, reason: 'la corbeille ne compte pas');
+    expect(await repo.trashCount(), 1);
+    await repo.restore(a.id);
+    expect((await repo.list()).length, 2);
+    await repo.delete(a.id);
+    await repo.delete(b.id);
+    expect(await repo.emptyTrash(), 2);
+    expect(await repo.list(trash: true), isEmpty);
+    expect(await repo.get(a.id), isNull);
+  });
+
+  test('brouillons : filtre par statut', () async {
+    final a = await repo.create(title: 'A');
+    await repo.create(title: 'B');
+    await repo.setStatus(a.id, kStatusDone);
+    expect((await repo.list(status: kStatusDraft)).map((d) => d.title), ['B']);
   });
 }
