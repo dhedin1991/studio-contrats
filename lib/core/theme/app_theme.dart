@@ -72,7 +72,6 @@ ThemeData buildTheme(AppPalette p) {
     textTheme: base.textTheme.apply(
       bodyColor: p.text,
       displayColor: p.text,
-      fontSizeFactor: 0.94,
     ),
   );
 }
