@@ -8,6 +8,17 @@ import 'package:studio_contrats/core/providers.dart';
 import 'package:studio_contrats/features/security/security_providers.dart';
 import 'package:studio_contrats/features/security/security_service.dart';
 
+Future<void> finish(WidgetTester tester) async {
+  await tester.pumpWidget(const SizedBox());
+  await tester.pump(const Duration(seconds: 2));
+}
+
+Future<void> settle(WidgetTester tester) async {
+  await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 400)));
+  await tester.pump();
+  await tester.pump(const Duration(milliseconds: 100));
+}
+
 void main() {
   sqfliteFfiInit();
 
@@ -32,6 +43,7 @@ void main() {
     await tester.tap(find.text('Paramètres').first);
     await tester.pump();
     expect(find.textContaining('Thème'), findsWidgets);
+    await finish(tester);
   });
 
   testWidgets('verrou : écran de connexion, erreur puis déverrouillage', (tester) async {
@@ -58,15 +70,14 @@ void main() {
 
     await tester.enterText(find.byKey(const ValueKey('lock-pass')), 'faux');
     await tester.tap(find.byKey(const ValueKey('lock-submit')));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump();
+    await settle(tester);
     expect(find.text('Identifiant ou mot de passe incorrect.'), findsOneWidget);
 
     await tester.enterText(find.byKey(const ValueKey('lock-pass')), 'secret123');
     await tester.tap(find.byKey(const ValueKey('lock-submit')));
-    await tester.pump(const Duration(milliseconds: 100));
-    await tester.pump();
+    await settle(tester);
     expect(find.text('Connexion requise'), findsNothing);
+    await finish(tester);
   });
 
   testWidgets('menus et barre de recherche présents', (tester) async {
@@ -86,5 +97,6 @@ void main() {
     expect(find.byType(TextField), findsWidgets);
     expect(find.byTooltip('Mosaïque'), findsOneWidget);
     expect(find.byTooltip('Tout fermer'), findsOneWidget);
+    await finish(tester);
   });
 }
