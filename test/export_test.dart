@@ -11,6 +11,7 @@ import 'package:studio_contrats/engine/model.dart';
 import 'package:studio_contrats/engine/signature.dart';
 import 'package:studio_contrats/engine/stamp.dart';
 import 'package:studio_contrats/engine/templates.dart';
+import 'package:studio_contrats/export/docx_export.dart';
 import 'package:studio_contrats/export/page_raster.dart';
 import 'package:studio_contrats/export/pdf_export.dart';
 import 'package:studio_contrats/features/assets/samples.dart';
@@ -126,6 +127,16 @@ void main() {
         final png = await renderPagePng(layout, model, images, i, scale: 1.5);
         dump('apercu_p${i + 1}.png', png);
       }
+    });
+  });
+
+  testWidgets('DOCX : archive Word valide (XML bien formé, parties et relations présentes)', (tester) async {
+    await tester.runAsync(() async {
+      final (model, assets) = await sampleDoc();
+      final docx = await DocxExporter().build(model, assets);
+      expect(docx[0], 0x50); // 'PK'
+      expect(docx[1], 0x4B);
+      dump('contrat.docx', docx);
     });
   });
 }

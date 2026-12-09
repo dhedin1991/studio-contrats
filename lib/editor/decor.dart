@@ -3,6 +3,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../engine/design.dart';
 import '../engine/elements.dart';
 import '../engine/model.dart';
 
@@ -14,7 +15,12 @@ class PageDecor {
     required this.footer,
     this.images = const {},
     this.selectedId,
+    this.designId = 'aucun',
+    this.designPalette = 'marine',
   });
+
+  final String designId;
+  final String designPalette;
 
   final List<DocElement> elements;
   final HeaderConfig header;
@@ -28,7 +34,9 @@ class PageDecor {
           header: m.header,
           footer: m.footer,
           images: images,
-          selectedId: selectedId);
+          selectedId: selectedId,
+          designId: m.designId,
+          designPalette: m.designPalette);
 
   /// Identifiants des images utilisées par le document.
   static Set<String> assetIds(DocModel m) => {
@@ -197,7 +205,7 @@ List<DecorOp> headerOps(PageSetup s, PageDecor d, int pageIndex) {
   final logoW = logo == null ? logoH : logoH * logo.width / logo.height;
   final band = h.template == 2;
   final fg = band ? 0xFFFFFFFF : color;
-  var y = HeaderConfig.top;
+  var y = h.topOffset;
 
   void drawLogo(double x, double yy) {
     if (h.logoAssetId == null) return;
@@ -244,8 +252,80 @@ List<DecorOp> headerOps(PageSetup s, PageDecor d, int pageIndex) {
       drawLines(left + width - tw, tw, y, TextAlign.right);
   }
   if (h.showRule && !band) {
-    final ry = HeaderConfig.top + h.height - 4;
+    final ry = h.topOffset + h.height - 4;
     ops.add(LineOp(Offset(left, ry), Offset(left + width, ry), color, 0.8));
+  }
+  return ops;
+}
+
+/// Décor du design de page (cadres, bandeaux, filets), dessiné sous le texte.
+List<DecorOp> designOps(PageSetup s, String designId, String paletteId) {
+  if (designId == 'aucun') return const [];
+  final pal = paletteById(paletteId);
+  final c1 = pal.primary, c2 = pal.accent;
+  final w = s.pageWidth, h = s.pageHeight;
+  final ops = <DecorOp>[];
+  void frame(double inset, double lw, int color) {
+    final r = Rect.fromLTRB(inset, inset, w - inset, h - inset);
+    ops
+      ..add(LineOp(r.topLeft, r.topRight, color, lw))
+      ..add(LineOp(r.topRight, r.bottomRight, color, lw))
+      ..add(LineOp(r.bottomRight, r.bottomLeft, color, lw))
+      ..add(LineOp(r.bottomLeft, r.topLeft, color, lw));
+  }
+
+  void square(double cx, double cy, double sz, int color) =>
+      ops.add(RectOp(Rect.fromCenter(center: Offset(cx, cy), width: sz, height: sz), color));
+
+  switch (designId) {
+    case 'prestige':
+      frame(26, 1.8, c1);
+      frame(33, 0.6, c2);
+      for (final p in [Offset(26, 26), Offset(w - 26, 26), Offset(26, h - 26), Offset(w - 26, h - 26)]) {
+        square(p.dx, p.dy, 9, c2);
+      }
+      ops.add(RectOp(Rect.fromCenter(center: Offset(w / 2, 26), width: 70, height: 3), c2));
+      ops.add(RectOp(Rect.fromCenter(center: Offset(w / 2, h - 26), width: 70, height: 3), c2));
+    case 'institution':
+      ops
+        ..add(RectOp(Rect.fromLTWH(0, 0, 26, h), c1))
+        ..add(RectOp(Rect.fromLTWH(32, 0, 3, h), c2))
+        ..add(RectOp(Rect.fromLTWH(26, 0, 6, 120), c2));
+    case 'moderne':
+      ops
+        ..add(RectOp(Rect.fromLTWH(0, 0, w, 30), c1))
+        ..add(RectOp(Rect.fromLTWH(s.marginLeft, 30, 90, 6), c2))
+        ..add(RectOp(Rect.fromLTWH(0, h - 10, w, 10), c1))
+        ..add(RectOp(Rect.fromLTWH(0, h - 14, w, 2), c2));
+    case 'classique':
+      frame(30, 1.0, c1);
+      frame(35, 0.4, c1);
+    case 'elegance':
+      for (final y in [30.0, h - 30]) {
+        ops
+          ..add(LineOp(Offset(s.marginLeft, y), Offset(w - s.marginRight, y), c1, 1.6))
+          ..add(LineOp(Offset(s.marginLeft, y + (y < h / 2 ? 5 : -5)), Offset(w - s.marginRight, y + (y < h / 2 ? 5 : -5)), c2, 0.6));
+        square(w / 2, y + (y < h / 2 ? 2.5 : -2.5), 9, c2);
+      }
+    case 'notarial':
+      final xl = s.marginLeft - 12, xr = w - s.marginRight + 12;
+      ops
+        ..add(LineOp(Offset(xl, 36), Offset(xl, h - 36), c1, 0.9))
+        ..add(LineOp(Offset(xr, 36), Offset(xr, h - 36), c1, 0.9))
+        ..add(LineOp(Offset(xl - 3, 36), Offset(xl - 3, h - 36), c2, 0.4))
+        ..add(LineOp(Offset(xr + 3, 36), Offset(xr + 3, h - 36), c2, 0.4))
+        ..add(LineOp(Offset(xl - 3, 36), Offset(xr + 3, 36), c1, 1.4))
+        ..add(LineOp(Offset(xl - 3, h - 36), Offset(xr + 3, h - 36), c1, 1.4));
+    case 'corporate':
+      ops
+        ..add(RectOp(const Rect.fromLTWH(0, 0, 150, 12), c1))
+        ..add(RectOp(const Rect.fromLTWH(150, 0, 40, 12), c2))
+        ..add(RectOp(Rect.fromLTWH(0, h - 16, w, 16), c1))
+        ..add(RectOp(Rect.fromLTWH(w - 190, h - 16, 40, 16), c2));
+    case 'minimal':
+      ops
+        ..add(RectOp(Rect.fromLTWH(s.marginLeft, 34, 64, 5), c2))
+        ..add(LineOp(Offset(s.marginLeft, h - 40), Offset(w - s.marginRight, h - 40), c1, 0.5));
   }
   return ops;
 }
@@ -307,6 +387,9 @@ void runOps(Canvas canvas, List<DecorOp> ops, Map<String, ui.Image> images) {
     }
   }
 }
+
+void paintDesign(Canvas canvas, PageSetup s, PageDecor d) =>
+    runOps(canvas, designOps(s, d.designId, d.designPalette), const {});
 
 void paintHeader(Canvas canvas, PageSetup s, PageDecor d, int pageIndex) =>
     runOps(canvas, headerOps(s, d, pageIndex), d.images);

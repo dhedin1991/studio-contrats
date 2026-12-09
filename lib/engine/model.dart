@@ -343,6 +343,8 @@ class DocModel {
     HeaderConfig? header,
     FooterConfig? footer,
     Map<String, String>? fields,
+    this.designId = 'aucun',
+    this.designPalette = 'marine',
   })  : setup = setup ?? PageSetup(),
         fields = fields ?? {},
         blocks = blocks ?? [Paragraph()],
@@ -362,6 +364,10 @@ class DocModel {
 
   /// Champs automatiques : {{clef}} dans le texte est remplacé par la valeur à l'aperçu et à l'export.
   Map<String, String> fields;
+
+  /// Design de page (cadre, bandeaux…) et palette de couleurs : voir design.dart.
+  String designId;
+  String designPalette;
 
   static final fieldPattern = RegExp(r'\{\{\s*([^{}]+?)\s*\}\}');
 
@@ -422,7 +428,15 @@ class DocModel {
           b
     ];
     final f = FooterConfig.fromJson(footer.toJson())..text = substitute(footer.text);
-    return DocModel(setup: setup, blocks: nb, elements: elements, header: header, footer: f, fields: fields);
+    return DocModel(
+        setup: setup,
+        blocks: nb,
+        elements: elements,
+        header: header,
+        footer: f,
+        fields: fields,
+        designId: designId,
+        designPalette: designPalette);
   }
 
   String toJsonString() => jsonEncode({
@@ -433,6 +447,7 @@ class DocModel {
         'hdr': header.toJson(),
         'ftr': footer.toJson(),
         if (fields.isNotEmpty) 'flds': fields,
+        if (designId != 'aucun') 'dsg': [designId, designPalette],
       });
 
   /// Tolérant : un contenu vide ou invalide donne un document vierge.
@@ -456,6 +471,8 @@ class DocModel {
         fields: {
           for (final e in ((m['flds'] as Map?) ?? const {}).entries) e.key.toString(): e.value.toString()
         },
+        designId: ((m['dsg'] as List?)?.firstOrNull ?? 'aucun').toString(),
+        designPalette: (((m['dsg'] as List?)?.length ?? 0) > 1 ? (m['dsg'] as List)[1] : 'marine').toString(),
       );
     } catch (_) {
       return DocModel();

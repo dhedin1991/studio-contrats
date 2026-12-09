@@ -8,6 +8,7 @@ import '../documents/document_list_page.dart' show ViewToggle, promptNewDocument
 import '../documents/document_repository.dart';
 import '../workspace/workspace_controller.dart';
 import '../workspace/workspace_models.dart';
+import 'new_document_wizard.dart';
 import 'template_repository.dart';
 
 /// Crée un document avec un contenu de départ puis l'ouvre dans l'éditeur.
@@ -45,6 +46,11 @@ class _TemplatesPageState extends ConsumerState<TemplatesPage> {
   String _query = '';
 
   Future<void> _use(_Entry e) async {
+    final def = templateById(e.id);
+    if (e.user == null && def != null) {
+      await showNewDocumentWizard(context, ref, def);
+      return;
+    }
     final ctrl = TextEditingController(text: e.title);
     final ok = await showDialog<bool>(
       context: context,

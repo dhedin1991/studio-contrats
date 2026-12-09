@@ -32,6 +32,7 @@ class PagePainter extends CustomPainter {
     canvas.save();
     canvas.scale(scale);
     final dc = decor;
+    if (dc != null) paintDesign(canvas, setup, dc);
     if (dc != null) paintElements(canvas, setup, dc, pageIndex, front: false);
     for (final it in items) {
       if (it is PlacedText) {

@@ -194,10 +194,14 @@ class HeaderConfig {
     this.colorValue = 0xFF14283F,
     this.fontSize = 10,
     this.showRule = true,
+    this.topOffset = 24,
   });
 
   bool enabled;
   bool firstPageOnly;
+
+  /// Distance entre le haut de la page et l'en-tête (plus grande quand le design a un cadre).
+  double topOffset;
 
   /// 0 Classique (logo à gauche, texte à droite) · 1 Centré · 2 Bandeau · 3 Sobre (tout à gauche).
   int template;
@@ -240,7 +244,7 @@ class HeaderConfig {
   }
 
   /// Ordonnée à partir de laquelle le texte du document peut commencer.
-  double get bottom => top + height + 10;
+  double get bottom => topOffset + height + 10;
 
   Map<String, Object?> toJson() => {
         'en': enabled,
@@ -256,6 +260,7 @@ class HeaderConfig {
         'c': colorValue,
         'fs': fontSize,
         'ru': showRule,
+        if (topOffset != 24) 'to': topOffset,
       };
 
   factory HeaderConfig.fromJson(Map<String, Object?> m) => HeaderConfig(
@@ -272,6 +277,7 @@ class HeaderConfig {
         colorValue: (m['c'] as num?)?.toInt() ?? 0xFF14283F,
         fontSize: (m['fs'] as num?)?.toDouble() ?? 10,
         showRule: m['ru'] != false,
+        topOffset: (m['to'] as num?)?.toDouble() ?? 24,
       );
 
   HeaderConfig copy() => HeaderConfig.fromJson(toJson());

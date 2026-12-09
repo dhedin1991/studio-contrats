@@ -63,6 +63,7 @@ class PdfExporter {
       final g = page.getGraphics();
       final h = setup.pageHeight;
 
+      await _ops(doc, g, designOps(setup, decor.designId, decor.designPalette), decor, assets, h);
       await _elements(doc, g, setup, decor, assets, i, h, front: false);
       for (final it in layout.pages[i]) {
         if (it is PlacedText) {

@@ -1,3 +1,4 @@
+import 'design.dart';
 import 'model.dart';
 
 /// Catalogue de modèles rédigés pour l'application (textes originaux).
@@ -663,17 +664,26 @@ TemplateDef? templateById(String id) {
   return null;
 }
 
-String _dateFr(DateTime d) =>
-    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
+const _kMuted = 0xFF666666;
 
 Paragraph _p(String text,
     {ParaPreset preset = ParaPreset.normal,
     ParaAlign align = ParaAlign.left,
     bool bold = false,
-    double after = 6}) {
-  final p = Paragraph(runs: [TextRun(text, CharStyle(bold: bold))], align: align, spaceAfter: after);
-  if (preset != ParaPreset.normal) p.applyPreset(preset);
+    bool italic = false,
+    double? size,
+    int? color,
+    double after = 6,
+    double before = 0}) {
+  final base = CharStyle(bold: bold, italic: italic, size: size ?? 11, color: color ?? 0xFF000000);
+  final p = Paragraph(runs: [TextRun(text, base)], align: align, spaceAfter: after, spaceBefore: before);
+  if (preset != ParaPreset.normal) {
+    p.applyPreset(preset);
+    p.runs = [TextRun(text, p.runs.first.style.copyWith(italic: italic, color: color))];
+  }
   p.align = align;
+  p.spaceAfter = after;
+  if (before > 0) p.spaceBefore = before;
   return p;
 }
 
@@ -685,27 +695,48 @@ void _multi(List<Block> out, String s, {ParaAlign align = ParaAlign.left, double
   }
 }
 
-/// Construit le document d'un modèle : titre, parties, articles, clauses, lieu/date et zones de signature.
-DocModel buildTemplate(TemplateDef t, {DateTime? now}) {
+List<TextRun> _cell(String s, {bool bold = false, bool italic = false, double size = 10.5, int? color}) =>
+    [TextRun(s, CharStyle(bold: bold, italic: italic, size: size, color: color ?? 0xFF000000))];
+
+String _roleLabel(String r) => r.replaceFirst(RegExp(r"^(le |la |l’|l')"), '').toUpperCase();
+
+/// Séparateur décoratif centré.
+Paragraph _ornament(int color) =>
+    _p('•  •  •', align: ParaAlign.center, color: color, size: 10, after: 14);
+
+/// Construit le document d'un modèle avec son design : titre, tableau des parties,
+/// préambule, articles numérotés, lieu et date, signatures et emplacement du cachet.
+DocModel buildTemplate(TemplateDef t,
+    {DateTime? now, String? designId, String? paletteId, bool withHeader = false}) {
+  final design = designId ?? defaultDesignFor(t.category);
+  final pal = paletteById(paletteId ?? 'marine');
+  final c1 = pal.primary, c2 = pal.accent;
   final blocks = <Block>[];
   switch (t.kind) {
     case TemplateKind.contract:
-      blocks.add(_p(t.title.toUpperCase(), preset: ParaPreset.title, align: ParaAlign.center));
-      blocks.add(_p('Contrat n° {{numero_contrat}}', align: ParaAlign.center, after: 14));
-      blocks.add(_p('Entre les soussignés :', bold: true));
-      for (var i = 0; i < t.roles.length; i++) {
-        final n = i + 1;
-        blocks.add(_p(
-            '{{partie_$n}}, demeurant ou ayant son siège à {{adresse_partie_$n}}, ci-après désigné(e) « ${t.roles[i]} »${i == 0 ? ',' : '.'}',
-            align: ParaAlign.justify));
-        if (i < t.roles.length - 1) blocks.add(_p('et', align: ParaAlign.center));
-      }
-      blocks.add(_p('Il a été convenu ce qui suit :', bold: true, after: 10));
-      var n = 1;
+      blocks.add(_p(t.title.toUpperCase(), preset: ParaPreset.title, align: ParaAlign.center, after: 4));
+      blocks.add(_p('Contrat n° {{numero_contrat}}', align: ParaAlign.center, italic: true, color: _kMuted, size: 10.5, after: 6));
+      blocks.add(_ornament(c2));
+      blocks.add(_p('ENTRE LES SOUSSIGNÉS', bold: true, size: 10.5, color: c2, after: 6));
+      final n = t.roles.length;
+      blocks.add(TableBlock(borders: true, cells: [
+        [for (final r in t.roles) _cell(_roleLabel(r), bold: true, size: 9.5, color: c2)],
+        [for (var i = 1; i <= n; i++) _cell('{{partie_$i}}', bold: true, size: 11)],
+        [for (var i = 1; i <= n; i++) _cell('Adresse : {{adresse_partie_$i}}')],
+        [for (var i = 1; i <= n; i++) _cell('Identification : {{id_partie_$i}}')],
+        [for (var i = 1; i <= n; i++) _cell('Contact : {{contact_partie_$i}}')],
+      ]));
+      blocks.add(_p('Les soussignés sont ci-après désignés ensemble « les Parties ».',
+          align: ParaAlign.justify, italic: true, size: 10, color: _kMuted, before: 6, after: 10));
+      blocks.add(_p('PRÉAMBULE', bold: true, size: 10.5, color: c2, after: 4));
+      blocks.add(_p(
+          'Les Parties se sont rapprochées afin de définir, dans un esprit de loyauté et de bonne foi, les conditions de leur accord. Elles ont arrêté ce qui suit.',
+          align: ParaAlign.justify, after: 12));
+      var k = 1;
       void article(Article a) {
-        blocks.add(_p('Article $n – ${a.title}', preset: ParaPreset.heading2));
+        blocks.add(_p('ARTICLE $k — ${a.title.toUpperCase()}', preset: ParaPreset.heading2));
         blocks.add(_p(a.text, align: ParaAlign.justify));
-        n++;
+        k++;
       }
 
       for (final a in t.articles) {
@@ -715,54 +746,80 @@ DocModel buildTemplate(TemplateDef t, {DateTime? now}) {
         final a = kClauses[c];
         if (a != null) article(a);
       }
-      blocks.add(_p('Fait à {{lieu}}, le {{date}}, en deux exemplaires originaux.', after: 16));
+      blocks.add(_p('Fait à {{lieu}}, le {{date}}, en deux exemplaires originaux, un pour chaque Partie.',
+          before: 10, after: 12, bold: true));
+      List<List<TextRun>> row(List<List<TextRun>> Function(int roleIndex) f, {List<TextRun>? middle}) {
+        if (n == 2) return [f(0), middle ?? _cell(' '), f(1)];
+        return [for (var i = 0; i < n; i++) f(i)];
+      }
+
       blocks.add(TableBlock(borders: false, cells: [
-        [
-          for (final r in t.roles)
-            [TextRun('Pour ${r.replaceFirst(RegExp(r"^(le |la |l’|l')"), '')} — lu et approuvé', const CharStyle(size: 10.5))]
-        ]
+        row((i) => _cell(_roleLabel(t.roles[i]), bold: true, size: 10, color: c1),
+            middle: _cell('CACHET', bold: true, size: 9, color: c2)),
+        row((i) => _cell('Lu et approuvé, bon pour accord', italic: true, size: 9, color: _kMuted),
+            middle: _cell('(emplacement)', italic: true, size: 9, color: _kMuted)),
+        for (var s = 0; s < 4; s++) row((i) => _cell(' ')),
+        row((i) => _cell('{{partie_${i + 1}}}', bold: true, size: 10.5)),
+        row((i) => _cell('Signature', italic: true, size: 9, color: _kMuted)),
       ]));
-      blocks.add(Paragraph(spaceAfter: 48));
     case TemplateKind.letter:
-      _multi(blocks, '{{entreprise}}\n{{adresse}}\n{{telephone}} — {{email}}', after: 14);
+      if (!withHeader) {
+        _multi(blocks, '{{entreprise}}\n{{adresse}}\n{{telephone}} — {{email}}', after: 14);
+      }
       blocks.add(_p('{{lieu}}, le {{date}}', align: ParaAlign.right, after: 14));
       _multi(blocks, '{{nom_client}}\n{{adresse_partie_2}}', after: 14);
-      blocks.add(_p('Objet : ${t.subject}', bold: true, after: 14));
+      blocks.add(_p('Réf. : {{reference}}', size: 10, color: _kMuted, after: 2));
+      blocks.add(_p('Objet : ${t.subject}', bold: true, preset: ParaPreset.heading3, after: 12));
+      blocks.add(_p('Madame, Monsieur,', after: 8));
       for (final s in t.paragraphs) {
         blocks.add(_p(s, align: ParaAlign.justify));
       }
-      blocks.add(Paragraph(spaceAfter: 36));
-      _multi(blocks, '{{signataire}}\n{{fonction_signataire}}', align: ParaAlign.right);
+      blocks.add(_p('Veuillez agréer, Madame, Monsieur, l’expression de mes salutations distinguées.',
+          align: ParaAlign.justify, before: 6, after: 8));
+      blocks.add(TableBlock(borders: false, cells: [
+        [_cell(' '), _cell('{{signataire}}', bold: true, size: 11)],
+        [_cell(' '), _cell('{{fonction_signataire}}', italic: true, size: 10, color: _kMuted)],
+        for (var s = 0; s < 4; s++) [_cell(' '), _cell(' ')],
+      ]));
     case TemplateKind.document:
       TableBlock? table;
       for (final s in t.paragraphs) {
         if (s.startsWith('@h2:')) {
           table = null;
-          blocks.add(_p(s.substring(4), preset: ParaPreset.heading2));
+          blocks.add(_p(s.substring(4).toUpperCase(), preset: ParaPreset.heading2));
         } else if (s.startsWith('@h:')) {
           table = null;
-          blocks.add(_p(s.substring(3), preset: ParaPreset.title, align: ParaAlign.center, after: 14));
+          blocks.add(_p(s.substring(3), preset: ParaPreset.title, align: ParaAlign.center, after: 6));
+          blocks.add(_ornament(c2));
         } else if (s.startsWith('@t:')) {
           final cols = s.substring(3).split('|');
           table = TableBlock(borders: true, cells: [
-            [for (final c in cols) [TextRun(c, TableBlock.cellStyle.copyWith(bold: true))]]
+            [for (final c in cols) _cell(c, bold: true, color: c1)]
           ]);
           blocks.add(table);
         } else if (s.startsWith('@r:')) {
           final cols = s.substring(3).split('|');
-          table?.cells.add([for (final c in cols) [TextRun(c.trim(), TableBlock.cellStyle)]]);
+          table?.cells.add([for (final c in cols) _cell(c.trim())]);
         } else if (s.startsWith('@s:')) {
           table = null;
-          blocks.add(Paragraph(spaceAfter: 36));
-          blocks.add(_p(s.substring(3), align: ParaAlign.right));
+          blocks.add(Paragraph(spaceAfter: 24));
+          blocks.add(TableBlock(borders: false, cells: [
+            [_cell(' '), _cell(s.substring(3), bold: true, size: 11)],
+            for (var i = 0; i < 4; i++) [_cell(' '), _cell(' ')],
+          ]));
         } else {
           table = null;
           blocks.add(_p(s, align: ParaAlign.justify));
         }
       }
   }
-  return DocModel(blocks: blocks, fields: {'date': _dateFr(now ?? DateTime.now())});
+  final model = DocModel(blocks: blocks, fields: {'date': _dateFr(now ?? DateTime.now())});
+  applyDesign(model, design, pal.id);
+  return model;
 }
+
+String _dateFr(DateTime d) =>
+    '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}';
 
 /// Catégorie de document (liste « Mes contrats » / « Mes documents ») pour un modèle.
 String documentCategoryFor(TemplateDef t) => switch (t.category) {
