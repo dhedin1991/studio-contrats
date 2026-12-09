@@ -127,6 +127,8 @@ void main() {
     await settle(tester);
     expect((await tester.runAsync(() => repo.list(kind: 'signature')))!, isEmpty);
 
+    tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).clearSnackBars();
+    await tester.pump(const Duration(milliseconds: 500));
     await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
     await tester.tap(find.text('Enregistrer'));
@@ -161,8 +163,7 @@ void main() {
     await tester.tap(find.text('Ovale'));
     await tester.pump();
     await tester.tap(find.text('Enregistrer'));
-    await settle(tester);
-    await settle(tester);
+    await settleN(tester);
 
     final repo = AssetRepository(db.db);
     final saved = (await tester.runAsync(() => repo.list(kind: 'stamp')))!;
