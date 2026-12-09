@@ -97,8 +97,15 @@ const kHelpChapters = <HelpChapter>[
     'Dans un document : panneau Calques ▸ Signatures. Dispositions : une signature en bas à droite, en bas à gauche, au centre, deux côte à côte, trois signataires. Ensuite chaque signature se déplace comme une image.',
     'Attention : c’est une signature visuelle (une image dans le document). Elle ne remplace pas une signature électronique certifiée avec vérification d’identité et traçabilité.',
   ]),
+  HelpChapter('Modèles, champs automatiques, assistant', [
+    'Rubrique « Mes modèles » : plus de 50 modèles rédigés (prêts, financement, travail, commerce, partenariats, prestations, accords, documents administratifs, courriers). Recherchez, filtrez par catégorie, puis cliquez un modèle pour créer un document à partir de lui. « Page vierge » permet toujours de partir de zéro.',
+    'Ce sont des bases de rédaction à vérifier et à adapter à la législation applicable ; elles ne remplacent pas un conseil juridique.',
+    'Champs automatiques : écrivez {{nom_client}}, {{montant}}, {{date}}… dans le texte (ou Outils ▸ Champs automatiques, puis le bouton du champ, à l’endroit du curseur). Remplissez chaque valeur une seule fois : l’aperçu la reprend partout. Un champ vide reste visible sous la forme {{nom}}, pour ne rien oublier.',
+    'Dans l’éditeur, la zone de rédaction montre les champs {{ainsi}} ; l’aperçu A4 montre les valeurs.',
+    'Modèles personnels : Outils ▸ Enregistrer comme modèle. Le texte, l’en-tête, le pied de page, les images, cachets, signatures et valeurs des champs sont repris.',
+    'Assistant de rédaction (Outils ▸ Assistant de rédaction) : il fonctionne hors connexion et propose des corrections simples (espaces en double, majuscules, ponctuation, lignes vides, informations manquantes, mention « Fait à … le … »). Chaque suggestion se corrige ou s’ignore : rien n’est modifié sans votre accord. La correction orthographique complète et la rédaction par intelligence artificielle demandent Internet ou un service payant et ne sont pas incluses.',
+  ]),
   HelpChapter('Bientôt disponible', [
-    'Phase 5 : catalogue de modèles, champs automatiques, assistant de rédaction.',
     'Phase 6 : export PDF et Word (DOCX), impression, contrôle qualité avant export.',
     'Phase 7 : synchronisation Android ↔ Windows et sauvegarde.',
     'Les rubriques concernées sont déjà visibles dans le Navigateur et indiquent leur phase.',
