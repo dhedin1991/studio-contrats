@@ -64,21 +64,7 @@ class PagePainter extends CustomPainter {
       paintHeader(canvas, setup, dc, pageIndex);
       paintFooter(canvas, setup, dc, pageIndex);
     }
-    if (setup.showPageNumbers) {
-      final tp = TextPainter(
-        text: TextSpan(
-          text: 'Page ${pageIndex + 1} / $pageCount',
-          style: const TextStyle(
-              fontFamily: kDefaultFont, fontSize: 9, color: Color(0xFF666666)),
-        ),
-        textDirection: TextDirection.ltr,
-      )..layout();
-      tp.paint(
-        canvas,
-        Offset((setup.pageWidth - tp.width) / 2,
-            setup.pageHeight - setup.marginBottom / 2 - tp.height / 2),
-      );
-    }
+    paintPageNumber(canvas, setup, pageIndex, pageCount);
     if (dc != null) paintSelection(canvas, setup, dc, pageIndex, scale);
     canvas.restore();
   }

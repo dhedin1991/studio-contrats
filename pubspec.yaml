@@ -18,6 +18,9 @@ dependencies:
   crypto: ^3.0.3
   file_picker: ^8.1.2
   local_auth: ^2.3.0
+  pdf: ^3.11.1
+  archive: ^3.6.1
+  vector_math: ^2.1.4
 
 dev_dependencies:
   flutter_test:

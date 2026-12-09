@@ -133,47 +133,91 @@ TextPainter _tp(String text, double size, Color color,
   return p;
 }
 
-/// En-tête selon le modèle choisi.
-void paintHeader(Canvas canvas, PageSetup s, PageDecor d, int pageIndex) {
+/// Opérations de dessin neutres : une seule description de l'en-tête, du pied de page et de la
+/// numérotation, exécutée à l'écran (Canvas) comme dans l'export PDF.
+sealed class DecorOp {
+  const DecorOp();
+}
+
+class TextOp extends DecorOp {
+  const TextOp(this.text, this.left, this.top, this.size, this.colorValue, {this.bold = false});
+
+  final String text;
+  final double left;
+  final double top; // haut de la boîte de texte (hauteur de ligne par défaut)
+  final double size;
+  final int colorValue;
+  final bool bold;
+}
+
+class RectOp extends DecorOp {
+  const RectOp(this.rect, this.colorValue);
+
+  final Rect rect;
+  final int colorValue;
+}
+
+class LineOp extends DecorOp {
+  const LineOp(this.a, this.b, this.colorValue, this.width);
+
+  final Offset a;
+  final Offset b;
+  final int colorValue;
+  final double width;
+}
+
+class ImageOp extends DecorOp {
+  const ImageOp(this.assetId, this.rect);
+
+  final String assetId;
+  final Rect rect;
+}
+
+/// Hauteur de la boîte de texte (et position de la ligne de base) d'un texte du décor.
+({double width, double height, double baseline}) measureText(String text, double size,
+    {bool bold = false, double? maxWidth}) {
+  final p = _tp(text, size, const Color(0xFF000000),
+      weight: bold ? FontWeight.w700 : FontWeight.w400, maxWidth: maxWidth);
+  return (
+    width: p.width,
+    height: p.height,
+    baseline: p.computeDistanceToActualBaseline(TextBaseline.alphabetic)
+  );
+}
+
+/// Opérations de l'en-tête selon le modèle choisi.
+List<DecorOp> headerOps(PageSetup s, PageDecor d, int pageIndex) {
   final h = d.header;
-  if (!h.showsOn(pageIndex)) return;
-  final color = Color(h.colorValue);
+  if (!h.showsOn(pageIndex)) return const [];
+  final ops = <DecorOp>[];
+  final color = h.colorValue;
   final left = s.marginLeft, width = s.contentWidth;
   final logo = h.logoAssetId == null ? null : d.images[h.logoAssetId];
   final logoH = h.logoAssetId != null ? h.logoSize : 0.0;
   final logoW = logo == null ? logoH : logoH * logo.width / logo.height;
   final band = h.template == 2;
-  final fg = band ? Colors.white : color;
+  final fg = band ? 0xFFFFFFFF : color;
   var y = HeaderConfig.top;
 
   void drawLogo(double x, double yy) {
     if (h.logoAssetId == null) return;
-    if (logo == null) {
-      canvas.drawRect(Rect.fromLTWH(x, yy, logoW, logoH), Paint()..color = const Color(0x22808080));
-      return;
-    }
-    canvas.drawImageRect(
-        logo,
-        Rect.fromLTWH(0, 0, logo.width.toDouble(), logo.height.toDouble()),
-        Rect.fromLTWH(x, yy, logoW, logoH),
-        Paint()..filterQuality = FilterQuality.high);
+    ops.add(ImageOp(h.logoAssetId!, Rect.fromLTWH(x, yy, logoW, logoH)));
   }
 
-  /// Dessine les lignes de texte, alignées dans [x0, x0 + w].
-  double drawLines(double x0, double w, double yy, TextAlign al) {
+  /// Lignes de texte alignées dans [x0, x0 + w].
+  void drawLines(double x0, double w, double yy, TextAlign al) {
     for (var i = 0; i < h.lines.length; i++) {
       final isCompany = i == 0 && h.company.trim().isNotEmpty;
-      final tp = _tp(h.lines[i], isCompany ? h.fontSize + 3 : h.fontSize, fg,
-          weight: isCompany ? FontWeight.w700 : FontWeight.w400, maxWidth: w, align: al);
+      final size = isCompany ? h.fontSize + 3 : h.fontSize;
+      final m = measureText(h.lines[i], size, bold: isCompany, maxWidth: w);
       final dx = switch (al) {
-        TextAlign.right => x0 + w - tp.width,
-        TextAlign.center => x0 + (w - tp.width) / 2,
+        TextAlign.right => x0 + w - m.width,
+        TextAlign.center => x0 + (w - m.width) / 2,
         _ => x0,
       };
-      tp.paint(canvas, Offset(dx, yy));
+      ops.add(TextOp(h.lines[i], dx, yy, size, fg, bold: isCompany));
       yy += h.fontSize * 1.3 + (isCompany ? 3 : 0);
     }
-    return yy;
   }
 
   switch (h.template) {
@@ -184,8 +228,7 @@ void paintHeader(Canvas canvas, PageSetup s, PageDecor d, int pageIndex) {
       }
       drawLines(left, width, y, TextAlign.center);
     case 2:
-      final bandH = h.height;
-      canvas.drawRect(Rect.fromLTWH(0, y - 10, s.pageWidth, bandH), Paint()..color = color);
+      ops.add(RectOp(Rect.fromLTWH(0, y - 10, s.pageWidth, h.height), color));
       drawLogo(left, y);
       final tw = width - (h.logoAssetId != null ? logoW + 12 : 0);
       drawLines(left + width - tw, tw, y, TextAlign.right);
@@ -202,37 +245,77 @@ void paintHeader(Canvas canvas, PageSetup s, PageDecor d, int pageIndex) {
   }
   if (h.showRule && !band) {
     final ry = HeaderConfig.top + h.height - 4;
-    canvas.drawLine(Offset(left, ry), Offset(left + width, ry),
-        Paint()
-          ..color = color
-          ..strokeWidth = 0.8);
+    ops.add(LineOp(Offset(left, ry), Offset(left + width, ry), color, 0.8));
+  }
+  return ops;
+}
+
+List<DecorOp> footerOps(PageSetup s, PageDecor d, int pageIndex) {
+  final f = d.footer;
+  if (!f.showsOn(pageIndex)) return const [];
+  final ops = <DecorOp>[];
+  var y = s.pageHeight - f.reserve + 14;
+  if (f.showRule) {
+    ops.add(LineOp(Offset(s.marginLeft, y - 4), Offset(s.pageWidth - s.marginRight, y - 4), f.colorValue, 0.6));
+  }
+  for (final line in f.lines) {
+    final m = measureText(line, f.fontSize, maxWidth: s.contentWidth);
+    final dx = switch (f.align) {
+      0 => s.marginLeft,
+      2 => s.pageWidth - s.marginRight - m.width,
+      _ => s.marginLeft + (s.contentWidth - m.width) / 2,
+    };
+    ops.add(TextOp(line, dx, y, f.fontSize, f.colorValue));
+    y += f.fontSize * 1.3;
+  }
+  return ops;
+}
+
+/// « Page n / N » en bas de page.
+List<DecorOp> pageNumberOps(PageSetup s, int pageIndex, int pageCount) {
+  if (!s.showPageNumbers) return const [];
+  final text = 'Page ${pageIndex + 1} / $pageCount';
+  final m = measureText(text, 9);
+  return [
+    TextOp(text, (s.pageWidth - m.width) / 2, s.pageHeight - s.marginBottom / 2 - m.height / 2, 9, 0xFF666666)
+  ];
+}
+
+void runOps(Canvas canvas, List<DecorOp> ops, Map<String, ui.Image> images) {
+  for (final op in ops) {
+    switch (op) {
+      case TextOp():
+        _tp(op.text, op.size, Color(op.colorValue), weight: op.bold ? FontWeight.w700 : FontWeight.w400)
+            .paint(canvas, Offset(op.left, op.top));
+      case RectOp():
+        canvas.drawRect(op.rect, Paint()..color = Color(op.colorValue));
+      case LineOp():
+        canvas.drawLine(op.a, op.b, Paint()
+          ..color = Color(op.colorValue)
+          ..strokeWidth = op.width);
+      case ImageOp():
+        final img = images[op.assetId];
+        if (img == null) {
+          canvas.drawRect(op.rect, Paint()..color = const Color(0x22808080));
+        } else {
+          canvas.drawImageRect(
+              img,
+              Rect.fromLTWH(0, 0, img.width.toDouble(), img.height.toDouble()),
+              op.rect,
+              Paint()..filterQuality = FilterQuality.high);
+        }
+    }
   }
 }
 
-void paintFooter(Canvas canvas, PageSetup s, PageDecor d, int pageIndex) {
-  final f = d.footer;
-  if (!f.showsOn(pageIndex)) return;
-  final color = Color(f.colorValue);
-  final h = f.lines.length * f.fontSize * 1.3;
-  var y = s.pageHeight - f.reserve + 14;
-  if (f.showRule) {
-    canvas.drawLine(Offset(s.marginLeft, y - 4), Offset(s.pageWidth - s.marginRight, y - 4),
-        Paint()
-          ..color = color
-          ..strokeWidth = 0.6);
-  }
-  for (final line in f.lines) {
-    final tp = _tp(line, f.fontSize, color, maxWidth: s.contentWidth);
-    final dx = switch (f.align) {
-      0 => s.marginLeft,
-      2 => s.pageWidth - s.marginRight - tp.width,
-      _ => s.marginLeft + (s.contentWidth - tp.width) / 2,
-    };
-    tp.paint(canvas, Offset(dx, y));
-    y += f.fontSize * 1.3;
-  }
-  assert(h >= 0);
-}
+void paintHeader(Canvas canvas, PageSetup s, PageDecor d, int pageIndex) =>
+    runOps(canvas, headerOps(s, d, pageIndex), d.images);
+
+void paintFooter(Canvas canvas, PageSetup s, PageDecor d, int pageIndex) =>
+    runOps(canvas, footerOps(s, d, pageIndex), d.images);
+
+void paintPageNumber(Canvas canvas, PageSetup s, int pageIndex, int pageCount) =>
+    runOps(canvas, pageNumberOps(s, pageIndex, pageCount), const {});
 
 /// Dimensions (points) d'un filigrane texte, utilisées pour le cadre de sélection.
 Size measureWatermark(String text, double fontSize) {
