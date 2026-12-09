@@ -8,7 +8,7 @@ class AppDatabase {
 
   final Database db;
 
-  static const schemaVersion = 5;
+  static const schemaVersion = 6;
 
   /// Ouvre la base. [factory] et [path] servent aux tests (base en mémoire).
   static Future<AppDatabase> open({DatabaseFactory? factory, String? path}) async {
@@ -58,6 +58,7 @@ class AppDatabase {
     await _createV2Tables(d);
     await _createV3Tables(d);
     await _addV5(d);
+    await _createV6(d);
   }
 
   /// Images importées et en-têtes personnels (ajoutés en version 3).
@@ -109,6 +110,16 @@ class AppDatabase {
   static Future<void> _addV5(Database d) =>
       d.execute('ALTER TABLE assets ADD COLUMN spec TEXT');
 
+  /// Modèles personnels de l'utilisateur (contenu complet d'un document).
+  static Future<void> _createV6(Database d) => d.execute('''
+      CREATE TABLE user_templates (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        category TEXT NOT NULL DEFAULT 'document',
+        content TEXT NOT NULL,
+        created_at INTEGER NOT NULL
+      )''');
+
   static Future<void> _onUpgrade(Database d, int from, int to) async {
     if (from < 2) {
       await d.execute(
@@ -123,6 +134,9 @@ class AppDatabase {
     }
     if (from < 5) {
       await _addV5(d);
+    }
+    if (from < 6) {
+      await _createV6(d);
     }
   }
 

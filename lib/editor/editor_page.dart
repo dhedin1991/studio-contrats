@@ -15,6 +15,9 @@ import 'doc_controller.dart';
 import 'elements_panel.dart';
 import 'editor_toolbar.dart';
 import 'page_preview.dart';
+import 'assistant_dialog.dart';
+import 'fields_dialog.dart';
+import '../features/templates/templates_page.dart' show saveAsTemplate;
 
 /// Éditeur : rédaction à gauche, aperçu A4 fidèle à droite (onglets sur petit écran).
 class EditorPage extends ConsumerStatefulWidget {
@@ -252,6 +255,36 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
             },
             icon: const Icon(Icons.layers_outlined, size: 16),
             label: const Text('Calques'),
+          ),
+          PopupMenuButton<String>(
+            tooltip: 'Champs, assistant, modèle',
+            onSelected: (v) async {
+              switch (v) {
+                case 'fields':
+                  await showFieldsDialog(context, doc);
+                case 'assistant':
+                  await showAssistantDialog(context, doc);
+                case 'template':
+                  final ok = await saveAsTemplate(context, ref, doc.snapshot());
+                  if (ok && mounted) {
+                    ScaffoldMessenger.of(context)
+                        .showSnackBar(const SnackBar(content: Text('Modèle enregistré dans « Mes modèles ».')));
+                  }
+              }
+            },
+            itemBuilder: (_) => const [
+              PopupMenuItem(value: 'fields', child: Text('Champs automatiques…')),
+              PopupMenuItem(value: 'assistant', child: Text('Assistant de rédaction…')),
+              PopupMenuItem(value: 'template', child: Text('Enregistrer comme modèle…')),
+            ],
+            child: const Padding(
+              padding: EdgeInsets.symmetric(horizontal: 8),
+              child: Row(mainAxisSize: MainAxisSize.min, children: [
+                Icon(Icons.auto_fix_high_outlined, size: 16),
+                SizedBox(width: 4),
+                Text('Outils', style: TextStyle(fontSize: 13)),
+              ]),
+            ),
           ),
           if (!wide)
             TextButton.icon(

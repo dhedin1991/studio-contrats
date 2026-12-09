@@ -134,7 +134,8 @@ class LayoutResult {
   int get pageCount => pages.length;
 }
 
-LayoutResult paginate(DocModel doc) {
+LayoutResult paginate(DocModel source) {
+  final doc = source.resolved();
   final s = doc.setup;
   final left = s.marginLeft;
   final contentW = s.contentWidth;

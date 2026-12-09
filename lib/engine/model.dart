@@ -342,7 +342,9 @@ class DocModel {
     List<DocElement>? elements,
     HeaderConfig? header,
     FooterConfig? footer,
+    Map<String, String>? fields,
   })  : setup = setup ?? PageSetup(),
+        fields = fields ?? {},
         blocks = blocks ?? [Paragraph()],
         elements = elements ?? [],
         header = header ?? HeaderConfig(),
@@ -358,6 +360,71 @@ class DocModel {
   HeaderConfig header;
   FooterConfig footer;
 
+  /// Champs automatiques : {{clef}} dans le texte est remplacé par la valeur à l'aperçu et à l'export.
+  Map<String, String> fields;
+
+  static final fieldPattern = RegExp(r'\{\{\s*([^{}]+?)\s*\}\}');
+
+  static String fieldKey(String raw) => raw.trim().toLowerCase().replaceAll(RegExp(r'\s+'), '_');
+
+  /// Remplace les champs renseignés ; ceux qui ne le sont pas restent visibles ({{clef}}).
+  String substitute(String s) => s.replaceAllMapped(fieldPattern, (m) {
+        final v = fields[fieldKey(m.group(1)!)];
+        return (v == null || v.isEmpty) ? m.group(0)! : v;
+      });
+
+  /// Clefs de champs présentes dans le texte, dans l'ordre d'apparition.
+  List<String> get fieldKeys {
+    final out = <String>[];
+    void scan(String s) {
+      for (final m in fieldPattern.allMatches(s)) {
+        final k = fieldKey(m.group(1)!);
+        if (!out.contains(k)) out.add(k);
+      }
+    }
+
+    for (final b in blocks) {
+      if (b is Paragraph) {
+        scan(b.text);
+      } else if (b is TableBlock) {
+        for (final row in b.cells) {
+          for (final cell in row) {
+            scan(cell.map((r) => r.text).join());
+          }
+        }
+      }
+    }
+    return out;
+  }
+
+  /// Copie dont les champs sont remplacés (le modèle d'origine n'est pas modifié).
+  DocModel resolved() {
+    if (fields.isEmpty || fields.values.every((v) => v.isEmpty)) return this;
+    List<TextRun> sub(List<TextRun> runs) => [for (final r in runs) TextRun(substitute(r.text), r.style)];
+    final nb = <Block>[
+      for (final b in blocks)
+        if (b is Paragraph)
+          Paragraph(
+              id: b.id,
+              runs: sub(b.runs),
+              align: b.align,
+              preset: b.preset,
+              list: b.list,
+              spaceBefore: b.spaceBefore,
+              spaceAfter: b.spaceAfter,
+              lineHeight: b.lineHeight,
+              indent: b.indent)
+        else if (b is TableBlock)
+          TableBlock(id: b.id, borders: b.borders, cells: [
+            for (final row in b.cells) [for (final cell in row) sub(cell)]
+          ])
+        else
+          b
+    ];
+    final f = FooterConfig.fromJson(footer.toJson())..text = substitute(footer.text);
+    return DocModel(setup: setup, blocks: nb, elements: elements, header: header, footer: f, fields: fields);
+  }
+
   String toJsonString() => jsonEncode({
         'v': formatVersion,
         'setup': setup.toJson(),
@@ -365,6 +432,7 @@ class DocModel {
         'els': [for (final e in elements) e.toJson()],
         'hdr': header.toJson(),
         'ftr': footer.toJson(),
+        if (fields.isNotEmpty) 'flds': fields,
       });
 
   /// Tolérant : un contenu vide ou invalide donne un document vierge.
@@ -385,6 +453,9 @@ class DocModel {
         ],
         header: HeaderConfig.fromJson((m['hdr'] as Map?)?.cast<String, Object?>() ?? const {}),
         footer: FooterConfig.fromJson((m['ftr'] as Map?)?.cast<String, Object?>() ?? const {}),
+        fields: {
+          for (final e in ((m['flds'] as Map?) ?? const {}).entries) e.key.toString(): e.value.toString()
+        },
       );
     } catch (_) {
       return DocModel();

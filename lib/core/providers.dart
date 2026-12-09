@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/assets/asset_repository.dart';
 import '../features/documents/document_repository.dart';
 import '../features/notes/notes_repository.dart';
+import '../features/templates/template_repository.dart';
 import '../features/workspace/workspace_models.dart';
 import 'db/app_database.dart';
 import 'theme/palettes.dart';
@@ -21,6 +22,16 @@ final documentRepositoryProvider = Provider<DocumentRepository>(
 
 final assetRepositoryProvider =
     Provider<AssetRepository>((ref) => AssetRepository(ref.watch(databaseProvider).db));
+
+final templateRepositoryProvider =
+    Provider<TemplateRepository>((ref) => TemplateRepository(ref.watch(databaseProvider).db));
+
+final templatesRevisionProvider = StateProvider<int>((ref) => 0);
+
+final userTemplatesProvider = FutureProvider.autoDispose<List<UserTemplate>>((ref) {
+  ref.watch(templatesRevisionProvider);
+  return ref.watch(templateRepositoryProvider).list();
+});
 
 final assetsRevisionProvider = StateProvider<int>((ref) => 0);
 

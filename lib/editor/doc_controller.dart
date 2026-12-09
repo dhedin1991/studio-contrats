@@ -114,6 +114,29 @@ class DocController extends ChangeNotifier {
     }
   }
 
+  /// Les valeurs des champs automatiques ont changé (aperçu et enregistrement).
+  void fieldsChanged() {
+    notifyListeners();
+    onChanged?.call();
+  }
+
+  /// À appeler après une modification directe du modèle (assistant, champs…).
+  void modelEdited() {
+    _structureChanged();
+  }
+
+  /// Insère du texte à la position du curseur dans le paragraphe actif. Retourne false s'il n'y en a pas.
+  bool insertAtCursor(String text) {
+    final c = activeController;
+    if (c == null) return false;
+    final v = c.value;
+    final sel = v.selection.isValid ? v.selection : TextSelection.collapsed(offset: v.text.length);
+    final neu = v.text.replaceRange(sel.start, sel.end, text);
+    c.value = TextEditingValue(
+        text: neu, selection: TextSelection.collapsed(offset: sel.start + text.length));
+    return true;
+  }
+
   void refocus() {
     final k = activeKey;
     if (k != null) {
