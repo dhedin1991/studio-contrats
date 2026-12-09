@@ -8,6 +8,7 @@ import '../documents/document_list_page.dart';
 import '../assets/asset_library_page.dart';
 import '../assets/headers_page.dart';
 import '../help/help_page.dart';
+import '../signatures/signature_workshop_page.dart';
 import '../stamps/stamp_workshop_page.dart';
 import '../notes/notes_page.dart';
 import '../settings/settings_page.dart';
@@ -319,6 +320,7 @@ class TabContent extends StatelessWidget {
       Section.backgrounds => const AssetLibraryPage(kind: 'background'),
       Section.headers => const HeadersPage(),
       Section.stamps => const StampWorkshopPage(),
+      Section.signatures => const SignatureWorkshopPage(),
       Section.notes => const NotesPage(),
       Section.help => const HelpPage(),
       Section.settings => const SettingsPage(),

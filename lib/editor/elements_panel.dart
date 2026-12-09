@@ -6,6 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../engine/elements.dart';
 import '../features/assets/asset_picker.dart';
 import 'doc_controller.dart';
+import '../features/signatures/signature_insert.dart';
 import 'header_dialog.dart';
 
 const _wmColors = <int>[0xFF808080, 0xFF000000, 0xFFC0392B, 0xFF1F5FD6, 0xFF1E8449, 0xFFA8842C];
@@ -103,6 +104,7 @@ class _ElementsPanelState extends ConsumerState<ElementsPanel> {
                 _action(Icons.image_outlined, 'Image', _addImage),
                 _action(Icons.workspace_premium_outlined, 'Logo', () => _addImage(logo: true)),
                 _action(Icons.approval_outlined, 'Cachet', _addStamp),
+                _action(Icons.draw_outlined, 'Signatures', () => showSignatureInsert(context, doc)),
                 _action(Icons.wallpaper_outlined, 'Arrière-plan', _addBackground),
                 _action(Icons.text_fields, 'Filigrane', _addWatermark),
                 _action(Icons.vertical_align_top, 'En-tête', () async {
