@@ -75,7 +75,7 @@ List<Suggestion> analyze(DocModel doc) {
           fix: (m) => _fixPara(m, p.id, (s) => s.replaceAllMapped(_spaceBeforePunct, (x) => '${x[1]} ${x[2]}'))));
     }
     final first = t.trimLeft();
-    if (p.list == ListKind.none && first.isNotEmpty && RegExp(r'^\p{Ll}', unicode: true).hasMatch(first) && !first.startsWith('http')) {
+    if (p.list == ListKind.none && first.length > 12 && RegExp(r'^\p{Ll}', unicode: true).hasMatch(first) && !first.startsWith('http')) {
       out.add(Suggestion('cap-${p.id}', SuggestionKind.format,
           'Le paragraphe commence par une minuscule : « ${_excerpt(t)} »',
           blockId: p.id,

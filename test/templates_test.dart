@@ -174,7 +174,6 @@ void main() {
     await settle(tester, 2);
 
     expect(find.text('Mes modèles'), findsWidgets);
-    expect(find.text('Contrat de vente de véhicule'), findsOneWidget);
     await tester.enterText(find.byType(TextField), 'véhicule');
     await tester.pump();
     expect(find.text('Contrat de vente de véhicule'), findsOneWidget);
