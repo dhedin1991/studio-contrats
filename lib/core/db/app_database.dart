@@ -8,7 +8,7 @@ class AppDatabase {
 
   final Database db;
 
-  static const schemaVersion = 4;
+  static const schemaVersion = 5;
 
   /// Ouvre la base. [factory] et [path] servent aux tests (base en mémoire).
   static Future<AppDatabase> open({DatabaseFactory? factory, String? path}) async {
@@ -57,6 +57,7 @@ class AppDatabase {
       )''');
     await _createV2Tables(d);
     await _createV3Tables(d);
+    await _addV5(d);
   }
 
   /// Images importées et en-têtes personnels (ajoutés en version 3).
@@ -104,6 +105,10 @@ class AppDatabase {
   }
 
   // Les migrations s'ajoutent ici (toujours en plus de _onCreate).
+  /// Cachets et signatures : le dessin (JSON) est conservé pour rester modifiable.
+  static Future<void> _addV5(Database d) =>
+      d.execute('ALTER TABLE assets ADD COLUMN spec TEXT');
+
   static Future<void> _onUpgrade(Database d, int from, int to) async {
     if (from < 2) {
       await d.execute(
@@ -115,6 +120,9 @@ class AppDatabase {
     }
     if (from < 4) {
       await d.execute('ALTER TABLE documents ADD COLUMN deleted_at INTEGER');
+    }
+    if (from < 5) {
+      await _addV5(d);
     }
   }
 

@@ -33,6 +33,13 @@ class _ElementsPanelState extends ConsumerState<ElementsPanel> {
         slot: logo ? Slot.topLeft : Slot.center, width: logo ? 100 : 220, name: a.name);
   }
 
+  Future<void> _addStamp() async {
+    final a = await pickAsset(context, initialKind: 'stamp', title: 'Insérer un cachet');
+    if (a == null) return;
+    doc.addImage(a.id, a.aspect,
+        slot: Slot.bottomRight, width: 130, front: true, name: a.name);
+  }
+
   Future<void> _addBackground() async {
     final a = await pickAsset(context,
         initialKind: 'background', title: 'Choisir un arrière-plan');
@@ -95,6 +102,7 @@ class _ElementsPanelState extends ConsumerState<ElementsPanel> {
               Wrap(spacing: 6, runSpacing: 6, children: [
                 _action(Icons.image_outlined, 'Image', _addImage),
                 _action(Icons.workspace_premium_outlined, 'Logo', () => _addImage(logo: true)),
+                _action(Icons.approval_outlined, 'Cachet', _addStamp),
                 _action(Icons.wallpaper_outlined, 'Arrière-plan', _addBackground),
                 _action(Icons.text_fields, 'Filigrane', _addWatermark),
                 _action(Icons.vertical_align_top, 'En-tête', () async {

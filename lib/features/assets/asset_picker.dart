@@ -37,7 +37,7 @@ class _AssetPickerDialogState extends ConsumerState<_AssetPickerDialog> {
         height: 380,
         child: Column(children: [
           Wrap(spacing: 6, children: [
-            for (final e in kAssetKinds.entries)
+            for (final e in {...kAssetKinds, ...kStudioKinds}.entries)
               ChoiceChip(
                 label: Text(e.value, style: const TextStyle(fontSize: 12)),
                 selected: _kind == e.key,

@@ -11,6 +11,12 @@ const kAssetKinds = {
   'background': 'Mes arrière-plans',
 };
 
+/// Rubriques créées dans les ateliers (cachets, signatures).
+const kStudioKinds = {
+  'stamp': 'Mes cachets',
+  'signature': 'Mes signatures',
+};
+
 class AssetRecord {
   const AssetRecord({
     required this.id,
@@ -85,6 +91,7 @@ class AssetRepository {
     required int width,
     required int height,
     String mime = '',
+    String? spec,
   }) async {
     final id = newId();
     await _db.insert('assets', {
@@ -95,10 +102,31 @@ class AssetRepository {
       'bytes': bytes,
       'width': width,
       'height': height,
+      'spec': spec,
       'created_at': DateTime.now().millisecondsSinceEpoch,
     });
     return (await get(id))!;
   }
+
+  Future<String?> loadSpec(String id) async {
+    final rows = await _db.query('assets', columns: ['spec'], where: 'id = ?', whereArgs: [id]);
+    return rows.isEmpty ? null : rows.first['spec'] as String?;
+  }
+
+  /// Remplace le dessin d'un cachet/signature (reste modifiable).
+  Future<void> updateDesign(String id,
+          {required String name, required Uint8List bytes, required int width, required int height, required String spec}) =>
+      _db.update(
+          'assets',
+          {
+            'name': name.trim().isEmpty ? 'Sans nom' : name.trim(),
+            'bytes': bytes,
+            'width': width,
+            'height': height,
+            'spec': spec,
+          },
+          where: 'id = ?',
+          whereArgs: [id]);
 
   Future<void> rename(String id, String name) => _db.update(
       'assets', {'name': name.trim().isEmpty ? 'Sans nom' : name.trim()},
