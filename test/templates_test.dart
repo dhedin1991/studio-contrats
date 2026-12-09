@@ -181,7 +181,8 @@ void main() {
 
     await tester.tap(find.text('Contrat de vente de véhicule'));
     await tester.pumpAndSettle();
-    expect(find.text(kTemplateDisclaimer), findsOneWidget);
+    expect(find.text('2. Design de la page'), findsOneWidget);
+    expect(find.text('Prestige'), findsWidgets);
     await tester.tap(find.text('Créer le document'));
     await settle(tester);
 
@@ -192,8 +193,9 @@ void main() {
     expect(docs.single.category, 'contrat');
     final content = (await tester.runAsync(() => repo.loadContent(docs.single.id)))!;
     final model = DocModel.fromJsonString(content);
-    expect(model.plainText, contains('Article 1'));
+    expect(model.plainText, contains('ARTICLE 1'));
     expect(model.fields['date'], isNotEmpty);
+    expect(model.designId, isNot('aucun'));
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 2));
