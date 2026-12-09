@@ -128,7 +128,8 @@ void main() {
     await settle(tester);
     final saved = (await tester.runAsync(() => repo.list(kind: 'signature')))!;
     expect(saved.length, 1);
-    final spec = SignatureSpec.decode((await tester.runAsync(() => repo.loadSpec(saved.single.id)))!);
+    final specJson = (await tester.runAsync<String?>(() => repo.loadSpec(saved.single.id)))!;
+    final spec = SignatureSpec.decode(specJson);
     expect(spec.strokes.length, 1);
     expect(spec.strokes.single.length, greaterThan(2));
 
@@ -162,7 +163,7 @@ void main() {
     final saved = (await tester.runAsync(() => repo.list(kind: 'stamp')))!;
     expect(saved.length, 1);
     expect(saved.single.width, greaterThan(saved.single.height));
-    final json = (await tester.runAsync(() => repo.loadSpec(saved.single.id)))!;
+    final json = (await tester.runAsync<String?>(() => repo.loadSpec(saved.single.id)))!;
     expect(json, contains('SARL EXEMPLE'));
     expect(json, contains('oval'));
 
