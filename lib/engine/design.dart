@@ -1,4 +1,3 @@
-import 'elements.dart';
 import 'model.dart';
 
 /// Palette de couleurs d'un design de page.

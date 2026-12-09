@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../engine/signature.dart';
+import '../../engine/signature_presets.dart';
 import '../assets/asset_import.dart';
 import '../assets/asset_repository.dart';
 import 'signature_painter.dart';
@@ -231,6 +232,50 @@ class _SignatureWorkshopPageState extends ConsumerState<SignatureWorkshopPage> {
       key: ValueKey(_formKey),
       children: [
         TextField(controller: _title, decoration: const InputDecoration(labelText: 'Nom dans la bibliothèque', isDense: true)),
+        const SizedBox(height: 10),
+        const Text('Modèles de présentation', style: TextStyle(fontWeight: FontWeight.w600)),
+        const Text('Mention, cadre et ligne : votre tracé et votre nom sont conservés.', style: TextStyle(fontSize: 11)),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 100,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: kSignaturePresets.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, i) {
+              final p = kSignaturePresets[i];
+              final sample = SignatureSpec(name: 'Nom Prénom', role: 'Fonction', colorValue: _spec.colorValue);
+              p.applyTo(sample);
+              final selected = _spec.header == p.header &&
+                  _spec.frame == p.frame &&
+                  _spec.showLine == p.showLine &&
+                  _spec.dotted == p.dotted;
+              return InkWell(
+                key: ValueKey('sigpreset-${p.id}'),
+                onTap: () => setState(() => p.applyTo(_spec)),
+                child: Container(
+                  width: 112,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: selected ? scheme.primary : scheme.outlineVariant, width: selected ? 2 : 1),
+                      borderRadius: BorderRadius.circular(6)),
+                  child: Column(children: [
+                    Expanded(
+                        child: Center(
+                            child: AspectRatio(
+                                aspectRatio: SignatureSpec.areaW / sample.totalHeight,
+                                child: CustomPaint(painter: SignaturePainter(sample))))),
+                    Text(p.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 10, color: Colors.black87)),
+                  ]),
+                ),
+              );
+            },
+          ),
+        ),
         const SizedBox(height: 8),
         Wrap(spacing: 8, runSpacing: 6, children: [
           OutlinedButton.icon(

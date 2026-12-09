@@ -23,6 +23,26 @@ class SignaturePainter extends CustomPainter {
     canvas.saveLayer(Rect.fromLTWH(-4, -4, SignatureSpec.areaW + 8, totalH + 8),
         Paint()..color = Colors.white.withValues(alpha: spec.opacity));
 
+    if (spec.frame) {
+      canvas.drawRRect(
+          RRect.fromRectAndRadius(Rect.fromLTWH(-2, -2, SignatureSpec.areaW + 4, totalH + 4), const Radius.circular(10)),
+          Paint()
+            ..color = color
+            ..style = PaintingStyle.stroke
+            ..strokeWidth = 1.6);
+    }
+    if (spec.header.trim().isNotEmpty) {
+      final hp = TextPainter(
+        text: TextSpan(
+            text: spec.header.trim(),
+            style: TextStyle(color: color, fontSize: 15, fontStyle: FontStyle.italic, height: 1.0)),
+        textDirection: TextDirection.ltr,
+        maxLines: 1,
+        ellipsis: '…',
+      )..layout(maxWidth: SignatureSpec.areaW - 16);
+      hp.paint(canvas, Offset((SignatureSpec.areaW - hp.width) / 2, 8));
+      canvas.translate(0, spec.headerHeight);
+    }
     final img = image;
     if (img != null) {
       final ar = img.width / img.height;
@@ -62,8 +82,16 @@ class SignaturePainter extends CustomPainter {
 
     var y = SignatureSpec.areaH + 4.0;
     if (spec.showLine) {
-      canvas.drawLine(Offset(0, y), Offset(SignatureSpec.areaW, y),
-          Paint()..color = color..strokeWidth = 1.4);
+      final lp = Paint()
+        ..color = color
+        ..strokeWidth = 1.4;
+      if (spec.dotted) {
+        for (var x = 6.0; x < SignatureSpec.areaW - 6; x += 9) {
+          canvas.drawCircle(Offset(x, y), 1.2, lp);
+        }
+      } else {
+        canvas.drawLine(Offset(0, y), Offset(SignatureSpec.areaW, y), lp);
+      }
     }
     y += 8;
     void line(String t, double size, FontWeight w) {

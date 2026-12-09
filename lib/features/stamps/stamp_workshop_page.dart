@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
 import '../../engine/stamp.dart';
+import '../../engine/stamp_presets.dart';
 import '../assets/asset_import.dart';
 import '../assets/asset_picker.dart';
 import '../assets/asset_repository.dart';
@@ -64,6 +65,17 @@ class _StampWorkshopPageState extends ConsumerState<StampWorkshopPage> {
       _formKey++;
     });
     await _loadLogo();
+  }
+
+  /// Applique un modèle : forme, couleurs et textes d'exemple (le logo choisi est conservé).
+  void _applyPreset(StampPreset p) {
+    final keepLogo = _spec.logoAssetId;
+    final s = p.build();
+    s.logoAssetId = keepLogo;
+    setState(() {
+      _spec = s;
+      _formKey++;
+    });
   }
 
   void _new() {
@@ -159,6 +171,46 @@ class _StampWorkshopPageState extends ConsumerState<StampWorkshopPage> {
         TextField(
             controller: _name,
             decoration: const InputDecoration(labelText: 'Nom du cachet', isDense: true)),
+        const SizedBox(height: 10),
+        const Text('Modèles de cachet', style: TextStyle(fontWeight: FontWeight.w600)),
+        const Text('Touchez un modèle, puis remplacez les textes par les vôtres.',
+            style: TextStyle(fontSize: 11)),
+        const SizedBox(height: 6),
+        SizedBox(
+          height: 96,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: kStampPresets.length,
+            separatorBuilder: (_, __) => const SizedBox(width: 8),
+            itemBuilder: (_, i) {
+              final p = kStampPresets[i];
+              final s = p.build();
+              final box = s.boxSize;
+              return InkWell(
+                key: ValueKey('preset-${p.id}'),
+                onTap: () => _applyPreset(p),
+                child: Container(
+                  width: 92,
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                      color: Colors.white,
+                      border: Border.all(color: scheme.outlineVariant),
+                      borderRadius: BorderRadius.circular(6)),
+                  child: Column(children: [
+                    Expanded(
+                        child: Center(
+                            child: AspectRatio(
+                                aspectRatio: box.w / box.h, child: CustomPaint(painter: StampPainter(s))))),
+                    Text(p.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(fontSize: 10, color: Colors.black87)),
+                  ]),
+                ),
+              );
+            },
+          ),
+        ),
         const SizedBox(height: 10),
         const Text('Forme', style: TextStyle(fontWeight: FontWeight.w600)),
         Wrap(spacing: 6, children: [

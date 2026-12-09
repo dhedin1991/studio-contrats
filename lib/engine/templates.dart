@@ -748,7 +748,7 @@ DocModel buildTemplate(TemplateDef t,
       }
       blocks.add(_p('Fait à {{lieu}}, le {{date}}, en deux exemplaires originaux, un pour chaque Partie.',
           before: 10, after: 12, bold: true));
-      List<List<TextRun>> row(List<List<TextRun>> Function(int roleIndex) f, {List<TextRun>? middle}) {
+      List<List<TextRun>> row(List<TextRun> Function(int roleIndex) f, {List<TextRun>? middle}) {
         if (n == 2) return [f(0), middle ?? _cell(' '), f(1)];
         return [for (var i = 0; i < n; i++) f(i)];
       }

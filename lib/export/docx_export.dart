@@ -6,7 +6,6 @@ import 'dart:ui' as ui;
 import 'package:archive/archive.dart';
 import 'package:flutter/painting.dart' as fp;
 
-import '../editor/decor.dart';
 import '../engine/elements.dart';
 import '../engine/layout.dart';
 import '../engine/model.dart';

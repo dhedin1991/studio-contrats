@@ -1,4 +1,12 @@
+import 'dart:ui' show Offset;
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:studio_contrats/engine/signature.dart';
+import 'package:studio_contrats/engine/signature_presets.dart';
+import 'package:studio_contrats/engine/stamp.dart';
+import 'package:studio_contrats/engine/stamp_presets.dart';
+import 'package:studio_contrats/features/signatures/signature_painter.dart';
+import 'package:studio_contrats/features/stamps/stamp_painter.dart';
 import 'package:studio_contrats/editor/decor.dart';
 import 'package:studio_contrats/engine/design.dart';
 import 'package:studio_contrats/engine/field_info.dart';
@@ -73,6 +81,44 @@ void main() {
       for (final f in list) {
         expect(f.label.contains('_'), isFalse, reason: f.key);
       }
+    }
+  });
+
+  test('Modèles de cachets : tous se dessinent, s’enregistrent et se rouvrent', () async {
+    expect(kStampPresets.length, greaterThanOrEqualTo(15));
+    expect(kStampPresets.map((p) => p.id).toSet().length, kStampPresets.length);
+    for (final p in kStampPresets) {
+      final s = p.build();
+      expect(s.texts, isNotEmpty, reason: p.id);
+      final back = StampSpec.decode(s.encode());
+      expect(back.shape, s.shape, reason: p.id);
+      expect(back.texts.length, s.texts.length);
+      final r = await renderStampPng(s, pixelWidth: 200);
+      expect(r.bytes.length, greaterThan(100), reason: p.id);
+      expect(r.bytes.sublist(1, 4), [0x50, 0x4E, 0x47], reason: p.id);
+    }
+    expect(kStampPresets.any((p) => p.build().shape == StampShape.circle), isTrue);
+    expect(kStampPresets.any((p) => p.build().texts.any((t) => t.mode == TextMode.arcTop)), isTrue);
+  });
+
+  test('Modèles de signatures : appliqués sans perdre le tracé ni le nom', () async {
+    expect(kSignaturePresets.length, greaterThanOrEqualTo(8));
+    for (final p in kSignaturePresets) {
+      final s = SignatureSpec(name: 'A B', role: 'Directrice', strokes: [
+        [const Offset(0, 0), const Offset(50, 40), const Offset(100, 10)]
+      ]);
+      final h0 = s.totalHeight;
+      p.applyTo(s);
+      expect(s.name, 'A B');
+      expect(s.strokes.length, 1);
+      expect(s.totalHeight, p.header.isEmpty ? h0 : greaterThan(h0), reason: p.id);
+      final back = SignatureSpec.decode(s.encode());
+      expect(back.header, p.header);
+      expect(back.frame, p.frame);
+      expect(back.dotted, p.dotted);
+      expect(back.showLine, p.showLine);
+      final r = await renderSignaturePng(s, pixelWidth: 200);
+      expect(r.bytes.length, greaterThan(100), reason: p.id);
     }
   });
 }

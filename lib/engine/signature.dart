@@ -16,6 +16,9 @@ class SignatureSpec {
     this.showLine = true,
     this.imageAssetId,
     this.opacity = 1,
+    this.header = '',
+    this.frame = false,
+    this.dotted = false,
   }) : strokes = strokes ?? [];
 
   static const areaW = 400.0;
@@ -31,10 +34,21 @@ class SignatureSpec {
   String? imageAssetId; // signature importée (au lieu d'un tracé)
   double opacity;
 
+  /// Mention au-dessus de la zone de signature (« Lu et approuvé… », « Pour la société »…).
+  String header;
+
+  /// Cadre autour du bloc.
+  bool frame;
+
+  /// Ligne de signature en pointillés.
+  bool dotted;
+
+  double get headerHeight => header.trim().isEmpty ? 0 : 28;
+
   int get textLines => (name.trim().isEmpty ? 0 : 1) + (role.trim().isEmpty ? 0 : 1) + (date.trim().isEmpty ? 0 : 1);
 
   /// Hauteur totale de l'image produite.
-  double get totalHeight => areaH + (showLine || textLines > 0 ? 12 : 0) + textLines * 24 + (textLines > 0 ? 4 : 0);
+  double get totalHeight => areaH + headerHeight + (showLine || textLines > 0 ? 12 : 0) + textLines * 24 + (textLines > 0 ? 4 : 0);
 
   bool get hasInk => strokes.any((s) => s.isNotEmpty) || imageAssetId != null;
 
@@ -48,6 +62,9 @@ class SignatureSpec {
         showLine: showLine,
         imageAssetId: imageAssetId,
         opacity: opacity,
+        header: header,
+        frame: frame,
+        dotted: dotted,
       );
 
   String encode() => jsonEncode({
@@ -58,6 +75,9 @@ class SignatureSpec {
         'd': date,
         'l': showLine,
         'o': opacity,
+        if (header.isNotEmpty) 'h': header,
+        if (frame) 'f': true,
+        if (dotted) 'dt': true,
         if (imageAssetId != null) 'i': imageAssetId,
         's': [
           for (final s in strokes) [for (final p in s) [double.parse(p.dx.toStringAsFixed(1)), double.parse(p.dy.toStringAsFixed(1))]]
@@ -75,6 +95,9 @@ class SignatureSpec {
       showLine: (j['l'] as bool?) ?? true,
       opacity: ((j['o'] as num?) ?? 1).toDouble(),
       imageAssetId: j['i'] as String?,
+      header: (j['h'] as String?) ?? '',
+      frame: (j['f'] as bool?) ?? false,
+      dotted: (j['dt'] as bool?) ?? false,
       strokes: [
         for (final s in (j['s'] as List? ?? const []))
           [for (final p in (s as List)) Offset(((p as List)[0] as num).toDouble(), (p[1] as num).toDouble())]
