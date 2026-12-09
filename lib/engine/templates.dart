@@ -702,7 +702,7 @@ String _roleLabel(String r) => r.replaceFirst(RegExp(r"^(le |la |l’|l')"), '')
 
 /// Séparateur décoratif centré.
 Paragraph _ornament(int color) =>
-    _p('•  •  •', align: ParaAlign.center, color: color, size: 10, after: 14);
+    _p('• • •', align: ParaAlign.center, color: color, size: 10, after: 14);
 
 /// Construit le document d'un modèle avec son design : titre, tableau des parties,
 /// préambule, articles numérotés, lieu et date, signatures et emplacement du cachet.

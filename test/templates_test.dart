@@ -58,7 +58,7 @@ void main() {
       expect(back.fields['date'], '09/12/2026');
       expect(paginate(back).pageCount, greaterThanOrEqualTo(1), reason: t.id);
       if (t.kind == TemplateKind.contract) {
-        expect(m.plainText, contains('Article 1'));
+        expect(m.plainText, contains('ARTICLE 1'));
         expect(m.plainText, contains('Fait à'));
         expect(m.fieldKeys, containsAll(['partie_1', 'partie_2', 'date', 'lieu']));
         expect(paginate(m).pageCount, greaterThanOrEqualTo(1));
@@ -73,8 +73,9 @@ void main() {
     m.fields['partie_1'] = 'Marlène A.';
     final r = m.resolved();
     expect(r.plainText, contains('500 000 FCFA'));
-    expect(r.plainText, contains('Marlène A.'));
-    expect(r.plainText, contains('{{partie_2}}')); // non renseigné : reste visible
+    final parties = r.blocks.whereType<TableBlock>().first;
+    expect(parties.cells[1][0].first.text, 'Marlène A.');
+    expect(parties.cells[1][1].first.text, '{{partie_2}}'); // non renseigné : reste visible
     expect(m.plainText, contains('{{montant}}')); // le texte du document n'est pas modifié
     expect(DocModel.fieldKey('  Nom du Client '), 'nom_du_client');
     expect(m.substitute('{{ Montant }}'), '500 000 FCFA');

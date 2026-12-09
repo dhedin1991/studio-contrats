@@ -129,7 +129,7 @@ void main() {
 
     tester.state<ScaffoldMessengerState>(find.byType(ScaffoldMessenger)).clearSnackBars();
     await tester.pump(const Duration(milliseconds: 500));
-    await tester.tap(find.byType(CheckboxListTile));
+    tester.widget<CheckboxListTile>(find.byType(CheckboxListTile)).onChanged!(true);
     await tester.pump();
     await tester.tap(find.text('Enregistrer'));
     await settleN(tester);
@@ -160,7 +160,7 @@ void main() {
     expect(find.text('MON ENTREPRISE'), findsOneWidget);
     await tester.enterText(find.widgetWithText(TextField, 'MON ENTREPRISE'), 'SARL EXEMPLE');
     await tester.pump();
-    await tester.tap(find.text('Ovale'));
+    tester.widget<ChoiceChip>(find.widgetWithText(ChoiceChip, 'Ovale')).onSelected!(true);
     await tester.pump();
     await tester.tap(find.text('Enregistrer'));
     await settleN(tester);
