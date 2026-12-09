@@ -327,32 +327,7 @@ class TabContent extends StatelessWidget {
       Section.help => const HelpPage(),
       Section.settings => const SettingsPage(),
       Section.editor => EditorPage(docId: tab.docId!),
-      _ => _ComingSoon(section: tab.section),
     };
   }
 }
 
-class _ComingSoon extends StatelessWidget {
-  const _ComingSoon({required this.section});
-
-  final Section section;
-
-  @override
-  Widget build(BuildContext context) {
-    final scheme = Theme.of(context).colorScheme;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Icon(section.icon, size: 44, color: scheme.primary),
-          const SizedBox(height: 14),
-          Text(section.label,
-              style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w700)),
-          const SizedBox(height: 6),
-          Text('Module prévu — ${section.phase}',
-              style: TextStyle(color: scheme.onSurface.withAlpha(150))),
-        ],
-      ),
-    );
-  }
-}
