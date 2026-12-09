@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
@@ -83,6 +84,19 @@ Future<(DocModel, Map<String, Uint8List>)> sampleDoc() async {
   return (model, assets);
 }
 
+/// Écrit un fichier d'échantillon et l'affiche en base64 dans le journal (récupérable sans télécharger d'artefact).
+void dump(String name, Uint8List bytes) {
+  Directory('test_out').createSync(recursive: true);
+  File('test_out/$name').writeAsBytesSync(bytes);
+  final b64 = base64Encode(bytes);
+  const n = 3000;
+  final parts = (b64.length / n).ceil();
+  for (var i = 0; i < parts; i++) {
+    // ignore: avoid_print
+    print('@@FILE $name $i $parts ${b64.substring(i * n, (i + 1) * n > b64.length ? b64.length : (i + 1) * n)}');
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -102,8 +116,7 @@ void main() {
       final one = await PdfExporter().build(model, assets, pages: {1});
       expect(RegExp(r'/Type\s*/Page\b').allMatches(String.fromCharCodes(one)).length, 1);
 
-      final dir = Directory('test_out')..createSync(recursive: true);
-      File('${dir.path}/contrat.pdf').writeAsBytesSync(pdf);
+      dump('contrat.pdf', pdf);
       // aperçu écran de chaque page, pour comparaison avec le PDF
       final images = <String, ui.Image>{};
       for (final e in assets.entries) {
@@ -111,7 +124,7 @@ void main() {
       }
       for (var i = 0; i < layout.pageCount; i++) {
         final png = await renderPagePng(layout, model, images, i, scale: 1.5);
-        File('${dir.path}/apercu_p${i + 1}.png').writeAsBytesSync(png);
+        dump('apercu_p${i + 1}.png', png);
       }
     });
   });
