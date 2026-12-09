@@ -385,11 +385,11 @@ class _SignatureWorkshopPageState extends ConsumerState<SignatureWorkshopPage> {
                 const SizedBox(width: 12),
                 Expanded(
                     child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
+                  actions,
+                  const SizedBox(height: 10),
                   const Text('Dessinez avec le doigt, le stylet ou la souris :', style: TextStyle(fontSize: 12)),
                   const SizedBox(height: 6),
                   Expanded(child: SingleChildScrollView(child: _pad(scheme))),
-                  const SizedBox(height: 10),
-                  actions,
                 ])),
                 const SizedBox(width: 12),
                 SizedBox(width: 340, child: _controls(scheme)),

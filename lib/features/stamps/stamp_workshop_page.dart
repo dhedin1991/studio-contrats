@@ -330,9 +330,9 @@ class _StampWorkshopPageState extends ConsumerState<StampWorkshopPage> {
                 const SizedBox(width: 12),
                 Expanded(
                     child: Column(children: [
-                  Expanded(child: _preview(scheme)),
+                  Align(alignment: Alignment.centerLeft, child: actions),
                   const SizedBox(height: 10),
-                  actions,
+                  Expanded(child: _preview(scheme)),
                 ])),
                 const SizedBox(width: 12),
                 SizedBox(width: 380, child: _controls(scheme)),
