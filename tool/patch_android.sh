@@ -14,20 +14,19 @@ if [ -f android/build.gradle.kts ]; then
 cat >> android/build.gradle.kts <<'KTS'
 
 subprojects {
-    afterEvaluate {
+    val forceSdk = {
         extensions.findByName("android")?.let { ext ->
             (ext as com.android.build.gradle.BaseExtension).compileSdkVersion(36)
         }
     }
+    if (state.executed) forceSdk() else afterEvaluate { forceSdk() }
 }
 KTS
 elif [ -f android/build.gradle ]; then
 cat >> android/build.gradle <<'GRV'
 
 subprojects {
-    afterEvaluate { p ->
-        if (p.hasProperty('android')) { p.android.compileSdkVersion 36 }
-    }
+    if (state.executed) { if (hasProperty('android')) android.compileSdkVersion 36 } else { afterEvaluate { p -> if (p.hasProperty('android')) { p.android.compileSdkVersion 36 } } }
 }
 GRV
 fi
