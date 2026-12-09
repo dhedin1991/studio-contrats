@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -118,17 +119,22 @@ void main() {
     });
   });
 
-  test('Migration v4 → v5 : la colonne spec est ajoutée sans perdre les images', () async {
-    final path = inMemoryDatabasePath;
+  test('Migration v4 → v5 : la vraie mise à jour ajoute spec sans perdre les images', () async {
+    final dir = await Directory.systemTemp.createTemp('mig');
+    final path = '${dir.path}/old.db';
     final old = await databaseFactoryFfi.openDatabase(path,
         options: OpenDatabaseOptions(version: 4, onCreate: (d, v) async {
-      await d.execute('CREATE TABLE assets (id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL DEFAULT \'\', bytes BLOB NOT NULL, width INTEGER NOT NULL DEFAULT 0, height INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)');
+      await d.execute("CREATE TABLE assets (id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL DEFAULT '', bytes BLOB NOT NULL, width INTEGER NOT NULL DEFAULT 0, height INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL)");
       await d.insert('assets', {'id': 'x', 'kind': 'image', 'name': 'n', 'bytes': Uint8List(3), 'created_at': 1});
     }));
-    await old.execute('ALTER TABLE assets ADD COLUMN spec TEXT');
-    final rows = await old.query('assets');
-    expect(rows.single['spec'], isNull);
-    expect(rows.single['name'], 'n');
     await old.close();
+    final db = await AppDatabase.open(factory: databaseFactoryFfi, path: path);
+    final repo = AssetRepository(db.db);
+    expect((await repo.get('x'))!.name, 'n');
+    expect(await repo.loadSpec('x'), isNull);
+    await repo.updateDesign('x', name: 'n2', bytes: Uint8List(4), width: 1, height: 1, spec: '{}');
+    expect(await repo.loadSpec('x'), '{}');
+    await db.db.close();
+    await dir.delete(recursive: true);
   });
 }
