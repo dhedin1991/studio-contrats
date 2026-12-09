@@ -37,6 +37,12 @@ Future<void> settle(WidgetTester tester) async {
   await tester.pump(const Duration(milliseconds: 100));
 }
 
+Future<void> settleN(WidgetTester tester, [int n = 10]) async {
+  for (var i = 0; i < n; i++) {
+    await settle(tester);
+  }
+}
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
   sqfliteFfiInit();
@@ -124,8 +130,7 @@ void main() {
     await tester.tap(find.byType(CheckboxListTile));
     await tester.pump();
     await tester.tap(find.text('Enregistrer'));
-    await settle(tester);
-    await settle(tester);
+    await settleN(tester);
     final saved = (await tester.runAsync(() => repo.list(kind: 'signature')))!;
     expect(saved.length, 1);
     final specJson = (await tester.runAsync<String?>(() => repo.loadSpec(saved.single.id)))!;
