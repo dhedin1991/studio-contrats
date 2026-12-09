@@ -9,3 +9,26 @@ for f in android/app/build.gradle android/app/build.gradle.kts; do
   [ -f "$f" ] && sed -i 's/minSdk = flutter.minSdkVersion/minSdk = 24/; s/minSdkVersion flutter.minSdkVersion/minSdkVersion 24/' "$f"
 done
 echo "Android patché"
+# Force compileSdk 36 pour les plugins (file_picker compile en 34)
+if [ -f android/build.gradle.kts ]; then
+cat >> android/build.gradle.kts <<'KTS'
+
+subprojects {
+    afterEvaluate {
+        extensions.findByName("android")?.let { ext ->
+            (ext as com.android.build.gradle.BaseExtension).compileSdkVersion(36)
+        }
+    }
+}
+KTS
+elif [ -f android/build.gradle ]; then
+cat >> android/build.gradle <<'GRV'
+
+subprojects {
+    afterEvaluate { p ->
+        if (p.hasProperty('android')) { p.android.compileSdkVersion 36 }
+    }
+}
+GRV
+fi
+echo "compileSdk 36 forcé"
