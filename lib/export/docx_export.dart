@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:archive/archive.dart';
 import 'package:flutter/painting.dart' as fp;
 
+import '../editor/decor.dart' show DecorOp, LineOp, RectOp, designOps;
 import '../engine/elements.dart';
 import '../engine/layout.dart';
 import '../engine/model.dart';
@@ -117,6 +118,10 @@ class DocxExporter {
     final footerAll = _Part('footer1.xml'), footerFirst = _Part('footer2.xml');
     final bodyPart = _Part('document.xml');
     final allAnchors = StringBuffer(), firstAnchors = StringBuffer();
+    // décor du design (cadres, bandeaux, filets) : formes Word derrière le texte, sur chaque page
+    final shapes = _designShapes(model);
+    allAnchors.write(shapes);
+    firstAnchors.write(shapes);
 
     for (final e in model.elements) {
       final m = e.kind == ElementKind.watermark ? await _watermark(e) : (e.assetId == null ? null : byAsset[e.assetId]);
@@ -194,7 +199,9 @@ class DocxExporter {
         'xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships" '
         'xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" '
         'xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" '
-        'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"';
+        'xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture" '
+        'xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006" '
+        'xmlns:wps="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"';
 
     String wrap(String tag, String inner) => '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:$tag $ns>$inner</w:$tag>';
 
@@ -408,6 +415,51 @@ class DocxExporter {
         '<wp:positionV relativeFrom="page"><wp:posOffset>${_emu(r.top)}</wp:posOffset></wp:positionV>'
         '<wp:extent cx="$cx" cy="$cy"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>'
         '<wp:docPr id="$id" name="${_esc(e.name.isEmpty ? 'Élément $id' : e.name)}"/><wp:cNvGraphicFramePr/>$pic</wp:anchor></w:drawing>';
+  }
+
+  // ---------------------------------------------------------------- décor du design
+
+  int _shapeId = 9000;
+
+  /// Rectangles pleins (bandeaux, filets, coins) ancrés à la page, derrière le texte.
+  String _designShapes(DocModel m) {
+    final ops = designOps(m.setup, m.designId, m.designPalette);
+    final b = StringBuffer();
+    for (final DecorOp op in ops) {
+      double x, y, w, h;
+      int color;
+      if (op is RectOp) {
+        x = op.rect.left;
+        y = op.rect.top;
+        w = op.rect.width;
+        h = op.rect.height;
+        color = op.colorValue;
+      } else if (op is LineOp) {
+        final horizontal = (op.a.dy - op.b.dy).abs() < 0.01;
+        final vertical = (op.a.dx - op.b.dx).abs() < 0.01;
+        if (!horizontal && !vertical) continue;
+        final th = math.max(0.5, op.width);
+        x = horizontal ? math.min(op.a.dx, op.b.dx) : op.a.dx - th / 2;
+        y = horizontal ? op.a.dy - th / 2 : math.min(op.a.dy, op.b.dy);
+        w = horizontal ? (op.a.dx - op.b.dx).abs() : th;
+        h = horizontal ? th : (op.a.dy - op.b.dy).abs();
+        color = op.colorValue;
+      } else {
+        continue;
+      }
+      final id = _shapeId++;
+      b.write('<mc:AlternateContent><mc:Choice Requires="wps"><w:drawing>'
+          '<wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="${id - 8000}" behindDoc="1" locked="0" layoutInCell="1" allowOverlap="1">'
+          '<wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>${_emu(x)}</wp:posOffset></wp:positionH>'
+          '<wp:positionV relativeFrom="page"><wp:posOffset>${_emu(y)}</wp:posOffset></wp:positionV>'
+          '<wp:extent cx="${_emu(w)}" cy="${_emu(h)}"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/>'
+          '<wp:docPr id="$id" name="Décor $id"/><wp:cNvGraphicFramePr/>'
+          '<a:graphic><a:graphicData uri="http://schemas.microsoft.com/office/word/2010/wordprocessingShape"><wps:wsp><wps:cNvSpPr/>'
+          '<wps:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${_emu(w)}" cy="${_emu(h)}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
+          '<a:solidFill><a:srgbClr val="${_hex(color)}"/></a:solidFill><a:ln><a:noFill/></a:ln></wps:spPr><wps:bodyPr/></wps:wsp></a:graphicData></a:graphic>'
+          '</wp:anchor></w:drawing></mc:Choice></mc:AlternateContent>');
+    }
+    return b.toString();
   }
 
   // ---------------------------------------------------------------- en-tête et pied de page

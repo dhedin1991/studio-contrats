@@ -1,4 +1,9 @@
+import 'dart:convert';
+
+import 'package:archive/archive.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:xml/xml.dart';
+import 'package:studio_contrats/export/docx_export.dart';
 import 'package:studio_contrats/engine/elements.dart';
 import 'package:studio_contrats/engine/layout.dart';
 import 'package:studio_contrats/engine/quality.dart';
@@ -54,5 +59,19 @@ void main() {
     final before = m.toJsonString();
     checkQuality(m, paginate(m));
     expect(m.toJsonString(), before);
+  });
+
+  test('Word : le décor du design est exporté sous forme de formes, document bien formé', () async {
+    final m = buildTemplate(templateById('prestation')!, designId: 'prestige', paletteId: 'bordeaux');
+    final bytes = await DocxExporter().build(m, const {});
+    final zip = ZipDecoder().decodeBytes(bytes);
+    final h = utf8.decode(zip.findFile('word/header1.xml')!.content as List<int>);
+    expect(RegExp('<wps:wsp>').allMatches(h).length, greaterThanOrEqualTo(8));
+    expect(h, contains('5C1A2B')); // bordeaux
+    for (final f in ['word/document.xml', 'word/header1.xml', 'word/header2.xml']) {
+      // le XML doit être bien formé
+      final xml = utf8.decode(zip.findFile(f)!.content as List<int>);
+      expect(() => XmlDocument.parse(xml), returnsNormally, reason: f);
+    }
   });
 }

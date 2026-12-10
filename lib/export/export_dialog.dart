@@ -3,6 +3,9 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:printing/printing.dart';
+
+import 'package:pdf/pdf.dart' show PdfPageFormat;
 
 import '../core/providers.dart';
 import '../editor/decor.dart';
@@ -122,6 +125,31 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
     }
   }
 
+  /// Impression : ouvre la fenêtre d'impression du système (imprimante, copies, format, aperçu).
+  Future<void> _print() async {
+    final pages = parsePageRange(_range.text, _layout.pageCount);
+    if (pages == null) {
+      setState(() => _message = 'Pages invalides. Exemples : 1-3, 5 — ou laissez vide pour toutes les pages.');
+      return;
+    }
+    setState(() {
+      _busy = true;
+      _message = null;
+    });
+    try {
+      final pdf = await buildExport(ExportFormat.pdf, _model, _assets, pages: pages);
+      await Printing.layoutPdf(
+        name: safeFileName(widget.title, 'pdf'),
+        format: _model.setup.landscape ? PdfPageFormat.a4.landscape : PdfPageFormat.a4,
+        onLayout: (_) async => pdf,
+      );
+    } catch (e) {
+      if (mounted) setState(() => _message = 'Impression impossible : $e');
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
   Widget _qc(ColorScheme scheme) {
     final warns = _issues.where((i) => i.level == QcLevel.warning).length;
     return Card(
@@ -159,6 +187,8 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
         title: const Text('Exporter le document'),
         leading: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(context).pop()),
         actions: [
+          TextButton.icon(
+              onPressed: _busy ? null : _print, icon: const Icon(Icons.print_outlined, size: 18), label: const Text('Imprimer')),
           Padding(
             padding: const EdgeInsets.only(right: 12),
             child: FilledButton.icon(
