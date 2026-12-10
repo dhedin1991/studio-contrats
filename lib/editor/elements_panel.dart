@@ -5,8 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../engine/elements.dart';
 import '../features/assets/asset_picker.dart';
+import '../features/assets/asset_repository.dart';
 import 'doc_controller.dart';
+import '../core/providers.dart';
 import '../features/signatures/signature_insert.dart';
+import '../features/signatures/signature_workshop_page.dart';
+import '../features/stamps/stamp_workshop_page.dart';
 import 'header_dialog.dart';
 
 const _wmColors = <int>[0xFF808080, 0xFF000000, 0xFFC0392B, 0xFF1F5FD6, 0xFF1E8449, 0xFFA8842C];
@@ -39,6 +43,40 @@ class _ElementsPanelState extends ConsumerState<ElementsPanel> {
     if (a == null) return;
     doc.addImage(a.id, a.aspect,
         slot: Slot.bottomRight, width: 130, front: true, name: a.name);
+  }
+
+  /// Rouvre l'atelier sur le cachet ou la signature de l'élément ; l'élément suit le nouveau dessin.
+  Future<void> _editDesign(DocElement e, bool stamp) async {
+    final id = e.assetId;
+    if (id == null) return;
+    var current = id;
+    await showDialog<void>(
+      context: context,
+      useSafeArea: false,
+      builder: (d) => Dialog.fullscreen(
+        child: Scaffold(
+          appBar: AppBar(
+            title: Text(stamp ? 'Modifier le cachet' : 'Modifier la signature'),
+            leading: IconButton(icon: const Icon(Icons.close), onPressed: () => Navigator.of(d).pop()),
+          ),
+          body: stamp
+              ? StampWorkshopPage(editAssetId: id, onSaved: (v) => current = v)
+              : SignatureWorkshopPage(editAssetId: id, onSaved: (v) => current = v),
+        ),
+      ),
+    );
+    final rec = await ref.read(assetRepositoryProvider).get(current);
+    if (rec == null) return;
+    ref.invalidate(assetImageProvider(current));
+    doc.updateElement(e.id, (x) {
+      x.assetId = current;
+      x.h = x.w * rec.height / rec.width;
+    });
+  }
+
+  bool _isDesign(DocElement e, String kind) {
+    final list = ref.watch(assetsProvider(kind)).valueOrNull ?? const <AssetRecord>[];
+    return list.any((a) => a.id == e.assetId);
   }
 
   Future<void> _addBackground() async {
@@ -272,6 +310,10 @@ class _ElementsPanelState extends ConsumerState<ElementsPanel> {
         _action(Icons.flip_to_front, 'Avancer', () => doc.moveElementZ(e.id, 1)),
         _action(Icons.flip_to_back, 'Reculer', () => doc.moveElementZ(e.id, -1)),
         _action(Icons.copy_all_outlined, 'Dupliquer', () => doc.duplicateElement(e.id)),
+        if (isImage && _isDesign(e, 'stamp'))
+          _action(Icons.edit_outlined, 'Modifier le cachet', () => _editDesign(e, true)),
+        if (isImage && _isDesign(e, 'signature'))
+          _action(Icons.edit_outlined, 'Modifier la signature', () => _editDesign(e, false)),
         if (isImage) _action(Icons.find_replace, 'Remplacer', () => _replaceImage(e)),
         _action(Icons.delete_outline, 'Supprimer', () => doc.removeElement(e.id)),
       ]),

@@ -17,13 +17,31 @@ const kStampColors = <int>[
 
 /// Atelier de cachets : conception, aperçu instantané, bibliothèque modifiable.
 class StampWorkshopPage extends ConsumerStatefulWidget {
-  const StampWorkshopPage({super.key});
+  const StampWorkshopPage({super.key, this.editAssetId, this.onSaved});
+
+  /// Ouvre directement ce cachet/cette signature pour le modifier (depuis un document).
+  final String? editAssetId;
+
+  /// Appelé après chaque enregistrement, avec l'identifiant du dessin enregistré.
+  final ValueChanged<String>? onSaved;
 
   @override
   ConsumerState<StampWorkshopPage> createState() => _StampWorkshopPageState();
 }
 
 class _StampWorkshopPageState extends ConsumerState<StampWorkshopPage> {
+  @override
+  void initState() {
+    super.initState();
+    final id = widget.editAssetId;
+    if (id != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final a = await ref.read(assetRepositoryProvider).get(id);
+        if (a != null && mounted) await _open(a);
+      });
+    }
+  }
+
   StampSpec _spec = StampSpec.starter();
   String? _editId;
   final _name = TextEditingController(text: 'Mon cachet');
@@ -110,6 +128,7 @@ class _StampWorkshopPageState extends ConsumerState<StampWorkshopPage> {
       if (asCopy) _name.text = rec.name;
     }
     ref.read(assetsRevisionProvider.notifier).state++;
+    if (_editId != null) widget.onSaved?.call(_editId!);
     if (mounted) {
       setState(() {});
       ScaffoldMessenger.maybeOf(context)

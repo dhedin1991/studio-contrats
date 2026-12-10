@@ -24,13 +24,31 @@ String todayFr() {
 /// Une signature créée ici est une signature VISUELLE (image) : elle n'a pas de valeur de
 /// vérification ni de traçabilité comme une signature électronique certifiée.
 class SignatureWorkshopPage extends ConsumerStatefulWidget {
-  const SignatureWorkshopPage({super.key});
+  const SignatureWorkshopPage({super.key, this.editAssetId, this.onSaved});
+
+  /// Ouvre directement ce cachet/cette signature pour le modifier (depuis un document).
+  final String? editAssetId;
+
+  /// Appelé après chaque enregistrement, avec l'identifiant du dessin enregistré.
+  final ValueChanged<String>? onSaved;
 
   @override
   ConsumerState<SignatureWorkshopPage> createState() => _SignatureWorkshopPageState();
 }
 
 class _SignatureWorkshopPageState extends ConsumerState<SignatureWorkshopPage> {
+  @override
+  void initState() {
+    super.initState();
+    final id = widget.editAssetId;
+    if (id != null) {
+      WidgetsBinding.instance.addPostFrameCallback((_) async {
+        final a = await ref.read(assetRepositoryProvider).get(id);
+        if (a != null && mounted) await _open(a);
+      });
+    }
+  }
+
   SignatureSpec _spec = SignatureSpec(date: todayFr());
   String? _editId;
   ui.Image? _img;
@@ -171,6 +189,7 @@ class _SignatureWorkshopPageState extends ConsumerState<SignatureWorkshopPage> {
       if (asCopy) _title.text = rec.name;
     }
     ref.read(assetsRevisionProvider.notifier).state++;
+    if (_editId != null) widget.onSaved?.call(_editId!);
     if (mounted) {
       setState(() {});
       ScaffoldMessenger.maybeOf(context)
