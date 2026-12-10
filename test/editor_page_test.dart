@@ -14,6 +14,9 @@ class FakeRepo implements DocumentRepository {
   String? saved;
 
   @override
+  Future<DocumentRecord?> get(String id) async => null;
+
+  @override
   Future<String?> loadContent(String id) async => content;
 
   @override
