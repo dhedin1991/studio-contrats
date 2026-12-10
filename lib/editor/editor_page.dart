@@ -9,6 +9,7 @@ import '../core/providers.dart';
 import '../core/shortcuts.dart';
 import '../engine/layout.dart';
 import '../engine/model.dart';
+import '../export/export_dialog.dart';
 import '../features/documents/document_repository.dart';
 import 'decor.dart';
 import 'doc_controller.dart';
@@ -42,6 +43,7 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
   double _zoom = 1.0;
   bool _showPreview = false;
   bool _showPanel = false;
+  String _title = 'Document';
 
   @override
   void initState() {
@@ -53,6 +55,8 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
 
   Future<void> _load() async {
     try {
+      final rec = await _repo.get(widget.docId);
+      if (rec != null) _title = rec.title;
       final content = await _repo.loadContent(widget.docId);
       if (content == null) {
         if (mounted) setState(() => _error = 'Document introuvable.');
@@ -239,6 +243,11 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
             ),
           ),
           TextButton.icon(
+            onPressed: () => showExportDialog(context, doc, _title),
+            icon: const Icon(Icons.ios_share, size: 16),
+            label: const Text('Exporter'),
+          ),
+          TextButton.icon(
             onPressed: () {
               if (wide) {
                 setState(() => _showPanel = !_showPanel);
@@ -264,6 +273,8 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
                   await showFieldsDialog(context, doc);
                 case 'assistant':
                   await showAssistantDialog(context, doc);
+                case 'export':
+                  await showExportDialog(context, doc, _title);
                 case 'template':
                   final ok = await saveAsTemplate(context, ref, doc.snapshot());
                   if (ok && mounted) {
@@ -276,6 +287,7 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
               PopupMenuItem(value: 'fields', child: Text('Champs automatiques…')),
               PopupMenuItem(value: 'assistant', child: Text('Assistant de rédaction…')),
               PopupMenuItem(value: 'template', child: Text('Enregistrer comme modèle…')),
+              PopupMenuItem(value: 'export', child: Text('Exporter (PDF, Word)…')),
             ],
             child: const Padding(
               padding: EdgeInsets.symmetric(horizontal: 8),
