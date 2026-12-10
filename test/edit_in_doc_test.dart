@@ -48,7 +48,10 @@ void main() {
 
     // les textes du modèle sont bien là et modifiables
     expect(find.text('NOM DE L’ENTREPRISE'), findsWidgets);
-    await tester.enterText(find.widgetWithText(TextField, 'DIRECTION'), 'COMPTABILITÉ');
+    final field = find.widgetWithText(TextField, 'DIRECTION');
+    await tester.scrollUntilVisible(field, 200,
+        scrollable: find.descendant(of: find.byKey(const ValueKey(1)), matching: find.byType(Scrollable)).first);
+    await tester.enterText(field, 'COMPTABILITÉ');
     await tester.pump();
     await tester.tap(find.text('Mettre à jour'));
     await settleN(tester);
