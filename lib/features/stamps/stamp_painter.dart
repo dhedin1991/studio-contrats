@@ -4,6 +4,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../engine/model.dart' show kDefaultFont;
 import '../../engine/stamp.dart';
 
 /// Dessine un cachet (formes, textes droits ou en arc de cercle, logo).
@@ -94,6 +95,7 @@ class StampPainter extends CustomPainter {
             text: text,
             style: TextStyle(
                 color: color,
+                fontFamily: kDefaultFont,
                 fontSize: t.size,
                 letterSpacing: t.spacing,
                 fontWeight: t.bold ? FontWeight.w700 : FontWeight.w400,

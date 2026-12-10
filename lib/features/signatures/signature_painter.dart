@@ -2,6 +2,7 @@ import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 
+import '../../engine/model.dart' show kDefaultFont;
 import '../../engine/signature.dart';
 import '../stamps/stamp_painter.dart' show RenderedStamp;
 
@@ -35,7 +36,7 @@ class SignaturePainter extends CustomPainter {
       final hp = TextPainter(
         text: TextSpan(
             text: spec.header.trim(),
-            style: TextStyle(color: color, fontSize: 15, fontStyle: FontStyle.italic, height: 1.0)),
+            style: TextStyle(color: color, fontFamily: kDefaultFont, fontSize: 15, fontStyle: FontStyle.italic, height: 1.0)),
         textDirection: TextDirection.ltr,
         maxLines: 1,
         ellipsis: '…',
@@ -97,7 +98,7 @@ class SignaturePainter extends CustomPainter {
     void line(String t, double size, FontWeight w) {
       if (t.trim().isEmpty) return;
       final tp = TextPainter(
-        text: TextSpan(text: t, style: TextStyle(color: color, fontSize: size, fontWeight: w, height: 1.0)),
+        text: TextSpan(text: t, style: TextStyle(color: color, fontFamily: kDefaultFont, fontSize: size, fontWeight: w, height: 1.0)),
         textDirection: TextDirection.ltr,
         maxLines: 1,
         ellipsis: '…',
