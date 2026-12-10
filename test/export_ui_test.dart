@@ -1,7 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:studio_contrats/engine/elements.dart';
 import 'package:studio_contrats/engine/layout.dart';
-import 'package:studio_contrats/engine/model.dart';
 import 'package:studio_contrats/engine/quality.dart';
 import 'package:studio_contrats/engine/templates.dart';
 import 'package:studio_contrats/export/export_service.dart';
