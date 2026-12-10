@@ -12,6 +12,7 @@ import '../engine/model.dart';
 import '../export/export_dialog.dart';
 import '../features/documents/document_repository.dart';
 import 'decor.dart';
+import 'design_dialog.dart';
 import 'doc_controller.dart';
 import 'elements_panel.dart';
 import 'editor_toolbar.dart';
@@ -273,6 +274,8 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
                   await showFieldsDialog(context, doc);
                 case 'assistant':
                   await showAssistantDialog(context, doc);
+                case 'design':
+                  await showDesignDialog(context, doc);
                 case 'export':
                   await showExportDialog(context, doc, _title);
                 case 'template':
@@ -287,6 +290,7 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
               PopupMenuItem(value: 'fields', child: Text('Champs automatiques…')),
               PopupMenuItem(value: 'assistant', child: Text('Assistant de rédaction…')),
               PopupMenuItem(value: 'template', child: Text('Enregistrer comme modèle…')),
+              PopupMenuItem(value: 'design', child: Text('Design du document…')),
               PopupMenuItem(value: 'export', child: Text('Exporter (PDF, Word)…')),
             ],
             child: const Padding(

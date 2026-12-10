@@ -105,8 +105,21 @@ const kHelpChapters = <HelpChapter>[
     'Modèles personnels : Outils ▸ Enregistrer comme modèle. Le texte, l’en-tête, le pied de page, les images, cachets, signatures et valeurs des champs sont repris.',
     'Assistant de rédaction (Outils ▸ Assistant de rédaction) : il fonctionne hors connexion et propose des corrections simples (espaces en double, majuscules, ponctuation, lignes vides, informations manquantes, mention « Fait à … le … »). Chaque suggestion se corrige ou s’ignore : rien n’est modifié sans votre accord. La correction orthographique complète et la rédaction par intelligence artificielle demandent Internet ou un service payant et ne sont pas incluses.',
   ]),
+  HelpChapter('Créer un contrat pas à pas', [
+    'Rubrique « Mes modèles » : touchez un modèle. Un assistant s’ouvre avec l’aperçu de la page en direct.',
+    '1. Choisissez un design (Prestige, Institution, Moderne, Classique, Élégance, Notarial, Entreprise, Minimal) et une palette de couleurs. 2. Si vous le souhaitez, ajoutez l’en-tête de votre entreprise (nom, adresse, téléphone, e-mail, logo). 3. Remplissez le formulaire : parties, montants, dates. Ce qui reste vide apparaît entre {{accolades}} pour être complété plus tard.',
+    'Plus tard, vous pouvez changer le design depuis l’éditeur : le texte n’est jamais modifié, seuls les cadres, bandeaux, polices et couleurs des titres changent.',
+    'Cachets et signatures : chacun reste modifiable. Dans un document, sélectionnez-le puis, dans le panneau Calques, touchez « Modifier le cachet » ou « Modifier la signature » : l’atelier s’ouvre et le document se met à jour au même endroit.',
+    'Les ateliers proposent des modèles prêts à personnaliser : 16 cachets (ronds, ovales, « PAYÉ », « APPROUVÉ », « CERTIFIÉ CONFORME »…) et 10 présentations de signature (« Lu et approuvé », encadré, paraphe…).',
+  ]),
+  HelpChapter('Exporter et imprimer', [
+    'Dans l’éditeur : bouton « Exporter » (barre du bas) ou Outils ▸ Exporter.',
+    'Contrôle qualité : avant l’export, le logiciel signale champs non remplis, images qui dépassent, signatures ou cachets mal placés, éléments qui se chevauchent, pages vides. Il ne modifie jamais le document tout seul.',
+    'Choisissez PDF (identique à l’aperçu) ou Word (.docx, modifiable), les pages à exporter (par exemple 1-3, 5) et l’orientation portrait ou paysage. L’aperçu des pages s’affiche avant l’enregistrement.',
+    '« Imprimer » ouvre la fenêtre d’impression de l’appareil (imprimante, copies, aperçu).',
+    'Word : les textes, tableaux, images, en-têtes, pieds de page, filigranes et le décor des designs sont repris ; les mises en page très complexes peuvent différer légèrement du PDF, qui reste la référence visuelle.',
+  ]),
   HelpChapter('Bientôt disponible', [
-    'Phase 6 : export PDF et Word (DOCX), impression, contrôle qualité avant export.',
     'Phase 7 : synchronisation Android ↔ Windows et sauvegarde.',
     'Les rubriques concernées sont déjà visibles dans le Navigateur et indiquent leur phase.',
   ]),

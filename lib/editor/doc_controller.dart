@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../core/ids.dart';
 import '../engine/elements.dart';
+import '../engine/design.dart';
 import '../engine/model.dart';
 import 'decor.dart';
 import 'styled_text_controller.dart';
@@ -546,6 +547,16 @@ class DocController extends ChangeNotifier {
   }
 
   // ---------------------------------------------------------------- page
+
+  /// Applique un design de page (cadres, bandeaux, polices et couleurs des titres, marges).
+  /// Le texte n'est jamais modifié.
+  void applyPageDesign(String designId, String paletteId) {
+    snapshot();
+    applyDesign(model, designId, paletteId);
+    _resetControllers();
+    notifyListeners();
+    onChanged?.call();
+  }
 
   void updatePageSetup(void Function(PageSetup s) fn) {
     fn(model.setup);

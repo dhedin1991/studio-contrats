@@ -97,4 +97,18 @@ void main() {
     expect(doc.model.setup.landscape, isTrue);
     expect(doc.model.setup.marginLeft, 40);
   });
+
+  test('changer de design ne modifie pas le texte', () {
+    final c = doc.controllerFor(first.id, first.runs);
+    c.value = const TextEditingValue(
+        text: 'Texte saisi', selection: TextSelection.collapsed(offset: 11));
+    final before = changes;
+    doc.applyPageDesign('prestige', 'bordeaux');
+    expect(doc.model.designId, 'prestige');
+    expect(doc.model.designPalette, 'bordeaux');
+    expect((doc.model.blocks.first as Paragraph).plainText, 'Texte saisi');
+    expect(changes, greaterThan(before));
+    doc.applyPageDesign('aucun', 'marine');
+    expect((doc.model.blocks.first as Paragraph).plainText, 'Texte saisi');
+  });
 }
