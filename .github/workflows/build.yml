@@ -27,13 +27,6 @@ jobs:
         run: flutter analyze --no-fatal-infos
       - name: Tests automatiques
         run: flutter test
-      - name: Échantillons d'export (PDF, DOCX, aperçus)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: echantillons-export
-          path: test_out/
-          if-no-files-found: ignore
 
   android:
     needs: test
