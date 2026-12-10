@@ -121,4 +121,17 @@ void main() {
       expect(r.bytes.length, greaterThan(100), reason: p.id);
     }
   });
+
+  test('Un titre n’est jamais seul en bas de page', () {
+    final m = buildTemplate(templateById('pret-interets')!, designId: 'prestige');
+    final layout = paginate(m);
+    for (final page in layout.pages) {
+      if (page.isEmpty) continue;
+      final last = page.last;
+      if (last is PlacedText) {
+        final b = m.blocks.whereType<Paragraph>().firstWhere((p) => p.id == last.blockId);
+        expect(b.preset == ParaPreset.normal || last.continues, isTrue, reason: 'titre orphelin : ${b.text}');
+      }
+    }
+  });
 }

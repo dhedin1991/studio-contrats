@@ -192,6 +192,10 @@ LayoutResult paginate(DocModel source) {
         return tp.getLineBoundary(pos).start.clamp(0, total);
       }
 
+      // Un titre ne reste jamais seul en bas de page : il passe avec le début du texte qui suit.
+      if (block.preset != ParaPreset.normal && !atTop && bottom - y < block.spaceBefore + tops[n] + block.spaceAfter + 48) {
+        newPage();
+      }
       if (!atTop) y += block.spaceBefore;
       var a = 0;
       while (a < n) {
