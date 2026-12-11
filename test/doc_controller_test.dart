@@ -106,9 +106,9 @@ void main() {
     doc.applyPageDesign('prestige', 'bordeaux');
     expect(doc.model.designId, 'prestige');
     expect(doc.model.designPalette, 'bordeaux');
-    expect((doc.model.blocks.first as Paragraph).plainText, 'Texte saisi');
+    expect((doc.model.blocks.first as Paragraph).text, 'Texte saisi');
     expect(changes, greaterThan(before));
     doc.applyPageDesign('aucun', 'marine');
-    expect((doc.model.blocks.first as Paragraph).plainText, 'Texte saisi');
+    expect((doc.model.blocks.first as Paragraph).text, 'Texte saisi');
   });
 }
