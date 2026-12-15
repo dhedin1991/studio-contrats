@@ -39,6 +39,7 @@ const kHelpChapters = <HelpChapter>[
     'La barre de mise en forme permet : police, taille, gras, italique, souligné, couleur, alignement, listes numérotées ou à puces, titres, tableaux, saut de page.',
     'Les pages se créent automatiquement quand le texte dépasse. Les titres ne restent pas seuls en bas de page.',
     'Enregistrement automatique quelques instants après chaque modification, et sauvegarde d’une version toutes les 5 minutes. Si l’application se ferme, rien n’est perdu.',
+    'Annuler / Rétablir : boutons en tête de la barre de mise en forme, ou Ctrl+Z et Ctrl+Y. Cela annule aussi les changements de design, d’images et de structure. Outils ▸ Historique des versions permet de revenir à une version plus ancienne du document.',
   ]),
   HelpChapter('Documents : classer, corbeille, brouillons', [
     'Mes contrats, Mes documents et Favoris listent vos documents. Chaque ligne a une étoile (favori) et un menu : renommer, marquer comme finalisé ou remettre en brouillon, supprimer.',
@@ -119,9 +120,11 @@ const kHelpChapters = <HelpChapter>[
     '« Imprimer » ouvre la fenêtre d’impression de l’appareil (imprimante, copies, aperçu).',
     'Word : les textes, tableaux, images, en-têtes, pieds de page, filigranes et le décor des designs sont repris ; les mises en page très complexes peuvent différer légèrement du PDF, qui reste la référence visuelle.',
   ]),
-  HelpChapter('Bientôt disponible', [
-    'Phase 7 : synchronisation Android ↔ Windows et sauvegarde.',
-    'Les rubriques concernées sont déjà visibles dans le Navigateur et indiquent leur phase.',
+  HelpChapter('Sauvegarde et synchronisation', [
+    'Ouvrez « Sauvegarde et synchronisation » dans le Navigateur. « Créer une sauvegarde » produit un fichier .studiobackup avec tous vos documents, images, cachets, signatures, en-têtes et modèles. Votre mot de passe n’y est jamais inclus. Une copie automatique est aussi faite chaque jour sur l’appareil.',
+    'Restaurer : « Fusionner » (recommandé) garde la version la plus récente de chaque document sans rien perdre ; « Tout remplacer » fait d’abord une copie de sécurité.',
+    'Synchroniser Android et Windows : soit par fichier (Envoyer sur un appareil, Recevoir sur l’autre), soit par un dossier partagé OneDrive, Google Drive ou Dropbox. Si le même document a été modifié sur les deux appareils, les deux versions sont gardées : l’une dans le document, l’autre dans une copie « conflit ».',
+    'Aucun service cloud n’est activé : rien n’est envoyé sur Internet sans votre accord.',
   ]),
   HelpChapter('Raccourcis clavier', [
     'La liste complète est dans Paramètres ▸ Raccourcis. Sous Windows, Ctrl ; sur Mac, Cmd.',

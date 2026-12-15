@@ -111,4 +111,40 @@ void main() {
     doc.applyPageDesign('aucun', 'marine');
     expect((doc.model.blocks.first as Paragraph).text, 'Texte saisi');
   });
+
+  test('annuler / rétablir : frappe regroupée, structure, design', () async {
+    expect(doc.canUndo, isFalse);
+    final c = doc.controllerFor(first.id, first.runs);
+    c.value = const TextEditingValue(text: 'Bonjour!', selection: TextSelection.collapsed(offset: 8));
+    c.value = const TextEditingValue(text: 'Bonjour!!', selection: TextSelection.collapsed(offset: 9));
+    expect(doc.canUndo, isTrue);
+    // une seule étape pour toute la frappe continue
+    doc.undo();
+    expect((doc.model.blocks.first as Paragraph).text, 'Bonjour');
+    expect(doc.canUndo, isFalse);
+    expect(doc.canRedo, isTrue);
+    doc.redo();
+    expect((doc.model.blocks.first as Paragraph).text, 'Bonjour!!');
+    // une modification de structure est annulable
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    doc.insertPageBreak();
+    final withBreak = doc.model.blocks.length;
+    expect(withBreak, greaterThan(1));
+    doc.undo();
+    expect(doc.model.blocks.whereType<PageBreakBlock>(), isEmpty);
+    expect((doc.model.blocks.first as Paragraph).text, 'Bonjour!!');
+    // le design aussi
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    doc.applyPageDesign('prestige', 'bordeaux');
+    expect(doc.model.designId, 'prestige');
+    doc.undo();
+    expect(doc.model.designId, 'aucun');
+    doc.redo();
+    expect(doc.model.designId, 'prestige');
+    // une nouvelle modification vide la pile « rétablir »
+    doc.undo();
+    await Future<void>.delayed(const Duration(milliseconds: 800));
+    doc.applyPageDesign('moderne', 'marine');
+    expect(doc.canRedo, isFalse);
+  });
 }

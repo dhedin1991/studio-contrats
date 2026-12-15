@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import '../core/ids.dart';
@@ -10,12 +12,77 @@ import 'styled_text_controller.dart';
 /// Chef d'orchestre de l'édition : modèle du document, contrôleurs de texte,
 /// focus, et opérations de structure (paragraphes, tableaux, sauts de page).
 class DocController extends ChangeNotifier {
-  DocController(this.model, {this.onChanged});
+  DocController(this.model, {this.onChanged}) : _baseline = model.toJsonString();
 
   final DocModel model;
 
   /// Appelé après toute modification (pour l'enregistrement automatique et la mise en page).
   final VoidCallback? onChanged;
+
+  // ---------------------------------------------------------------- annuler / rétablir
+
+  static const _maxUndo = 100;
+  final List<String> _undo = [];
+  final List<String> _redo = [];
+  String _baseline; // état à la fin de la dernière série de modifications
+  Timer? _burst; // regroupe la frappe continue en une seule étape
+  bool _restoring = false;
+
+  bool get canUndo => _undo.isNotEmpty;
+  bool get canRedo => _redo.isNotEmpty;
+
+  /// Enregistre l'état précédent AVANT la première modification d'une série.
+  void _changed() {
+    if (!_restoring) {
+      if (_burst == null) {
+        _undo.add(_baseline);
+        if (_undo.length > _maxUndo) _undo.removeAt(0);
+        _redo.clear();
+      }
+      _burst?.cancel();
+      _burst = Timer(const Duration(milliseconds: 700), _closeBurst);
+    }
+    onChanged?.call();
+  }
+
+  void _closeBurst() {
+    _burst?.cancel();
+    _burst = null;
+    _baseline = snapshot().toJsonString();
+  }
+
+  void undo() => _travel(_undo, _redo);
+  void redo() => _travel(_redo, _undo);
+
+  void _travel(List<String> from, List<String> to) {
+    if (_burst != null) _closeBurst();
+    if (from.isEmpty) return;
+    final current = snapshot().toJsonString();
+    final target = from.removeLast();
+    to.add(current);
+    _restoreFrom(target);
+  }
+
+  void _restoreFrom(String json) {
+    final m = DocModel.fromJsonString(json);
+    _restoring = true;
+    model
+      ..setup = m.setup
+      ..blocks = m.blocks
+      ..elements = m.elements
+      ..header = m.header
+      ..footer = m.footer
+      ..fields = m.fields
+      ..designId = m.designId
+      ..designPalette = m.designPalette;
+    _baseline = json;
+    selectedId = null;
+    activeKey = null;
+    _resetControllers();
+    notifyListeners();
+    onChanged?.call();
+    _restoring = false;
+  }
 
   final Map<String, StyledTextController> _ctl = {};
   final Map<String, FocusNode> _focus = {};
@@ -67,7 +134,7 @@ class DocController extends ChangeNotifier {
 
   void _edited() {
     notifyListeners();
-    onChanged?.call();
+    _changed();
   }
 
   /// Recopie le texte des contrôleurs dans le modèle.
@@ -102,7 +169,7 @@ class DocController extends ChangeNotifier {
   void _structureChanged({String? focusKey, int offset = 0}) {
     _resetControllers();
     notifyListeners();
-    onChanged?.call();
+    _changed();
     if (focusKey != null) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (_disposed) return;
@@ -118,7 +185,7 @@ class DocController extends ChangeNotifier {
   /// Les valeurs des champs automatiques ont changé (aperçu et enregistrement).
   void fieldsChanged() {
     notifyListeners();
-    onChanged?.call();
+    _changed();
   }
 
   /// À appeler après une modification directe du modèle (assistant, champs…).
@@ -188,7 +255,7 @@ class DocController extends ChangeNotifier {
       final c = _ctl[p.id];
       c?.lineHeight = p.lineHeight;
       notifyListeners();
-      onChanged?.call();
+      _changed();
       refocus();
     }
   }
@@ -367,7 +434,7 @@ class DocController extends ChangeNotifier {
 
   void _elementsChanged() {
     notifyListeners();
-    onChanged?.call();
+    _changed();
   }
 
   /// Ajoute une image (logo, photo…) à l'emplacement choisi ; [aspect] = largeur / hauteur.
@@ -555,18 +622,19 @@ class DocController extends ChangeNotifier {
     applyDesign(model, designId, paletteId);
     _resetControllers();
     notifyListeners();
-    onChanged?.call();
+    _changed();
   }
 
   void updatePageSetup(void Function(PageSetup s) fn) {
     fn(model.setup);
     notifyListeners();
-    onChanged?.call();
+    _changed();
   }
 
   @override
   void dispose() {
     _disposed = true;
+    _burst?.cancel();
     for (final c in _ctl.values) {
       c.dispose();
     }

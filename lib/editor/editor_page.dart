@@ -222,6 +222,11 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
       _saveTimer?.cancel();
       _save();
     });
+    on('undo', doc.undo);
+    on('redo', doc.redo);
+    for (final a in kShortcutAliases['redo'] ?? const <SingleActivator>[]) {
+      map[a] = doc.redo;
+    }
     on('bold', () => doc.applyCharStyle((s) => s.copyWith(bold: !doc.currentStyle.bold)));
     on('italic', () => doc.applyCharStyle((s) => s.copyWith(italic: !doc.currentStyle.italic)));
     on('underline',

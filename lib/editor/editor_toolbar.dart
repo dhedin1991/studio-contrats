@@ -42,6 +42,21 @@ class EditorToolbar extends StatelessWidget {
               scrollDirection: Axis.horizontal,
               padding: const EdgeInsets.symmetric(horizontal: 6),
               children: [
+                IconButton(
+                  key: const ValueKey('btn-undo'),
+                  tooltip: 'Annuler (Ctrl+Z)',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: doc.canUndo ? doc.undo : null,
+                  icon: const Icon(Icons.undo, size: 20),
+                ),
+                IconButton(
+                  key: const ValueKey('btn-redo'),
+                  tooltip: 'Rétablir (Ctrl+Y)',
+                  visualDensity: VisualDensity.compact,
+                  onPressed: doc.canRedo ? doc.redo : null,
+                  icon: const Icon(Icons.redo, size: 20),
+                ),
+                _sep(),
                 _menu<ParaPreset>(
                   context,
                   label: p?.preset.label ?? 'Style',

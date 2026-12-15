@@ -81,11 +81,14 @@ final kShortcutAliases = <String, List<SingleActivator>>{
   ],
   'zoomOut': [_c(LogicalKeyboardKey.numpadSubtract)],
   'zoomReset': [_c(LogicalKeyboardKey.numpad0)],
+  'redo': [_c(LogicalKeyboardKey.keyZ, shift: true)],
 };
 
 /// Raccourcis de l'éditeur de documents.
 final kEditorShortcuts = <AppShortcut>[
   AppShortcut('save', kEditorGroup, 'Enregistrer maintenant', _c(LogicalKeyboardKey.keyS)),
+  AppShortcut('undo', kEditorGroup, 'Annuler', _c(LogicalKeyboardKey.keyZ)),
+  AppShortcut('redo', kEditorGroup, 'Rétablir', _c(LogicalKeyboardKey.keyY)),
   AppShortcut('bold', kEditorGroup, 'Gras', _c(LogicalKeyboardKey.keyB)),
   AppShortcut('italic', kEditorGroup, 'Italique', _c(LogicalKeyboardKey.keyI)),
   AppShortcut('underline', kEditorGroup, 'Souligné', _c(LogicalKeyboardKey.keyU)),
