@@ -148,6 +148,11 @@ void main() {
         options: OpenDatabaseOptions(version: 5, onCreate: (d, v) async {
       await d.execute('CREATE TABLE marker (x INTEGER)');
       await d.insert('marker', {'x': 7});
+      // base v5 réaliste : la table des images existe déjà
+      await d.execute(
+          'CREATE TABLE assets (id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL DEFAULT \'\', bytes BLOB NOT NULL, width INTEGER NOT NULL DEFAULT 0, height INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, spec TEXT)');
+      await d.insert('assets',
+          {'id': 'a1', 'kind': 'image', 'name': 'x', 'bytes': [1], 'created_at': 4242});
     }));
     await old.close();
     final db = await AppDatabase.open(factory: databaseFactoryFfi, path: path);
@@ -159,6 +164,9 @@ void main() {
     await repo.delete(t.id);
     expect(await repo.list(), isEmpty);
     expect((await db.db.query('marker')).single['x'], 7);
+    // migration v7 : date de modification des images reprise de la création + table des suppressions
+    expect((await db.db.query('assets')).single['updated_at'], 4242);
+    expect(await db.db.query('tombstones'), isEmpty);
     await db.db.close();
     await dir.delete(recursive: true);
   });
