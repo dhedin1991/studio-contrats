@@ -11,6 +11,7 @@ import '../help/help_page.dart';
 import '../signatures/signature_workshop_page.dart';
 import '../stamps/stamp_workshop_page.dart';
 import '../templates/templates_page.dart';
+import '../backup/backup_page.dart';
 import '../notes/notes_page.dart';
 import '../settings/settings_page.dart';
 import 'workspace_controller.dart';
@@ -325,6 +326,7 @@ class TabContent extends StatelessWidget {
       Section.templates => const TemplatesPage(),
       Section.notes => const NotesPage(),
       Section.help => const HelpPage(),
+      Section.backup => const BackupPage(),
       Section.settings => const SettingsPage(),
       Section.editor => EditorPage(docId: tab.docId!),
     };

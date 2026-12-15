@@ -1,6 +1,14 @@
 import 'package:sqflite/sqflite.dart';
+import '../../sync/tombstones.dart';
 
 import '../../core/ids.dart';
+
+class DocVersion {
+  const DocVersion(this.id, this.content, this.createdAt);
+  final String id;
+  final String content;
+  final DateTime createdAt;
+}
 
 const docCategories = <String, String>{
   'contrat': 'Contrat',
@@ -208,6 +216,38 @@ class DocumentRepository {
     });
   }
 
+  /// Historique d'un document, du plus récent au plus ancien.
+  Future<List<DocVersion>> versions(String id) async {
+    final rows = await _db.query('document_versions',
+        where: 'document_id = ?', whereArgs: [id], orderBy: 'created_at DESC, rowid DESC');
+    return [
+      for (final r in rows)
+        DocVersion(r['id'] as String, r['content'] as String,
+            DateTime.fromMillisecondsSinceEpoch(r['created_at'] as int))
+    ];
+  }
+
+  /// Revient à une version précédente. L'état actuel est d'abord gardé dans l'historique.
+  Future<String?> restoreVersion(String docId, String versionId) async {
+    return _db.transaction((txn) async {
+      final v = await txn.query('document_versions', where: 'id = ? AND document_id = ?', whereArgs: [versionId, docId]);
+      final cur = await txn.query('documents', columns: ['content', 'title'], where: 'id = ?', whereArgs: [docId]);
+      if (v.isEmpty || cur.isEmpty) return null;
+      final now = DateTime.now().millisecondsSinceEpoch;
+      await txn.insert('document_versions', {
+        'id': newId(),
+        'document_id': docId,
+        'content': cur.first['content'],
+        'created_at': now,
+      });
+      final content = v.first['content'] as String;
+      await txn.update('documents', {'content': content, 'updated_at': now + 1},
+          where: 'id = ?', whereArgs: [docId]);
+      await _log(txn, 'edited', '${cur.first['title']} — version restaurée', docId);
+      return content;
+    });
+  }
+
   Future<int> versionCount(String id) async {
     final rows = await _db.rawQuery(
         'SELECT COUNT(*) AS n FROM document_versions WHERE document_id = ?', [id]);
@@ -228,13 +268,15 @@ class DocumentRepository {
   }
 
   Future<void> setFavorite(String id, bool value) async {
-    await _db.update('documents', {'favorite': value ? 1 : 0},
+    await _db.update('documents',
+        {'favorite': value ? 1 : 0, 'updated_at': DateTime.now().millisecondsSinceEpoch},
         where: 'id = ?', whereArgs: [id]);
   }
 
   Future<void> setStatus(String id, String status) async {
     await _db.transaction((txn) async {
-      await txn.update('documents', {'status': status}, where: 'id = ?', whereArgs: [id]);
+      await txn.update('documents', {'status': status, 'updated_at': DateTime.now().millisecondsSinceEpoch},
+          where: 'id = ?', whereArgs: [id]);
       final t = await txn.query('documents',
           columns: ['title'], where: 'id = ?', whereArgs: [id]);
       final title = t.isEmpty ? 'Document' : t.first['title'] as String;
@@ -248,7 +290,7 @@ class DocumentRepository {
       final t = await txn.query('documents',
           columns: ['title'], where: 'id = ?', whereArgs: [id]);
       if (t.isEmpty) return;
-      await txn.update('documents', {'deleted_at': DateTime.now().millisecondsSinceEpoch},
+      await txn.update('documents', {'deleted_at': DateTime.now().millisecondsSinceEpoch, 'updated_at': DateTime.now().millisecondsSinceEpoch},
           where: 'id = ?', whereArgs: [id]);
       await _log(txn, 'deleted', '${t.first['title']} — mis à la corbeille', id);
     });
@@ -259,7 +301,8 @@ class DocumentRepository {
       final t = await txn.query('documents',
           columns: ['title'], where: 'id = ?', whereArgs: [id]);
       if (t.isEmpty) return;
-      await txn.update('documents', {'deleted_at': null}, where: 'id = ?', whereArgs: [id]);
+      await txn.update('documents', {'deleted_at': null, 'updated_at': DateTime.now().millisecondsSinceEpoch},
+          where: 'id = ?', whereArgs: [id]);
       await _log(txn, 'restored', '${t.first['title']} — restauré', id);
     });
   }
@@ -271,12 +314,17 @@ class DocumentRepository {
           columns: ['title'], where: 'id = ?', whereArgs: [id]);
       if (t.isEmpty) return;
       await txn.delete('documents', where: 'id = ?', whereArgs: [id]);
+      await recordTombstone(txn, 'document', id);
       await _log(txn, 'deleted', '${t.first['title']} — supprimé définitivement', null);
     });
   }
 
   Future<int> emptyTrash() async {
     return _db.transaction((txn) async {
+      final ids = await txn.query('documents', columns: ['id'], where: 'deleted_at IS NOT NULL');
+      for (final r in ids) {
+        await recordTombstone(txn, 'document', r['id'] as String);
+      }
       final n = await txn.delete('documents', where: 'deleted_at IS NOT NULL');
       if (n > 0) await _log(txn, 'deleted', 'Corbeille vidée ($n document${n > 1 ? 's' : ''})', null);
       return n;

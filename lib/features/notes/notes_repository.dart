@@ -1,4 +1,5 @@
 import 'package:sqflite/sqflite.dart';
+import '../../sync/tombstones.dart';
 
 import '../../core/ids.dart';
 
@@ -69,6 +70,9 @@ class NotesRepository {
   }
 
   Future<void> delete(String id) async {
-    await _db.delete('notes', where: 'id = ?', whereArgs: [id]);
+    await _db.transaction((txn) async {
+      await txn.delete('notes', where: 'id = ?', whereArgs: [id]);
+      await recordTombstone(txn, 'note', id);
+    });
   }
 }

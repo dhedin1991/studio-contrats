@@ -8,7 +8,7 @@ class AppDatabase {
 
   final Database db;
 
-  static const schemaVersion = 6;
+  static const schemaVersion = 7;
 
   /// Ouvre la base. [factory] et [path] servent aux tests (base en mémoire).
   static Future<AppDatabase> open({DatabaseFactory? factory, String? path}) async {
@@ -59,6 +59,7 @@ class AppDatabase {
     await _createV3Tables(d);
     await _addV5(d);
     await _createV6(d);
+    await _createV7(d);
   }
 
   /// Images importées et en-têtes personnels (ajoutés en version 3).
@@ -120,6 +121,19 @@ class AppDatabase {
         created_at INTEGER NOT NULL
       )''');
 
+  /// Synchronisation : date de modification des images + suppressions à propager.
+  static Future<void> _createV7(Database d) async {
+    await d.execute('ALTER TABLE assets ADD COLUMN updated_at INTEGER NOT NULL DEFAULT 0');
+    await d.execute('UPDATE assets SET updated_at = created_at');
+    await d.execute('''
+      CREATE TABLE tombstones (
+        id TEXT NOT NULL,
+        kind TEXT NOT NULL,
+        deleted_at INTEGER NOT NULL,
+        PRIMARY KEY (kind, id)
+      )''');
+  }
+
   static Future<void> _onUpgrade(Database d, int from, int to) async {
     if (from < 2) {
       await d.execute(
@@ -137,6 +151,9 @@ class AppDatabase {
     }
     if (from < 6) {
       await _createV6(d);
+    }
+    if (from < 7) {
+      await _createV7(d);
     }
   }
 

@@ -12,6 +12,7 @@ import '../engine/model.dart';
 import '../export/export_dialog.dart';
 import '../features/documents/document_repository.dart';
 import 'decor.dart';
+import 'history_dialog.dart';
 import 'design_dialog.dart';
 import 'doc_controller.dart';
 import 'elements_panel.dart';
@@ -77,6 +78,27 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
     } catch (e) {
       if (mounted) setState(() => _error = 'Ouverture impossible : $e');
     }
+  }
+
+  /// Affiche les versions enregistrées et permet d'y revenir (l'état actuel est gardé).
+  Future<void> _history() async {
+    _saveTimer?.cancel();
+    await _save();
+    final versions = await _repo.versions(widget.docId);
+    if (!mounted) return;
+    final chosen = await showVersionHistory(context, versions);
+    if (chosen == null) return;
+    final content = await _repo.restoreVersion(widget.docId, chosen.id);
+    if (content == null || !mounted) return;
+    final old = _doc;
+    setState(() {
+      _doc = null;
+      _layout = null;
+    });
+    old?.dispose();
+    _dirty = false;
+    ref.read(documentsRevisionProvider.notifier).state++;
+    await _load();
   }
 
   void _onChanged() {
@@ -276,6 +298,8 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
                   await showAssistantDialog(context, doc);
                 case 'design':
                   await showDesignDialog(context, doc);
+                case 'history':
+                  await _history();
                 case 'export':
                   await showExportDialog(context, doc, _title);
                 case 'template':
@@ -291,6 +315,7 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
               PopupMenuItem(value: 'assistant', child: Text('Assistant de rédaction…')),
               PopupMenuItem(value: 'template', child: Text('Enregistrer comme modèle…')),
               PopupMenuItem(value: 'design', child: Text('Design du document…')),
+              PopupMenuItem(value: 'history', child: Text('Historique des versions…')),
               PopupMenuItem(value: 'export', child: Text('Exporter (PDF, Word)…')),
             ],
             child: const Padding(

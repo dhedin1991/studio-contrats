@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import '../../sync/tombstones.dart';
 
 import 'package:sqflite/sqflite.dart';
 
@@ -104,6 +105,7 @@ class AssetRepository {
       'height': height,
       'spec': spec,
       'created_at': DateTime.now().millisecondsSinceEpoch,
+      'updated_at': DateTime.now().millisecondsSinceEpoch,
     });
     return (await get(id))!;
   }
@@ -124,18 +126,22 @@ class AssetRepository {
             'width': width,
             'height': height,
             'spec': spec,
+            'updated_at': DateTime.now().millisecondsSinceEpoch,
           },
           where: 'id = ?',
           whereArgs: [id]);
 
-  Future<void> rename(String id, String name) => _db.update(
-      'assets', {'name': name.trim().isEmpty ? 'Sans nom' : name.trim()},
+  Future<void> rename(String id, String name) => _db.update('assets',
+      {'name': name.trim().isEmpty ? 'Sans nom' : name.trim(), 'updated_at': DateTime.now().millisecondsSinceEpoch},
       where: 'id = ?', whereArgs: [id]);
 
   Future<void> setKind(String id, String kind) =>
-      _db.update('assets', {'kind': kind}, where: 'id = ?', whereArgs: [id]);
+      _db.update('assets', {'kind': kind, 'updated_at': DateTime.now().millisecondsSinceEpoch}, where: 'id = ?', whereArgs: [id]);
 
-  Future<void> delete(String id) => _db.delete('assets', where: 'id = ?', whereArgs: [id]);
+  Future<void> delete(String id) => _db.transaction((txn) async {
+        await txn.delete('assets', where: 'id = ?', whereArgs: [id]);
+        await recordTombstone(txn, 'asset', id);
+      });
 
   // ---- en-têtes enregistrés
 
@@ -156,6 +162,8 @@ class AssetRepository {
     });
   }
 
-  Future<void> deleteHeaderPreset(String id) =>
-      _db.delete('header_presets', where: 'id = ?', whereArgs: [id]);
+  Future<void> deleteHeaderPreset(String id) => _db.transaction((txn) async {
+        await txn.delete('header_presets', where: 'id = ?', whereArgs: [id]);
+        await recordTombstone(txn, 'header', id);
+      });
 }

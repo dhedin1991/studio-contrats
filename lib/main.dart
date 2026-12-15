@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'sync/backup_service.dart';
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -19,6 +20,7 @@ Future<void> main() async {
   final db = await AppDatabase.open();
   final settings = await AppSettings.load(db);
   final security = await SecurityService(db).load();
+  BackupService(db).autoBackupIfDue(); // sauvegarde de sécurité quotidienne, sans attendre
   runApp(ProviderScope(
     overrides: [
       databaseProvider.overrideWithValue(db),

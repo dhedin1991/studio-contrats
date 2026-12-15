@@ -1,4 +1,5 @@
 import 'dart:typed_data';
+import '../sync/backup_service.dart';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart' show VisualDensity;
@@ -25,6 +26,8 @@ final assetRepositoryProvider =
 
 final templateRepositoryProvider =
     Provider<TemplateRepository>((ref) => TemplateRepository(ref.watch(databaseProvider).db));
+
+final backupServiceProvider = Provider<BackupService>((ref) => BackupService(ref.watch(databaseProvider)));
 
 final templatesRevisionProvider = StateProvider<int>((ref) => 0);
 

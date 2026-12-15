@@ -1,4 +1,5 @@
 import 'package:sqflite/sqflite.dart';
+import '../../sync/tombstones.dart';
 
 import '../../core/ids.dart';
 
@@ -44,5 +45,8 @@ class TemplateRepository {
       _db.update('user_templates', {'name': name.trim().isEmpty ? 'Mon modèle' : name.trim()},
           where: 'id = ?', whereArgs: [id]);
 
-  Future<void> delete(String id) => _db.delete('user_templates', where: 'id = ?', whereArgs: [id]);
+  Future<void> delete(String id) => _db.transaction((txn) async {
+        await txn.delete('user_templates', where: 'id = ?', whereArgs: [id]);
+        await recordTombstone(txn, 'template', id);
+      });
 }

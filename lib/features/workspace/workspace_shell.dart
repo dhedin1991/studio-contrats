@@ -195,6 +195,7 @@ List<(String, List<_MenuItem>)> _menus(BuildContext context, WidgetRef ref) {
         _MenuItem("Bibliothèque d'images", () => ws.openSection(Section.images)),
         const _MenuItem.divider(),
         _MenuItem('Verrouiller maintenant', () => ref.read(lockProvider.notifier).lock()),
+        _MenuItem('Sauvegarde et synchronisation', () => ws.openSection(Section.backup)),
         _MenuItem('Paramètres', () => ws.openSection(Section.settings)),
       ],
     ),
@@ -576,6 +577,7 @@ const _navTree = <Object>[
       [Section.images, Section.logos, Section.backgrounds, Section.headers]),
   _NavGroup('ateliers', 'Ateliers', [Section.stamps, Section.signatures]),
   Section.notes,
+  Section.backup,
   Section.settings,
 ];
 
