@@ -167,7 +167,8 @@ void main() {
     expect((await db.db.query('marker')).single['x'], 7);
     // migration v7 : date de modification des images reprise de la création + table des suppressions
     expect((await db.db.query('assets')).single['updated_at'], 4242);
-    expect(await db.db.query('tombstones'), isEmpty);
+    // la suppression du modèle a bien laissé une trace à propager aux autres appareils
+    expect((await db.db.query('tombstones')).single['kind'], 'template');
     await db.db.close();
     await dir.delete(recursive: true);
   });
