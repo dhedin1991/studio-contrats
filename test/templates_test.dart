@@ -152,7 +152,7 @@ void main() {
       await d.execute(
           'CREATE TABLE assets (id TEXT PRIMARY KEY, kind TEXT NOT NULL, name TEXT NOT NULL, mime TEXT NOT NULL DEFAULT \'\', bytes BLOB NOT NULL, width INTEGER NOT NULL DEFAULT 0, height INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, spec TEXT)');
       await d.insert('assets',
-          {'id': 'a1', 'kind': 'image', 'name': 'x', 'bytes': [1], 'created_at': 4242});
+          {'id': 'a1', 'kind': 'image', 'name': 'x', 'bytes': Uint8List.fromList([1]), 'created_at': 4242});
     }));
     await old.close();
     final db = await AppDatabase.open(factory: databaseFactoryFfi, path: path);
