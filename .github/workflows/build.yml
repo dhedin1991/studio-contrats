@@ -85,6 +85,16 @@ jobs:
       - name: Archive ZIP
         shell: pwsh
         run: Compress-Archive -Path build/windows/x64/runner/Release/* -DestinationPath StudioContrats-Windows.zip
+      - name: Installateur Setup.exe (Inno Setup)
+        id: setup
+        continue-on-error: true
+        shell: pwsh
+        env:
+          APP_VERSION: "0.1.0"
+        run: |
+          choco install innosetup -y --no-progress
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" tool\installer.iss
+          if (-not (Test-Path StudioContrats-Setup.exe)) { throw "Setup.exe non généré" }
       - name: Publier dans la release dernier-build
         if: github.ref == 'refs/heads/main'
         shell: bash
@@ -95,3 +105,6 @@ jobs:
             gh release create dernier-build --repo "${{ github.repository }}" --target "${{ github.sha }}" \
               --title "Dernier build" --notes "Build automatique" || true
           gh release upload dernier-build StudioContrats-Windows.zip --clobber --repo "${{ github.repository }}"
+          if [ -f StudioContrats-Setup.exe ]; then
+            gh release upload dernier-build StudioContrats-Setup.exe --clobber --repo "${{ github.repository }}"
+          fi

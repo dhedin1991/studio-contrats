@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter_test/flutter_test.dart';
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 import 'package:studio_contrats/core/db/app_database.dart';
@@ -123,5 +125,32 @@ void main() {
     await repo.create(title: 'B');
     await repo.setStatus(a.id, kStatusDone);
     expect((await repo.list(status: kStatusDraft)).map((d) => d.title), ['B']);
+  });
+
+  test('docs/base_de_donnees.sql correspond exactement à la base réelle', () async {
+    final script = File('docs/base_de_donnees.sql').readAsStringSync();
+    final ref = await databaseFactoryFfi.openDatabase(inMemoryDatabasePath, options: OpenDatabaseOptions(singleInstance: false));
+    for (final stmt in script.split(';')) {
+      final s = stmt.split('\n').where((l) => !l.trimLeft().startsWith('--')).join('\n').trim();
+      if (s.isNotEmpty) await ref.execute(s);
+    }
+    Future<Map<String, List<String>>> schema(Database d) async {
+      final out = <String, List<String>>{};
+      final tables = await d.rawQuery("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'");
+      for (final r in tables) {
+        final n = r['name'] as String;
+        final cols = await d.rawQuery('PRAGMA table_info($n)');
+        out[n] = [for (final c in cols) '${c['name']}:${c['type']}:${c['notnull']}:${c['pk']}']..sort();
+      }
+      return out;
+    }
+
+    final real = await schema(db.db);
+    final doc = await schema(ref);
+    await ref.close();
+    expect(doc.keys.toSet(), real.keys.toSet());
+    for (final k in real.keys) {
+      expect(doc[k], real[k], reason: 'table $k');
+    }
   });
 }
