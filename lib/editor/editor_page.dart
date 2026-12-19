@@ -445,9 +445,12 @@ class _BlockTile extends StatelessWidget {
     return PopupMenuButton<String>(
       tooltip: 'Options du bloc',
       padding: EdgeInsets.zero,
-      iconSize: 16,
-      icon: const Icon(Icons.more_vert, size: 16, color: Colors.black38),
-      constraints: const BoxConstraints(minWidth: 28),
+      // Pas d'IconButton : sa hauteur minimale (48) écartait inutilement tous les paragraphes.
+      child: const SizedBox(
+        width: 28,
+        height: 24,
+        child: Icon(Icons.more_vert, size: 16, color: Colors.black38),
+      ),
       onSelected: (v) {
         switch (v) {
           case 'add':

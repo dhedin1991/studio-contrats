@@ -11,6 +11,7 @@ AppPublisher=Studio Contrats
 DefaultDirName={autopf}\Studio Contrats
 DefaultGroupName={#AppName}
 DisableProgramGroupPage=yes
+SourceDir=..
 OutputDir=.
 OutputBaseFilename=StudioContrats-Setup
 Compression=lzma2
