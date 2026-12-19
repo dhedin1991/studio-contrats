@@ -116,11 +116,13 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
 
   Widget _panel(String title, Widget child, {double? width}) {
     final scheme = Theme.of(context).colorScheme;
-    return Container(
+    // Material (et non un simple cadre coloré) : les lignes cliquables affichent leur effet au survol.
+    return SizedBox(
       width: width,
-      decoration: BoxDecoration(
-        color: scheme.surfaceContainerHighest,
-        border: Border.all(color: scheme.outline),
+      child: Material(
+      color: scheme.surfaceContainerHighest,
+      shape: RoundedRectangleBorder(
+        side: BorderSide(color: scheme.outline),
         borderRadius: BorderRadius.circular(4),
       ),
       child: Column(
@@ -135,6 +137,7 @@ class _DashboardPageState extends ConsumerState<DashboardPage> {
           Padding(padding: const EdgeInsets.all(10), child: child),
         ],
       ),
+    ),
     );
   }
 

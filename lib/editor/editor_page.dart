@@ -257,6 +257,10 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
 
   Widget _statusBar(LayoutResult layout, bool wide, DocController doc, Map<String, ui.Image> images) {
     final scheme = Theme.of(context).colorScheme;
+    // Sur téléphone : boutons réduits à leur icône (l'étiquette reste en info-bulle).
+    Widget bar(IconData icon, String label, VoidCallback onTap) => wide
+        ? TextButton.icon(onPressed: onTap, icon: Icon(icon, size: 16), label: Text(label))
+        : IconButton(tooltip: label, visualDensity: VisualDensity.compact, onPressed: onTap, icon: Icon(icon, size: 20));
     return Container(
       height: 36,
       color: scheme.surface,
@@ -270,13 +274,8 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
               style: TextStyle(fontSize: 12, color: scheme.onSurface.withAlpha(170)),
             ),
           ),
-          TextButton.icon(
-            onPressed: () => showExportDialog(context, doc, _title),
-            icon: const Icon(Icons.ios_share, size: 16),
-            label: const Text('Exporter'),
-          ),
-          TextButton.icon(
-            onPressed: () {
+          bar(Icons.ios_share, 'Exporter', () => showExportDialog(context, doc, _title)),
+          bar(Icons.layers_outlined, 'Calques', () {
               if (wide) {
                 setState(() => _showPanel = !_showPanel);
               } else {
@@ -289,10 +288,7 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
                   ),
                 );
               }
-            },
-            icon: const Icon(Icons.layers_outlined, size: 16),
-            label: const Text('Calques'),
-          ),
+          }),
           PopupMenuButton<String>(
             tooltip: 'Champs, assistant, modèle',
             onSelected: (v) async {
@@ -323,21 +319,20 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
               PopupMenuItem(value: 'history', child: Text('Historique des versions…')),
               PopupMenuItem(value: 'export', child: Text('Exporter (PDF, Word)…')),
             ],
-            child: const Padding(
-              padding: EdgeInsets.symmetric(horizontal: 8),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
               child: Row(mainAxisSize: MainAxisSize.min, children: [
-                Icon(Icons.auto_fix_high_outlined, size: 16),
-                SizedBox(width: 4),
-                Text('Outils', style: TextStyle(fontSize: 13)),
+                const Icon(Icons.auto_fix_high_outlined, size: 18),
+                if (wide) ...[
+                  const SizedBox(width: 4),
+                  const Text('Outils', style: TextStyle(fontSize: 13)),
+                ],
               ]),
             ),
           ),
           if (!wide)
-            TextButton.icon(
-              onPressed: () => setState(() => _showPreview = !_showPreview),
-              icon: Icon(_showPreview ? Icons.edit : Icons.visibility_outlined, size: 16),
-              label: Text(_showPreview ? 'Rédaction' : 'Aperçu A4'),
-            ),
+            bar(_showPreview ? Icons.edit : Icons.visibility_outlined, _showPreview ? 'Rédaction' : 'Aperçu A4',
+                () => setState(() => _showPreview = !_showPreview)),
           IconButton(
             tooltip: "Réduire l'aperçu",
             visualDensity: VisualDensity.compact,
@@ -356,6 +351,22 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
     );
   }
 }
+
+/// Champ de rédaction sans aucun cadre ni fond : le thème de l'application (cadres arrondis)
+/// ne doit jamais s'appliquer à la page A4.
+InputDecoration _editorDecoration({String? hint}) => InputDecoration(
+      isCollapsed: true,
+      filled: false,
+      border: InputBorder.none,
+      enabledBorder: InputBorder.none,
+      focusedBorder: InputBorder.none,
+      disabledBorder: InputBorder.none,
+      errorBorder: InputBorder.none,
+      focusedErrorBorder: InputBorder.none,
+      contentPadding: EdgeInsets.zero,
+      hintText: hint,
+      hintStyle: const TextStyle(color: Colors.black38),
+    );
 
 class _EditArea extends StatelessWidget {
   const _EditArea({required this.doc});
@@ -491,9 +502,8 @@ class _BlockTile extends StatelessWidget {
               textAlign: toTextAlign(p.align),
               style: style,
               cursorColor: Colors.black,
-              decoration: InputDecoration.collapsed(
-                hintText: isOnlyEmpty ? 'Écrivez votre document ici…' : null,
-                hintStyle: const TextStyle(color: Colors.black38),
+              decoration: _editorDecoration(
+                hint: isOnlyEmpty ? 'Écrivez votre document ici…' : null,
               ),
             ),
           ),
@@ -528,7 +538,7 @@ class _BlockTile extends StatelessWidget {
         maxLines: null,
         style: toTextStyle(ctl.typing),
         cursorColor: Colors.black,
-        decoration: const InputDecoration.collapsed(hintText: ''),
+        decoration: _editorDecoration(),
       ),
     );
   }

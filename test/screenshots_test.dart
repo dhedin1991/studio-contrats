@@ -36,6 +36,10 @@ void dump(String name, Uint8List bytes) {
 }
 
 Future<void> loadUiFonts() async {
+  final icons = FontLoader('MaterialIcons')..addFont(rootBundle.load('fonts/MaterialIcons-Regular.otf'));
+  try {
+    await icons.load();
+  } catch (_) {}
   // L'interface utilise la police du système ; en test on lui donne une vraie police lisible.
   for (final family in ['Roboto', 'Segoe UI', 'Carlito', 'Caladea', 'LiberationSans', 'LiberationSerif']) {
     final base = switch (family) {
