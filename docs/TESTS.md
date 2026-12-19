@@ -1,6 +1,6 @@
 # Tests et critères de validation
 
-Tests automatiques : **144 tests** lancés à chaque envoi par GitHub Actions (onglet Actions). Le build n'est publié que s'ils passent.
+Tests automatiques : plus de 140 tests lancés à chaque envoi par GitHub Actions (onglet Actions). Le build n'est publié que s'ils passent.
 
 | # | Critère du cahier des charges | Vérification automatique | À valider sur appareil |
 |---|---|---|---|
