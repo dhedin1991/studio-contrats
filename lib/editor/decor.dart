@@ -322,6 +322,33 @@ List<DecorOp> designOps(PageSetup s, String designId, String paletteId) {
         ..add(RectOp(const Rect.fromLTWH(150, 0, 40, 12), c2))
         ..add(RectOp(Rect.fromLTWH(0, h - 16, w, 16), c1))
         ..add(RectOp(Rect.fromLTWH(w - 190, h - 16, 40, 16), c2));
+    case 'horizon':
+      ops
+        ..add(RectOp(Rect.fromLTWH(0, 0, w, 62), c1))
+        ..add(RectOp(Rect.fromLTWH(s.marginLeft, 62, 110, 7), c2))
+        ..add(RectOp(Rect.fromLTWH(w - 64, 0, 64, 62), c2))
+        ..add(RectOp(Rect.fromLTWH(0, h - 8, w, 8), c1))
+        ..add(RectOp(Rect.fromLTWH(w - 140, h - 8, 140, 8), c2));
+    case 'aurore':
+      ops
+        ..add(RectOp(Rect.fromLTWH(0, 0, 44, h), c1))
+        ..add(RectOp(Rect.fromLTWH(44, 0, 5, h), c2))
+        ..add(RectOp(Rect.fromLTWH(0, 0, 44, 150), c2))
+        ..add(LineOp(Offset(s.marginLeft, h - 42), Offset(w - s.marginRight, h - 42), c1, 0.6));
+    case 'ardoise':
+      ops
+        ..add(RectOp(Rect.fromLTWH(0, 0, w * 0.62, 10), c1))
+        ..add(RectOp(Rect.fromLTWH(w * 0.62, 0, w * 0.38, 10), c2))
+        ..add(RectOp(Rect.fromLTWH(0, h - 10, w * 0.38, 10), c2))
+        ..add(RectOp(Rect.fromLTWH(w * 0.38, h - 10, w * 0.62, 10), c1));
+    case 'geometrique':
+      ops
+        ..add(RectOp(Rect.fromLTWH(w - 96, 0, 96, 96), c1))
+        ..add(RectOp(Rect.fromLTWH(w - 160, 0, 64, 64), c2))
+        ..add(RectOp(Rect.fromLTWH(w - 96, 96, 40, 40), c2))
+        ..add(RectOp(Rect.fromLTWH(0, h - 64, 64, 64), c1))
+        ..add(RectOp(Rect.fromLTWH(64, h - 40, 40, 40), c2))
+        ..add(LineOp(Offset(s.marginLeft, h - 38), Offset(w - s.marginRight, h - 38), c1, 0.5));
     case 'minimal':
       ops
         ..add(RectOp(Rect.fromLTWH(s.marginLeft, 34, 64, 5), c2))

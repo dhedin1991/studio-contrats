@@ -51,7 +51,7 @@ void main() {
     await tester.runAsync(() async {
       await loadFonts();
       final t = templateById('pret-interets')!;
-      for (final d in ['prestige', 'institution', 'moderne', 'classique', 'elegance', 'notarial', 'corporate', 'minimal']) {
+      for (final d in ['prestige', 'institution', 'moderne', 'classique', 'elegance', 'notarial', 'corporate', 'horizon', 'aurore', 'ardoise', 'geometrique', 'minimal']) {
         final m = buildTemplate(t, designId: d, paletteId: d == 'prestige' ? 'marine' : kPalettes[d.length % kPalettes.length].id, withHeader: true, now: DateTime(2026, 12, 10));
         m.header
           ..enabled = true

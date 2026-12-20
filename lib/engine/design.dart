@@ -17,6 +17,12 @@ const kPalettes = <DesignPalette>[
   DesignPalette('anthracite', 'Anthracite et cuivre', 0xFF2B2F36, 0xFFB9722F),
   DesignPalette('royal', 'Bleu royal et argent', 0xFF1F4FA3, 0xFF8A94A6),
   DesignPalette('violet', 'Violet et or', 0xFF4B2A7B, 0xFFC9A24B),
+  DesignPalette('ardoise', 'Ardoise et ciel', 0xFF1E293B, 0xFF38BDF8),
+  DesignPalette('ocean', 'Océan et turquoise', 0xFF0B3C5D, 0xFF1CA7A1),
+  DesignPalette('terracotta', 'Terre cuite et sable', 0xFF7A2E1D, 0xFFE0A458),
+  DesignPalette('sauge', 'Sauge et ambre', 0xFF2F4F4F, 0xFFE8B04B),
+  DesignPalette('nuit', 'Nuit et indigo', 0xFF111827, 0xFF6366F1),
+  DesignPalette('corail', 'Graphite et corail', 0xFF1F2937, 0xFFF2545B),
 ];
 
 DesignPalette paletteById(String id) =>
@@ -63,6 +69,14 @@ const kDesigns = <DocDesign>[
       bodyFont: 'LiberationSerif', headingFont: 'LiberationSerif', marginLeft: 86, marginRight: 86, headerTop: 50),
   DocDesign('corporate', 'Entreprise', 'Bloc de couleur en angle et bande en pied de page.',
       bodyFont: 'Carlito', headingFont: 'Carlito', marginTop: 70, marginBottom: 74),
+  DocDesign('horizon', 'Horizon', 'Grand bandeau de couleur et bloc d’accent : très contemporain.',
+      bodyFont: 'Carlito', headingFont: 'Carlito', marginTop: 96, marginBottom: 76, marginLeft: 78, marginRight: 78, titleSize: 26, headerTop: 78),
+  DocDesign('aurore', 'Aurore', 'Colonne d’accent à gauche et pied de page fin, en sans-serif léger.',
+      bodyFont: 'LiberationSans', headingFont: 'LiberationSans', marginTop: 74, marginBottom: 70, marginLeft: 96, marginRight: 70, titleSize: 24),
+  DocDesign('ardoise', 'Ardoise', 'Deux barres de couleur en haut et en bas, lignes très nettes.',
+      bodyFont: 'Carlito', headingFont: 'Carlito', marginTop: 70, marginBottom: 70, titleSize: 24),
+  DocDesign('geometrique', 'Géométrique', 'Carrés de couleur en angle, esprit cabinet de conseil.',
+      bodyFont: 'LiberationSans', headingFont: 'LiberationSans', marginTop: 78, marginBottom: 74, titleSize: 23),
   DocDesign('minimal', 'Minimal', 'Une barre d’accent et un filet : épuré et lisible.',
       bodyFont: 'LiberationSans', headingFont: 'LiberationSans', titleSize: 20),
 ];
@@ -76,13 +90,13 @@ DocDesign? designById(String id) {
 
 /// Design par défaut d'un modèle selon sa catégorie.
 String defaultDesignFor(String category) => switch (category) {
-      'financement' || 'pret' => 'prestige',
-      'travail' => 'institution',
+      'financement' || 'pret' => 'horizon',
+      'travail' => 'ardoise',
       'commercial' => 'moderne',
-      'partenariat' => 'elegance',
-      'prestation' => 'corporate',
-      'accord' => 'classique',
-      'administratif' => 'notarial',
+      'partenariat' => 'geometrique',
+      'prestation' => 'aurore',
+      'accord' => 'corporate',
+      'administratif' => 'institution',
       _ => 'minimal',
     };
 

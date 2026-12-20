@@ -153,6 +153,7 @@ List<(String, List<_MenuItem>)> _menus(BuildContext context, WidgetRef ref) {
       'Fichier',
       [
         _MenuItem('Nouveau document…', () => promptNewDocument(context, ref)),
+        _MenuItem('Ouvrir un contrat Word, PDF ou texte…', () => importDocumentFile(context, ref)),
         _MenuItem('Mes documents', () => ws.openSection(Section.documents)),
         const _MenuItem.divider(),
         _MenuItem("Fermer l'onglet actif", active == null ? null : () => ws.closeTab(active.id)),
@@ -435,6 +436,21 @@ class _ToolBar extends ConsumerWidget {
               onPressed: () => promptNewDocument(context, ref),
               icon: const Icon(Icons.add, size: 15),
               label: const Text('Nouveau document'),
+            ),
+          ),
+          const SizedBox(width: 6),
+          SizedBox(
+            height: 24,
+            child: Tooltip(
+              message: 'Ouvrir un contrat Word, PDF ou texte',
+              child: OutlinedButton.icon(
+                style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(horizontal: 10),
+                    textStyle: const TextStyle(fontSize: 12)),
+                onPressed: () => importDocumentFile(context, ref),
+                icon: const Icon(Icons.file_open_outlined, size: 15),
+                label: MediaQuery.sizeOf(context).width < 760 ? const SizedBox.shrink() : const Text('Ouvrir un contrat'),
+              ),
             ),
           ),
           const SizedBox(width: 6),

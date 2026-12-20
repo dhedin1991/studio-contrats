@@ -1,3 +1,4 @@
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -5,6 +6,7 @@ import '../../core/ids.dart';
 import '../../core/providers.dart';
 import '../workspace/workspace_controller.dart';
 import '../workspace/workspace_models.dart';
+import '../../export/docx_import.dart';
 import 'document_repository.dart';
 
 /// Crée un document après avoir demandé son titre et sa catégorie, puis l'ouvre.
@@ -67,6 +69,37 @@ Future<void> promptNewDocument(BuildContext context, WidgetRef ref,
       ScaffoldMessenger.of(context)
           .showSnackBar(SnackBar(content: Text('Création impossible : $e')));
     }
+  }
+}
+
+/// Ouvre un contrat existant (Word, PDF ou texte) pour le modifier librement.
+Future<void> importDocumentFile(BuildContext context, WidgetRef ref) async {
+  final messenger = ScaffoldMessenger.of(context);
+  try {
+    final res = await FilePicker.platform.pickFiles(
+      type: FileType.custom,
+      allowedExtensions: ['docx', 'txt', 'md', 'doc', 'pdf'],
+      withData: true,
+    );
+    if (res == null || res.files.isEmpty) return;
+    final f = res.files.first;
+    final bytes = f.bytes;
+    if (bytes == null) throw ImportException('Impossible de lire ce fichier.');
+    final result = importFile(f.name, bytes);
+    final title = f.name.replaceFirst(RegExp(r'\.[^.]+$'), '');
+    final repo = ref.read(documentRepositoryProvider);
+    final doc = await repo.create(title: title, category: 'document');
+    await repo.saveContent(doc.id, result.model.toJsonString(), snapshot: true);
+    ref.read(documentsRevisionProvider.notifier).state++;
+    ref.read(workspaceProvider.notifier).openSection(Section.editor, docId: doc.id, title: doc.title);
+    messenger.showSnackBar(SnackBar(
+      duration: const Duration(seconds: 8),
+      content: Text(result.warnings.isEmpty ? 'Contrat ouvert : vous pouvez le modifier.' : 'Contrat ouvert. ${result.warnings.join(' ')}'),
+    ));
+  } on ImportException catch (e) {
+    messenger.showSnackBar(SnackBar(duration: const Duration(seconds: 8), content: Text(e.message)));
+  } catch (e) {
+    messenger.showSnackBar(SnackBar(content: Text('Importation impossible : $e')));
   }
 }
 
