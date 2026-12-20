@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../core/widgets/form_kit.dart';
 import '../../export/export_service.dart' show saveExportFile;
 import '../../sync/snapshot.dart';
 
@@ -222,6 +223,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
             ),
             child: SelectableText(_message!, key: const ValueKey('backup-message')),
           ),
+        TwoColumns(breakpoint: 760, children: [
         card('État', Icons.info_outline, [
           Text('Dernière synchronisation : $_lastSync'),
           if (_lastReport.isNotEmpty) Text('Résultat : $_lastReport'),
@@ -287,6 +289,7 @@ class _BackupPageState extends ConsumerState<BackupPage> {
           const Text('Un service cloud propre à l\'application (envoi automatique sans dossier à choisir) n\'est pas encore activé. '
               'Il ne le sera qu\'avec votre accord, après vous avoir présenté le fournisseur et ses coûts. '
               'Vos documents restent toujours exportables, avec ou sans cloud.'),
+        ]),
         ]),
       ],
     );

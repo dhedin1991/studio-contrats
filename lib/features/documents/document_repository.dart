@@ -16,6 +16,8 @@ const docCategories = <String, String>{
   'accord': 'Accord',
   'courrier': 'Courrier',
   'administratif': 'Document administratif',
+  'facture': 'Facture',
+  'virement': 'Ordre de virement',
   'document': 'Document libre',
 };
 

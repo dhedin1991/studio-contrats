@@ -520,6 +520,7 @@ class _BlockTile extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Table(
         border: TableBorder.all(color: Colors.black38, width: 0.7),
+        columnWidths: {for (var i = 0; i < t.colCount; i++) i: FlexColumnWidth(t.fractions[i])},
         children: [
           for (var r = 0; r < t.rowCount; r++)
             TableRow(children: [

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../core/widgets/form_kit.dart';
 import '../../engine/model.dart';
 import '../../engine/templates.dart';
 import '../documents/document_list_page.dart' show ViewToggle, promptNewDocument;
@@ -185,9 +186,10 @@ class _TemplatesPageState extends ConsumerState<TemplatesPage> {
                           maxCrossAxisExtent: 300, mainAxisExtent: 140, crossAxisSpacing: 10, mainAxisSpacing: 10),
                       itemCount: shown.length,
                       itemBuilder: (_, i) => card(shown[i]))
-                  : ListView.separated(
+                  : AdaptiveList(
                       itemCount: shown.length,
-                      separatorBuilder: (_, __) => const SizedBox(height: 6),
+                      itemHeight: 64,
+                      gap: 6,
                       itemBuilder: (_, i) {
                         final e = shown[i];
                         return Card(

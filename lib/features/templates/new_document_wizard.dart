@@ -2,6 +2,7 @@ import 'dart:async';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import '../../core/widgets/form_kit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
@@ -136,20 +137,6 @@ class _WizardState extends ConsumerState<NewDocumentWizard> {
         title: title, category: documentCategoryFor(widget.template), content: m.toJsonString());
   }
 
-  Widget _section(String title, Widget child, {String? help}) => Padding(
-        padding: const EdgeInsets.only(bottom: 18),
-        child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          Text(title, style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700)),
-          if (help != null)
-            Padding(
-              padding: const EdgeInsets.only(top: 2),
-              child: Text(help, style: TextStyle(fontSize: 12, color: Theme.of(context).colorScheme.onSurfaceVariant)),
-            ),
-          const SizedBox(height: 8),
-          child,
-        ]),
-      );
-
   Widget _designPicker() {
     final scheme = Theme.of(context).colorScheme;
     final ids = [kNoDesign, ...kDesigns.map((d) => d.id)];
@@ -218,87 +205,113 @@ class _WizardState extends ConsumerState<NewDocumentWizard> {
           ),
       ]);
 
-  Widget _field(TextEditingController c, String label, {String hint = '', bool multi = false, TextInputType? kb}) => Padding(
-        padding: const EdgeInsets.only(bottom: 10),
-        child: TextField(
-          controller: c,
-          minLines: 1,
-          maxLines: multi ? 4 : 1,
-          keyboardType: kb,
-          decoration: InputDecoration(labelText: label, hintText: hint.isEmpty ? null : hint, isDense: true),
-        ),
-      );
+  Widget _field(TextEditingController c, String label,
+          {String hint = '', bool multi = false, TextInputType? kb, IconData? icon, bool date = false}) =>
+      LabeledField(controller: c, label: label, hint: hint.isEmpty ? null : hint, multi: multi, keyboard: kb, icon: icon, date: date, onChanged: (_) => _later());
 
   Widget _form() {
+    final scheme = Theme.of(context).colorScheme;
+    final all = _fields.values.toList();
+    final filled = all.where((c) => c.text.trim().isNotEmpty).length;
+    final cards = <Widget>[
+      FormCard(
+        title: '1. Nom du document',
+        icon: Icons.title,
+        children: [_field(_title, 'Titre dans votre bibliothèque', icon: Icons.title)],
+      ),
+      FormCard(
+        title: '2. Design de la page',
+        icon: Icons.palette_outlined,
+        help: 'Touchez un design pour l’appliquer. Vous pourrez le changer plus tard depuis l’éditeur.',
+        children: [_designPicker(), const SizedBox(height: 10), _palettePicker()],
+      ),
+      FormCard(
+        title: '3. En-tête de mon entreprise',
+        icon: Icons.badge_outlined,
+        help: 'Facultatif. L’en-tête s’affiche en haut du document, sous le décor du design.',
+        children: [
+          SwitchListTile(
+            contentPadding: EdgeInsets.zero,
+            title: const Text('Ajouter mon en-tête (logo, nom, adresse, contacts)'),
+            value: _header,
+            onChanged: (v) => setState(() {
+              _header = v;
+              _rebuild();
+            }),
+          ),
+          if (_header) ...[
+            _field(_company, 'Nom de l’entreprise', icon: Icons.business_outlined),
+            _field(_address, 'Adresse', multi: true, icon: Icons.place_outlined),
+            _field(_phone, 'Téléphone', kb: TextInputType.phone, icon: Icons.phone_outlined),
+            _field(_email, 'E-mail', kb: TextInputType.emailAddress, icon: Icons.mail_outline),
+            Row(children: [
+              OutlinedButton.icon(
+                  onPressed: _pickLogo,
+                  icon: const Icon(Icons.image_outlined, size: 18),
+                  label: Text(_logoId == null ? 'Choisir mon logo' : 'Changer le logo')),
+              if (_logoId != null)
+                IconButton(
+                    tooltip: 'Retirer le logo',
+                    onPressed: () => setState(() {
+                          _logoId = null;
+                          _rebuild();
+                        }),
+                    icon: const Icon(Icons.close)),
+            ]),
+            SwitchListTile(
+              contentPadding: EdgeInsets.zero,
+              title: const Text('Répéter l’en-tête sur toutes les pages'),
+              subtitle: const Text('Sinon : première page seulement'),
+              value: _allPages,
+              onChanged: (v) => setState(() {
+                _allPages = v;
+                _rebuild();
+              }),
+            ),
+          ],
+        ],
+      ),
+      for (final g in _groups.entries)
+        FormCard(
+          title: g.key,
+          icon: Icons.edit_note_outlined,
+          filled: g.value.where((f) => (_fields[f.key]?.text.trim() ?? '').isNotEmpty).length,
+          total: g.value.length,
+          children: [
+            TwoColumns(breakpoint: 520, gap: 14, children: [
+              for (final f in g.value)
+                _field(_fields[f.key]!, f.label,
+                    hint: f.hint,
+                    multi: f.multiline,
+                    kb: f.number ? TextInputType.number : null,
+                    icon: iconForField(f.key),
+                    date: f.key.startsWith('date')),
+            ]),
+          ],
+        ),
+    ];
     return ListView(
       padding: const EdgeInsets.all(16),
       children: [
-        _section('1. Nom du document', _field(_title, 'Titre dans votre bibliothèque')),
-        _section('2. Design de la page', Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-          _designPicker(),
-          const SizedBox(height: 10),
-          _palettePicker(),
-        ]), help: 'Touchez un design pour l’appliquer. Vous pourrez le changer plus tard depuis l’éditeur.'),
-        _section(
-            '3. En-tête de mon entreprise',
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              SwitchListTile(
-                contentPadding: EdgeInsets.zero,
-                title: const Text('Ajouter mon en-tête (logo, nom, adresse, contacts)'),
-                value: _header,
-                onChanged: (v) => setState(() {
-                  _header = v;
-                  _rebuild();
-                }),
+        if (all.isNotEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 14),
+            child: Row(children: [
+              Expanded(
+                child: ClipRRect(
+                  borderRadius: BorderRadius.circular(6),
+                  child: LinearProgressIndicator(value: filled / all.length, minHeight: 8, backgroundColor: scheme.surfaceContainerHighest),
+                ),
               ),
-              if (_header) ...[
-                _field(_company, 'Nom de l’entreprise'),
-                _field(_address, 'Adresse', multi: true),
-                _field(_phone, 'Téléphone', kb: TextInputType.phone),
-                _field(_email, 'E-mail', kb: TextInputType.emailAddress),
-                Row(children: [
-                  OutlinedButton.icon(
-                      onPressed: _pickLogo,
-                      icon: const Icon(Icons.image_outlined, size: 18),
-                      label: Text(_logoId == null ? 'Choisir mon logo' : 'Changer le logo')),
-                  if (_logoId != null)
-                    IconButton(
-                        tooltip: 'Retirer le logo',
-                        onPressed: () => setState(() {
-                              _logoId = null;
-                              _rebuild();
-                            }),
-                        icon: const Icon(Icons.close)),
-                ]),
-                SwitchListTile(
-                  contentPadding: EdgeInsets.zero,
-                  title: const Text('Répéter l’en-tête sur toutes les pages'),
-                  subtitle: const Text('Sinon : première page seulement'),
-                  value: _allPages,
-                  onChanged: (v) => setState(() {
-                    _allPages = v;
-                    _rebuild();
-                  }),
-                ),
-              ],
+              const SizedBox(width: 10),
+              Text('$filled / ${all.length} informations remplies', style: const TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
             ]),
-            help: 'Facultatif. L’en-tête s’affiche en haut du document, sous le décor du design.'),
-        _section(
-            '4. Informations du document',
-            Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-              for (final g in _groups.entries) ...[
-                Padding(
-                  padding: const EdgeInsets.only(top: 4, bottom: 8),
-                  child: Text(g.key.toUpperCase(),
-                      style: TextStyle(fontSize: 11, letterSpacing: 1, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary)),
-                ),
-                for (final f in g.value)
-                  _field(_fields[f.key]!, f.label, hint: f.hint, multi: f.multiline, kb: f.number ? TextInputType.number : null),
-              ],
-            ]),
-            help: 'Remplissez ce que vous savez : tout ce qui reste vide apparaîtra entre {{accolades}} pour être complété plus tard.'),
-        const SizedBox(height: 8),
-        Text(kTemplateDisclaimer, style: TextStyle(fontSize: 11, color: Theme.of(context).colorScheme.onSurfaceVariant)),
+          ),
+        Text('Remplissez ce que vous savez : tout ce qui reste vide apparaîtra entre {{accolades}} pour être complété plus tard.',
+            style: TextStyle(fontSize: 12, color: scheme.onSurfaceVariant)),
+        const SizedBox(height: 12),
+        TwoColumns(breakpoint: 860, children: cards),
+        Text(kTemplateDisclaimer, style: TextStyle(fontSize: 11, color: scheme.onSurfaceVariant)),
         const SizedBox(height: 80),
       ],
     );

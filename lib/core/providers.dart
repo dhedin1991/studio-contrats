@@ -120,6 +120,12 @@ final notesListProvider = FutureProvider.autoDispose<List<Note>>((ref) {
 /// Paliers du zoom global de l'interface : de 70 % à 300 %.
 const kZoomSteps = <double>[0.7, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0];
 
+/// Présentation des formulaires : cartes (étiquettes au-dessus), fiche (étiquette à gauche) ou compact.
+enum FormStyle { cartes, fiche, compact }
+
+FormStyle parseFormStyle(String? s) =>
+    FormStyle.values.firstWhere((m) => m.name == s, orElse: () => FormStyle.cartes);
+
 /// Présentation des listes : liste ou colonnes (grille).
 enum ViewMode { list, grid }
 
@@ -163,6 +169,7 @@ class AppSettings {
     this.density = Density.compact,
     this.logo = 'D',
     this.viewMode = ViewMode.list,
+    this.formStyle = FormStyle.cartes,
   });
 
   final String themeId;
@@ -173,6 +180,7 @@ class AppSettings {
   final Density density;
   final String logo;
   final ViewMode viewMode;
+  final FormStyle formStyle;
 
   AppSettings copyWith({
     String? themeId,
@@ -183,6 +191,7 @@ class AppSettings {
     Density? density,
     String? logo,
     ViewMode? viewMode,
+    FormStyle? formStyle,
   }) =>
       AppSettings(
         themeId: themeId ?? this.themeId,
@@ -193,6 +202,7 @@ class AppSettings {
         density: density ?? this.density,
         logo: logo ?? this.logo,
         viewMode: viewMode ?? this.viewMode,
+        formStyle: formStyle ?? this.formStyle,
       );
 
   static Future<AppSettings> load(AppDatabase db) async {
@@ -206,6 +216,7 @@ class AppSettings {
       showNavigator: (await db.getSetting('showNavigator')) != '0',
       density: parseDensity(await db.getSetting('density')),
       viewMode: parseViewMode(await db.getSetting('viewMode')),
+      formStyle: parseFormStyle(await db.getSetting('formStyle')),
       logo: const ['A', 'B', 'C', 'D', 'E', 'F'].contains(await db.getSetting('logo'))
           ? (await db.getSetting('logo'))!
           : 'D',
@@ -266,6 +277,11 @@ class SettingsController extends Notifier<AppSettings> {
   void setViewMode(ViewMode m) {
     state = state.copyWith(viewMode: m);
     _save('viewMode', m.name);
+  }
+
+  void setFormStyle(FormStyle f) {
+    state = state.copyWith(formStyle: f);
+    _save('formStyle', f.name);
   }
 
   void setLogo(String id) {

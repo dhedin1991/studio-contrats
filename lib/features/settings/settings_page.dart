@@ -135,6 +135,10 @@ class SettingsPage extends ConsumerWidget {
       Text('Onglets : comme un navigateur. Cascade : fenêtres flottantes. '
           'Colonnes : côte à côte (4 max). Mosaïque : grille (6 max).',
           style: muted),
+      h('Style des formulaires (création de documents)'),
+      chips<FormStyle>(FormStyle.values, s.formStyle,
+          (f) => switch (f) { FormStyle.cartes => 'Cartes', FormStyle.fiche => 'Fiche', FormStyle.compact => 'Compact' }, st.setFormStyle),
+      Text('Cartes : étiquette au-dessus de chaque case. Fiche : étiquette à gauche, comme un formulaire papier. Compact : petites cases pour aller vite.', style: muted),
       h('Présentation des listes'),
       chips<ViewMode>(ViewMode.values, s.viewMode,
           (m) => m == ViewMode.list ? 'Liste' : 'Colonnes', st.setViewMode),

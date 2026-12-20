@@ -247,7 +247,14 @@ LayoutResult paginate(DocModel source) {
 
     if (block is TableBlock) {
       final cols = block.colCount;
-      final colW = contentW / cols;
+      final fr = block.fractions;
+      final colWs = [for (final f in fr) contentW * f];
+      final colX = <double>[];
+      var accX = 0.0;
+      for (final cw in colWs) {
+        colX.add(accX);
+        accX += cw;
+      }
       var curCells = <PlacedCell>[];
       var fragTop = y;
 
@@ -266,7 +273,7 @@ LayoutResult paginate(DocModel source) {
       for (var r = 0; r < block.rowCount; r++) {
         var rowH = kMinRowHeight;
         for (var c = 0; c < cols; c++) {
-          final tp = buildPainter(block.cells[r][c], width: colW - 2 * kCellPadding);
+          final tp = buildPainter(block.cells[r][c], width: colWs[c] - 2 * kCellPadding);
           rowH = math.max(rowH, tp.height + 2 * kCellPadding);
         }
         if (y + rowH > bottom + 0.01 && !atTop) {
@@ -276,7 +283,7 @@ LayoutResult paginate(DocModel source) {
         }
         for (var c = 0; c < cols; c++) {
           curCells.add(PlacedCell(
-              Rect.fromLTWH(left + c * colW, y, colW, rowH), block.cells[r][c], r, c));
+              Rect.fromLTWH(left + colX[c], y, colWs[c], rowH), block.cells[r][c], r, c));
         }
         y += rowH;
         atTop = false;

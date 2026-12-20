@@ -1,4 +1,5 @@
 import 'package:file_picker/file_picker.dart';
+import '../../core/widgets/form_kit.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -370,12 +371,11 @@ class DocumentCollection extends ConsumerWidget {
         itemBuilder: (_, i) => DocumentCard(doc: docs[i]),
       );
     }
-    return Card(
-      child: ListView.separated(
-        itemCount: docs.length,
-        separatorBuilder: (_, __) => const Divider(),
-        itemBuilder: (_, i) => DocumentTile(doc: docs[i]),
-      ),
+    return AdaptiveList(
+      itemCount: docs.length,
+      itemHeight: 78,
+      gap: 6,
+      itemBuilder: (_, i) => Card(margin: EdgeInsets.zero, child: Center(child: DocumentTile(doc: docs[i]))),
     );
   }
 }

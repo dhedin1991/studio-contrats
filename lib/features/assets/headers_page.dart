@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
+import '../../core/widgets/form_kit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
@@ -124,11 +125,7 @@ class _HeadersPageState extends ConsumerState<HeadersPage> {
                   itemBuilder: (_, i) => card(i),
                 );
               }
-              return ListView.separated(
-                itemCount: list.length,
-                separatorBuilder: (_, __) => const SizedBox(height: 8),
-                itemBuilder: (_, i) => card(i),
-              );
+              return AdaptiveList(itemCount: list.length, itemHeight: 190, itemBuilder: (_, i) => card(i));
             },
           ),
         ),

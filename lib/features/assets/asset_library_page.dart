@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../core/widgets/form_kit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
@@ -156,13 +157,15 @@ class AssetLibraryPage extends ConsumerWidget {
                     },
                   );
                 }
-                return Card(
-                  child: ListView.separated(
-                    itemCount: list.length,
-                    separatorBuilder: (_, __) => const Divider(),
-                    itemBuilder: (_, i) {
-                      final a = list[i];
-                      return ListTile(
+                return AdaptiveList(
+                  itemCount: list.length,
+                  itemHeight: 64,
+                  gap: 6,
+                  itemBuilder: (_, i) {
+                    final a = list[i];
+                    return Card(
+                      margin: EdgeInsets.zero,
+                      child: ListTile(
                         dense: true,
                         leading: SizedBox(width: 44, height: 44, child: AssetThumb(id: a.id, cacheWidth: 100)),
                         title: Text(a.name, overflow: TextOverflow.ellipsis),
@@ -170,9 +173,9 @@ class AssetLibraryPage extends ConsumerWidget {
                         trailing: PopupMenuButton<String>(
                             onSelected: (v) => _handle(context, ref, a, v),
                             itemBuilder: (_) => _menu()),
-                      );
-                    },
-                  ),
+                      ),
+                    );
+                  },
                 );
               },
             ),

@@ -6,6 +6,7 @@ import 'dart:ui' as ui;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:studio_contrats/engine/billing.dart';
 import 'package:studio_contrats/engine/design.dart';
 import 'package:studio_contrats/engine/layout.dart';
 import 'package:studio_contrats/engine/signature.dart';
@@ -75,6 +76,62 @@ void main() {
         if (d == 'prestige') {
           final last = await renderPagePng(layout, m, const {}, layout.pageCount - 1, scale: 1.0);
           dumpFile('design_prestige_derniere.png', last);
+        }
+      }
+    });
+  });
+
+  testWidgets('Galerie : factures et ordres de virement', (tester) async {
+    await tester.runAsync(() async {
+      await loadFonts();
+      InvoiceData inv(BillKind k) => InvoiceData(
+            kind: k,
+            number: '${k.prefix}-2026-014',
+            date: '15/12/2026',
+            dueDate: '14/01/2027',
+            reference: 'CMD-0456',
+            paymentMode: 'Virement bancaire',
+            place: 'Cotonou',
+            issuer: BillParty(name: 'MARLÈNE & ASSOCIÉS SARL', address: '12 rue des Palmiers, Cotonou', phone: '+229 01 00 00 00', email: 'contact@exemple.bj', taxId: 'IFU 3201700000000'),
+            client: BillParty(name: 'Société EXEMPLE SA', address: '3 avenue du Port, Porto-Novo', phone: '+229 02 00 00 00'),
+            lines: [
+              BillLine(ref: 'A01', label: 'Mission de conseil et d’accompagnement', qty: 2, unitPrice: 150000, vat: 18),
+              BillLine(ref: 'A02', label: 'Fourniture de matériel informatique', qty: 5, unitPrice: 42000, vat: 18),
+              BillLine(ref: 'A03', label: 'Formation du personnel', qty: 1, unitPrice: 90000, vat: 18),
+            ],
+            bank: BankAccount(bank: 'Banque Exemple du Bénin', holder: 'MARLÈNE & ASSOCIÉS SARL', agency: 'Cotonou Centre', accountNumber: '0123456789', rib: 'BJ061 01001 0123456789 45', iban: 'BJ66 BJ061 01001 0123456789 45', bic: 'EXAMBJBJ'),
+            notes: 'Paiement à 30 jours. Pénalité de retard : 1 % par mois.',
+            deliveryAddress: 'Entrepôt de Porto-Novo',
+            carrier: 'Transports Express',
+            deliveryDate: '16/12/2026',
+          );
+      for (final l in kBillLayouts) {
+        final m = buildInvoice(inv(BillKind.facture), layoutId: l.id);
+        dumpFile('facture_${l.id}.png', await renderPagePng(paginate(m), m, const {}, 0, scale: 1.0));
+      }
+      for (final k in [BillKind.bonLivraison, BillKind.factureLivraison, BillKind.acompte, BillKind.avoir]) {
+        final m = buildInvoice(inv(k), layoutId: 'moderne');
+        dumpFile('facture_${k.name}.png', await renderPagePng(paginate(m), m, const {}, 0, scale: 1.0));
+      }
+      for (final k in TransferKind.values) {
+        for (final l in kTransferLayouts) {
+          final d = TransferData(
+            kind: k,
+            number: 'VIR-2026-007',
+            date: '15/12/2026',
+            place: 'Cotonou',
+            executionDate: '17/12/2026',
+            orderer: BillParty(name: 'MARLÈNE & ASSOCIÉS SARL', address: '12 rue des Palmiers, Cotonou', phone: '+229 01 00 00 00'),
+            debit: BankAccount(bank: 'Banque Exemple du Bénin', agency: 'Cotonou Centre', holder: 'MARLÈNE & ASSOCIÉS SARL', accountNumber: '0123456789', rib: 'BJ061 01001 0123456789 45', iban: 'BJ66 BJ061 01001 0123456789 45', bic: 'EXAMBJBJ'),
+            beneficiaries: [
+              Beneficiary(name: 'Société EXEMPLE SA', bank: 'Autre Banque', account: 'FR76 3000 6000 0112 3456 7890 189', bic: 'AGRIFRPP', amount: 1250000, reason: 'Règlement facture FAC-2026-014'),
+              if (k == TransferKind.groupe) Beneficiary(name: 'Kofi A.', bank: 'Banque X', account: '4455667788', amount: 180000, reason: 'Salaire novembre'),
+              if (k == TransferKind.groupe) Beneficiary(name: 'Awa B.', bank: 'Banque Y', account: '1122334455', amount: 210000, reason: 'Salaire novembre'),
+            ],
+            country: 'France',
+          );
+          final m = buildTransferOrder(d, layoutId: l.id);
+          dumpFile('virement_${k.name}_${l.id}.png', await renderPagePng(paginate(m), m, const {}, 0, scale: 1.0));
         }
       }
     });

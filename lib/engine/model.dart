@@ -227,8 +227,20 @@ class PageBreakBlock extends Block {
 }
 
 class TableBlock extends Block {
-  TableBlock({String? id, required this.cells, this.borders = true})
+  TableBlock({String? id, required this.cells, this.borders = true, this.weights})
       : super(id ?? newId());
+
+  /// Largeurs relatives des colonnes (null = colonnes égales).
+  List<double>? weights;
+
+  /// Parts de largeur de chaque colonne, dont la somme vaut 1.
+  List<double> get fractions {
+    final n = colCount;
+    final w = weights;
+    if (w == null || w.length != n || w.any((x) => x <= 0)) return List.filled(n, 1 / n);
+    final s = w.fold<double>(0, (a, b) => a + b);
+    return [for (final x in w) x / s];
+  }
 
   /// lignes → colonnes → texte de la cellule
   List<List<List<TextRun>>> cells;
@@ -250,6 +262,7 @@ class TableBlock extends Block {
   }
 
   void addColumn([int? at]) {
+    weights = null;
     for (final row in cells) {
       row.insert(at ?? row.length, [const TextRun('', cellStyle)]);
     }
@@ -260,6 +273,7 @@ class TableBlock extends Block {
   }
 
   void removeColumn(int j) {
+    weights = null;
     if (colCount > 1 && j >= 0 && j < colCount) {
       for (final row in cells) {
         row.removeAt(j);
@@ -272,6 +286,7 @@ class TableBlock extends Block {
         'k': 'table',
         'id': id,
         'borders': borders,
+        if (weights != null) 'w': weights,
         'cells': [
           for (final row in cells)
             [
@@ -287,7 +302,10 @@ class TableBlock extends Block {
     }
     if (rows.isEmpty || rows.first.isEmpty) return TableBlock.empty(2, 2);
     return TableBlock(
-        id: m['id'] as String?, cells: rows, borders: m['borders'] != false);
+        id: m['id'] as String?,
+        cells: rows,
+        borders: m['borders'] != false,
+        weights: (m['w'] as List?)?.map((e) => (e as num).toDouble()).toList());
   }
 }
 
@@ -421,7 +439,7 @@ class DocModel {
               lineHeight: b.lineHeight,
               indent: b.indent)
         else if (b is TableBlock)
-          TableBlock(id: b.id, borders: b.borders, cells: [
+          TableBlock(id: b.id, borders: b.borders, weights: b.weights, cells: [
             for (final row in b.cells) [for (final cell in row) sub(cell)]
           ])
         else

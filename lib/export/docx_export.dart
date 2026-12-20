@@ -351,7 +351,8 @@ class DocxExporter {
 
   String _table(TableBlock t, double contentW, String anchors) {
     final cols = math.max(1, t.colCount);
-    final w = _tw(contentW / cols);
+    final fr = t.fractions;
+    final ws = [for (var i = 0; i < cols; i++) _tw(contentW * (i < fr.length ? fr[i] : 1 / cols))];
     final b = StringBuffer('<w:tbl><w:tblPr><w:tblW w:w="${_tw(contentW)}" w:type="dxa"/><w:tblLayout w:type="fixed"/>');
     if (t.borders) {
       b.write('<w:tblBorders>');
@@ -362,13 +363,15 @@ class DocxExporter {
     }
     b.write('<w:tblCellMar><w:top w:w="80" w:type="dxa"/><w:left w:w="80" w:type="dxa"/><w:bottom w:w="80" w:type="dxa"/><w:right w:w="80" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>');
     for (var i = 0; i < cols; i++) {
-      b.write('<w:gridCol w:w="$w"/>');
+      b.write('<w:gridCol w:w="${ws[i]}"/>');
     }
     b.write('</w:tblGrid>');
     var firstCell = true;
     for (final row in t.cells) {
       b.write('<w:tr><w:trPr><w:cantSplit/></w:trPr>');
-      for (final cell in row) {
+      for (var ci = 0; ci < row.length; ci++) {
+        final cell = row[ci];
+        final w = ws[ci < ws.length ? ci : ws.length - 1];
         final st = cell.isEmpty ? TableBlock.cellStyle : cell.first.style;
         b.write('<w:tc><w:tcPr><w:tcW w:w="$w" w:type="dxa"/></w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>${_rpr(st)}</w:pPr>');
         if (firstCell && anchors.isNotEmpty) b.write('<w:r>$anchors</w:r>');
