@@ -7,6 +7,7 @@ import '../../core/providers.dart';
 import '../workspace/workspace_controller.dart';
 import '../workspace/workspace_models.dart';
 import '../../export/docx_import.dart';
+import '../../export/import_images.dart';
 import 'document_repository.dart';
 
 /// Crée un document après avoir demandé son titre et sa catégorie, puis l'ouvre.
@@ -85,10 +86,12 @@ Future<void> importDocumentFile(BuildContext context, WidgetRef ref) async {
     final f = res.files.first;
     final bytes = f.bytes;
     if (bytes == null) throw ImportException('Impossible de lire ce fichier.');
-    final result = importFile(f.name, bytes);
+    final result = await importFile(f.name, bytes);
     final title = f.name.replaceFirst(RegExp(r'\.[^.]+$'), '');
     final repo = ref.read(documentRepositoryProvider);
     final doc = await repo.create(title: title, category: 'document');
+    final kept = await attachImportedImages(ref.read(assetRepositoryProvider), result.model, result.images);
+    if (kept > 0) ref.read(assetsRevisionProvider.notifier).state++;
     await repo.saveContent(doc.id, result.model.toJsonString(), snapshot: true);
     ref.read(documentsRevisionProvider.notifier).state++;
     ref.read(workspaceProvider.notifier).openSection(Section.editor, docId: doc.id, title: doc.title);

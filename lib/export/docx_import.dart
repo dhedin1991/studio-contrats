@@ -4,15 +4,43 @@ import 'dart:typed_data';
 import 'package:archive/archive.dart';
 import 'package:xml/xml.dart';
 
+import '../engine/layout.dart';
 import '../engine/model.dart';
 import 'pdf_import.dart';
 
-/// Résultat d'une importation : le document et ce qui n'a pas pu être repris.
+/// Image trouvée dans un fichier importé, avec sa place sur la page (en points).
+class ImportedImage {
+  ImportedImage({
+    required this.bytes,
+    required this.name,
+    required this.x,
+    required this.y,
+    required this.w,
+    required this.h,
+    this.page,
+    this.behind = false,
+    this.rotation = 0,
+    this.opacity = 1,
+  });
+
+  final Uint8List bytes;
+  final String name;
+  double x, y, w, h;
+
+  /// Page (0 = première) ; null = répétée sur toutes les pages (en-tête, pied de page).
+  int? page;
+  bool behind;
+  double rotation;
+  double opacity;
+}
+
+/// Résultat d'une importation : le document, ses images et ce qui n'a pas pu être repris.
 class ImportResult {
-  ImportResult(this.model, {this.images = 0, this.warnings = const []});
+  ImportResult(this.model, {this.images = const [], this.skippedImages = 0, this.warnings = const []});
 
   final DocModel model;
-  final int images;
+  final List<ImportedImage> images;
+  final int skippedImages;
   final List<String> warnings;
 }
 
@@ -47,9 +75,54 @@ bool _on(XmlElement? e) {
   return v == null || !(v == '0' || v == 'false' || v == 'none');
 }
 
+const _emu = 12700.0;
+
+XmlElement? _desc(XmlElement? e, String name) {
+  if (e == null) return null;
+  for (final d in e.descendantElements) {
+    if (d.name.local == name) return d;
+  }
+  return null;
+}
+
+Map<String, String> _rels(Archive zip, String path) {
+  for (final f in zip.files) {
+    if (f.name == path) {
+      final x = XmlDocument.parse(utf8.decode(f.content as List<int>, allowMalformed: true));
+      return {
+        for (final r in x.findAllElements('Relationship', namespace: '*'))
+          if (r.getAttribute('Id') != null && r.getAttribute('Target') != null) r.getAttribute('Id')!: r.getAttribute('Target')!
+      };
+    }
+  }
+  return {};
+}
+
+Uint8List? _media(Archive zip, String target) {
+  var t = target.replaceFirst(RegExp(r'^/'), '');
+  if (!t.startsWith('word/')) t = 'word/${t.replaceFirst(RegExp(r'^\.\./'), '')}';
+  for (final f in zip.files) {
+    if (f.name == t && f.isFile) return Uint8List.fromList(f.content as List<int>);
+  }
+  return null;
+}
+
+/// Un dessin Word en attente de position (calculée après la mise en page).
+class _Draw {
+  _Draw(this.img, {required this.inline, this.blockId, this.hFrom, this.vFrom, this.hOff = 0, this.vOff = 0, this.hAlign, this.vAlign, this.part = 'body', this.jc});
+
+  final ImportedImage img;
+  final bool inline;
+  final String? blockId;
+  final String? hFrom, vFrom, hAlign, vAlign;
+  final double hOff, vOff;
+  final String part; // body, header, footer
+  final String? jc;
+}
+
 /// Importe un fichier Word (.docx) dans le modèle de document de l'application.
 /// Reprend le texte, les styles de caractères, les titres, les listes, l'alignement,
-/// les tableaux simples, les sauts de page et les marges. Les images ne sont pas reprises.
+/// les tableaux simples, les sauts de page et les marges. Les images (logos, cachets, signatures, fonds) sont reprises comme éléments déplaçables.
 ImportResult importDocx(Uint8List bytes) {
   Archive zip;
   try {
@@ -94,8 +167,68 @@ ImportResult importDocx(Uint8List bytes) {
 
   final model = DocModel();
   final blocks = <Block>[];
-  var images = 0;
+  var skipped = 0;
   var tables = 0;
+  final bodyRels = _rels(zip, 'word/_rels/document.xml.rels');
+  final draws = <_Draw>[];
+
+  /// Lit les dessins d'un paragraphe ; retourne la hauteur des images en ligne.
+  double readDrawings(XmlElement p, Map<String, String> rels, String part, String blockId, String? jc) {
+    var inlineH = 0.0;
+    for (final d in p.descendantElements.where((e) => e.name.local == 'drawing')) {
+      if (d.ancestorElements.any((a) => a.name.local == 'Fallback')) continue;
+      XmlElement? host;
+      for (final c in d.childElements) {
+        if (c.name.local == 'inline' || c.name.local == 'anchor') host = c;
+      }
+      final blip = _desc(host, 'blip');
+      final ext = host == null ? null : _child(host, 'extent');
+      final rid = blip?.getAttribute('embed', namespace: '*');
+      if (host == null || blip == null || ext == null || rid == null || rels[rid] == null) {
+        skipped++;
+        continue;
+      }
+      final bytes = _media(zip, rels[rid]!);
+      final w = (double.tryParse(ext.getAttribute('cx') ?? '') ?? 0) / _emu;
+      final h = (double.tryParse(ext.getAttribute('cy') ?? '') ?? 0) / _emu;
+      final name = rels[rid]!.split('/').last;
+      final lower = name.toLowerCase();
+      if (bytes == null || w < 2 || h < 2 || !(lower.endsWith('.png') || lower.endsWith('.jpg') || lower.endsWith('.jpeg') || lower.endsWith('.gif') || lower.endsWith('.webp') || lower.endsWith('.bmp'))) {
+        skipped++;
+        continue;
+      }
+      final alpha = double.tryParse(_desc(blip, 'alphaModFix')?.getAttribute('amt') ?? '');
+      final rot = double.tryParse(_desc(host, 'xfrm')?.getAttribute('rot') ?? '');
+      final img = ImportedImage(
+        bytes: bytes,
+        name: name.replaceFirst(RegExp(r'\.[^.]+$'), ''),
+        x: 0,
+        y: 0,
+        w: w,
+        h: h,
+        behind: host.name.local == 'anchor' && host.getAttribute('behindDoc') == '1',
+        opacity: alpha == null ? 1 : (alpha / 100000).clamp(0.05, 1).toDouble(),
+        rotation: rot == null ? 0 : rot / 60000,
+      );
+      if (host.name.local == 'inline') {
+        draws.add(_Draw(img, inline: true, blockId: blockId, part: part, jc: jc));
+        inlineH = inlineH > h ? inlineH : h;
+      } else {
+        final ph = _child(host, 'positionH'), pv = _child(host, 'positionV');
+        draws.add(_Draw(img,
+            inline: false,
+            blockId: blockId,
+            part: part,
+            hFrom: ph?.getAttribute('relativeFrom'),
+            vFrom: pv?.getAttribute('relativeFrom'),
+            hOff: (double.tryParse(_child(ph, 'posOffset')?.innerText ?? '') ?? 0) / _emu,
+            vOff: (double.tryParse(_child(pv, 'posOffset')?.innerText ?? '') ?? 0) / _emu,
+            hAlign: _child(ph, 'align')?.innerText,
+            vAlign: _child(pv, 'align')?.innerText));
+      }
+    }
+    return inlineH;
+  }
   final warnings = <String>[];
 
   ParaPreset? presetOf(String? style) {
@@ -190,14 +323,30 @@ ImportResult importDocx(Uint8List bytes) {
               para = newPara(pPr)..spaceBefore = 0;
               if (blocks.isNotEmpty && blocks.last is Paragraph) (blocks.last as Paragraph).spaceAfter = 0;
             }
-          case 'drawing' || 'pict':
-            images++;
+          case 'pict' || 'object':
+            skipped++;
         }
       }
     }
     // saut de page placé avant le paragraphe
     if (_child(pPr, 'pageBreakBefore') != null && blocks.isNotEmpty && blocks.last is! PageBreakBlock) {
       blocks.add(PageBreakBlock());
+    }
+    final firstId = para.id;
+    final jc = _attr(_child(pPr, 'jc'), 'val');
+    final before = draws.length;
+    final inlineH = readDrawings(p, bodyRels, 'body', firstId, jc);
+    if (inlineH > 0) {
+      // l'image en ligne occupe sa propre bande : le texte suit en dessous
+      final spacer = Paragraph(runs: [const TextRun('', CharStyle(size: 1))], spaceAfter: inlineH + 4, lineHeight: 1.0);
+      for (var i = before; i < draws.length; i++) {
+        final d = draws[i];
+        if (d.inline) {
+          draws[i] = _Draw(d.img, inline: true, blockId: spacer.id, part: 'body', jc: jc);
+        }
+      }
+      blocks.add(spacer);
+      if (para.text.isEmpty) return;
     }
     finish(para, preset);
   }
@@ -242,6 +391,27 @@ ImportResult importDocx(Uint8List bytes) {
         final sz = _child(e, 'pgSz');
         final w = double.tryParse(_attr(sz, 'w') ?? ''), h = double.tryParse(_attr(sz, 'h') ?? '');
         if (w != null && h != null && w > h) model.setup.landscape = true;
+        // images des en-têtes et pieds de page (modèle par défaut)
+        for (final ref in e.childElements.where((c) => c.name.local == 'headerReference' || c.name.local == 'footerReference')) {
+          if ((ref.getAttribute('type') ?? 'default') != 'default') continue;
+          final rid = ref.getAttribute('id', namespace: '*');
+          final target = rid == null ? null : bodyRels[rid];
+          if (target == null) continue;
+          final partPath = 'word/${target.replaceFirst(RegExp(r'^/?(word/)?'), '')}';
+          ArchiveFile? pf;
+          for (final f in zip.files) {
+            if (f.name == partPath) pf = f;
+          }
+          if (pf == null) continue;
+          try {
+            final px = XmlDocument.parse(utf8.decode(pf.content as List<int>, allowMalformed: true));
+            final prels = _rels(zip, 'word/_rels/${partPath.split('/').last}.rels');
+            final kind = ref.name.local == 'headerReference' ? 'header' : 'footer';
+            for (final pp in px.findAllElements('p', namespace: '*')) {
+              readDrawings(pp, prels, kind, '', _attr(_child(_child(pp, 'pPr'), 'jc'), 'val'));
+            }
+          } catch (_) {}
+        }
     }
   }
 
@@ -251,9 +421,74 @@ ImportResult importDocx(Uint8List bytes) {
   }
   if (blocks.isEmpty) blocks.add(Paragraph());
   model.blocks = blocks;
-  if (images > 0) warnings.add('$images image(s) du fichier n’ont pas été reprises : réinsérez-les avec le panneau Calques.');
+  final images = _placeDrawings(model, draws);
+  if (skipped > 0) warnings.add('$skipped image(s) ou objet(s) du fichier (formats spéciaux, formes, images dans un tableau) n’ont pas été repris.');
+  if (images.isNotEmpty) warnings.add('${images.length} image(s) reprise(s) : elles se déplacent, se redimensionnent et se suppriment comme les autres images.');
   if (tables > 0) warnings.add('Les tableaux sont repris en texte simple ; vérifiez leur mise en forme.');
-  return ImportResult(model, images: images, warnings: warnings);
+  return ImportResult(model, images: images, skippedImages: skipped, warnings: warnings);
+}
+
+/// Calcule la page et la position de chaque dessin d'après la mise en page du document.
+List<ImportedImage> _placeDrawings(DocModel model, List<_Draw> draws) {
+  if (draws.isEmpty) return const [];
+  final layout = paginate(model);
+  final s = model.setup;
+  final pos = <String, (int, double, double)>{}; // blockId -> page, top, left
+  for (var pi = 0; pi < layout.pages.length; pi++) {
+    for (final pl in layout.pages[pi]) {
+      if (pl is PlacedText && !pos.containsKey(pl.blockId)) pos[pl.blockId] = (pi, pl.rect.top, pl.rect.left);
+    }
+  }
+  final out = <ImportedImage>[];
+  final inlineX = <String, double>{};
+  for (final d in draws) {
+    final img = d.img;
+    final fixed = d.part != 'body';
+    final p = fixed ? null : pos[d.blockId];
+    if (!fixed && p == null) continue;
+    double x, y;
+    if (d.inline) {
+      if (fixed) {
+        y = d.part == 'header' ? 18 : s.pageHeight - img.h - 18;
+      } else {
+        y = p!.$2;
+      }
+      final key = '${d.part}/${d.blockId}';
+      final cursor = inlineX[key] ?? 0;
+      final avail = s.contentWidth;
+      final startX = switch (d.jc) {
+        'center' => s.marginLeft + (avail - img.w) / 2,
+        'right' || 'end' => s.marginLeft + avail - img.w,
+        _ => s.marginLeft + cursor,
+      };
+      x = startX;
+      inlineX[key] = cursor + img.w + 6;
+    } else {
+      final pageRel = d.hFrom == 'page';
+      x = switch (d.hAlign) {
+        'center' => (pageRel ? s.pageWidth : s.contentWidth) / 2 - img.w / 2 + (pageRel ? 0 : s.marginLeft),
+        'right' => pageRel ? s.pageWidth - img.w : s.marginLeft + s.contentWidth - img.w,
+        'left' => pageRel ? 0 : s.marginLeft,
+        _ => (pageRel ? 0 : s.marginLeft) + d.hOff,
+      };
+      final vPage = d.vFrom == 'page';
+      final vPara = d.vFrom == 'paragraph' || d.vFrom == 'line';
+      final base = vPage ? 0.0 : (vPara ? (p?.$2 ?? s.marginTop) : s.marginTop);
+      final area = vPage ? s.pageHeight : s.pageHeight - s.marginTop - s.marginBottom;
+      y = switch (d.vAlign) {
+        'center' => base + area / 2 - img.h / 2,
+        'bottom' => base + area - img.h,
+        'top' => base,
+        _ => base + d.vOff,
+      };
+    }
+    img
+      ..x = x.clamp(-img.w * 0.5, s.pageWidth - img.w * 0.5).toDouble()
+      ..y = y.clamp(-img.h * 0.5, s.pageHeight - img.h * 0.5).toDouble()
+      ..page = fixed ? null : p!.$1;
+    out.add(img);
+  }
+  return out;
 }
 
 /// Importe un fichier texte brut (.txt, .md) : un paragraphe par ligne non vide.
@@ -276,7 +511,7 @@ ImportResult importText(String text) {
   return ImportResult(DocModel(blocks: blocks));
 }
 
-ImportResult importFile(String name, Uint8List bytes) {
+Future<ImportResult> importFile(String name, Uint8List bytes) async {
   final n = name.toLowerCase();
   if (n.endsWith('.docx')) return importDocx(bytes);
   if (n.endsWith('.txt') || n.endsWith('.md')) return importText(utf8.decode(bytes, allowMalformed: true));
