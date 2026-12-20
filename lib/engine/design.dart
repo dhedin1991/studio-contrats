@@ -92,6 +92,7 @@ DocDesign? designById(String id) {
 String defaultDesignFor(String category) => switch (category) {
       'financement' || 'pret' => 'horizon',
       'travail' => 'ardoise',
+      'donation' => 'elegance',
       'commercial' => 'moderne',
       'partenariat' => 'geometrique',
       'prestation' => 'aurore',
