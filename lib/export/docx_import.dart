@@ -127,7 +127,6 @@ ImportResult importDocx(Uint8List bytes) {
     );
   }
 
-  Paragraph? current;
   Paragraph newPara(XmlElement? pPr) {
     final p = Paragraph(runs: []);
     final jc = _attr(_child(pPr, 'jc'), 'val');
