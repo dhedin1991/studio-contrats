@@ -16,6 +16,9 @@ import 'docx_import.dart';
 /// ligne (paragraphes, titres, listes, centrage). Les images, cadres et cachets du PDF
 /// ne sont pas repris. Un PDF scanné (une photo de page) n'a pas de texte : il ne peut
 /// pas être importé sans reconnaissance de caractères.
+/// Désactivé uniquement par les tests automatiques (pas de moteur d'image de page).
+bool pdfGraphicsEnabled = true;
+
 Future<ImportResult> importPdf(Uint8List bytes) async {
   PdfDocument? pdf;
   try {
@@ -39,12 +42,13 @@ Future<ImportResult> importPdf(Uint8List bytes) async {
     // Images, logos, cachets et signatures : repérés sur l'image de chaque page,
     // hors des zones de texte, puis découpés pour devenir des éléments libres.
     final images = <ImportedImage>[];
-    var graphicsOk = true;
+    var graphicsOk = pdfGraphicsEnabled;
     final removed = <TextLine>{};
     try {
+      if (!pdfGraphicsEnabled) throw StateError('désactivé');
       final targetW = DocModel().setup.pageWidth, targetH = DocModel().setup.pageHeight;
       var pageIndex = -1;
-      await for (final r in Printing.raster(bytes, dpi: 110)) {
+      await for (final r in Printing.raster(bytes, dpi: 110).timeout(const Duration(seconds: 25))) {
         pageIndex++;
         if (pageIndex >= pageCount || images.length >= 40) break;
         final size = pdf.pages[pageIndex].getClientSize();

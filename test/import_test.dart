@@ -69,6 +69,7 @@ void main() {
   });
 
   test('PDF : le texte d’un PDF de l’application est récupéré dans un document modifiable', () async {
+    pdfGraphicsEnabled = false;
     final bytes = await PdfExporter().build(_model(), const <String, Uint8List>{});
     final r = await importFile('contrat.pdf', bytes);
     final all = r.model.blocks.whereType<Paragraph>().map((p) => p.text).join(' ');
