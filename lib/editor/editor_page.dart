@@ -256,6 +256,8 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
   }
 
   void _openLayers(bool wide, Map<String, ui.Image> images) {
+    final doc = _doc;
+    if (doc == null) return;
     if (wide) {
       setState(() => _showPanel = !_showPanel);
     } else {
