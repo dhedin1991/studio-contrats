@@ -238,8 +238,9 @@ class InvoiceData {
 const _muted = 0xFF666666;
 
 Paragraph _p(String text,
-    {bool bold = false, bool italic = false, double size = 11, int? color, ParaAlign align = ParaAlign.left, double after = 6, double before = 0}) {
+    {bool bold = false, bool italic = false, double size = 11, int? color, ParaAlign align = ParaAlign.left, double after = 6, double before = 0, bool section = false}) {
   final p = Paragraph(
+      preset: section ? ParaPreset.heading3 : ParaPreset.normal,
       runs: [TextRun(text, CharStyle(bold: bold, italic: italic, size: size, color: color ?? 0xFF000000))],
       align: align,
       spaceAfter: after,
@@ -350,7 +351,7 @@ DocModel buildInvoice(InvoiceData d, {String layoutId = 'classique', String? des
       [d.withVat ? 'Total TTC' : 'Total', formatMoney(d.totalTtc * (k == BillKind.avoir ? -1 : 1), cur)],
       if (k == BillKind.acompte) ['Acompte demandé (${_num(d.depositPercent)} %)', formatMoney(d.deposit, cur)],
     ];
-    final totTable = TableBlock(borders: true, cells: [
+    final totTable = TableBlock(borders: borders, cells: [
       for (var i = 0; i < tot.length; i++)
         [
           _c(' '),
@@ -378,7 +379,7 @@ DocModel buildInvoice(InvoiceData d, {String layoutId = 'classique', String? des
   // Coordonnées bancaires
   final b = d.bank;
   if (k.hasPrices && b != null && !b.isEmpty) {
-    blocks.add(_p('COORDONNÉES BANCAIRES POUR LE RÈGLEMENT', bold: true, size: bankFocus ? 11 : 9.5, color: c2, after: 4, before: 4));
+    blocks.add(_p('COORDONNÉES BANCAIRES POUR LE RÈGLEMENT', bold: true, size: bankFocus ? 11 : 9.5, color: c2, after: 4, before: 4, section: true));
     final rowsBank = <List<String>>[
       ['Banque', b.bank],
       ['Titulaire du compte', b.holder],
@@ -388,7 +389,7 @@ DocModel buildInvoice(InvoiceData d, {String layoutId = 'classique', String? des
       ['IBAN', b.iban],
       ['BIC / SWIFT', b.bic],
     ].where((r) => r[1].trim().isNotEmpty).toList();
-    final bt = TableBlock(borders: true, cells: [
+    final bt = TableBlock(borders: borders, cells: [
       for (final r in rowsBank) [_c(r[0], bold: true, size: 9.5, color: c1), _c(r[1], bold: true, size: bankFocus ? 11 : 10)]
     ]);
     bt.weights = [0.32, 0.68];
@@ -398,7 +399,7 @@ DocModel buildInvoice(InvoiceData d, {String layoutId = 'classique', String? des
   }
 
   if (d.notes.trim().isNotEmpty) {
-    blocks.add(_p('CONDITIONS ET REMARQUES', bold: true, size: 9.5, color: c2, after: 3, before: 4));
+    blocks.add(_p('CONDITIONS ET REMARQUES', bold: true, size: 9.5, color: c2, after: 3, before: 4, section: true));
     for (final line in d.notes.split('\n')) {
       if (line.trim().isNotEmpty) blocks.add(_p(line.trim(), size: 9.5, align: ParaAlign.justify, after: 3));
     }
@@ -535,7 +536,7 @@ DocModel buildTransferOrder(TransferData d, {String layoutId = 'standard', Strin
 
   // Bénéficiaires
   if (d.kind == TransferKind.groupe) {
-    blocks.add(_p('BÉNÉFICIAIRES', bold: true, size: 9.5, color: c2, after: 3));
+    blocks.add(_p('BÉNÉFICIAIRES', bold: true, size: 9.5, color: c2, after: 3, section: true));
     final t = TableBlock(borders: true, cells: [
       [for (final s in ['N°', 'Bénéficiaire', 'Banque', 'Compte / RIB', 'Motif', 'Montant']) _c(s, bold: true, color: c1, size: 9.5)]
     ]);
@@ -556,7 +557,7 @@ DocModel buildTransferOrder(TransferData d, {String layoutId = 'standard', Strin
     blocks.add(t);
   } else {
     final b = d.beneficiaries.isEmpty ? Beneficiary() : d.beneficiaries.first;
-    blocks.add(_p('BÉNÉFICIAIRE', bold: true, size: 9.5, color: c2, after: 3));
+    blocks.add(_p('BÉNÉFICIAIRE', bold: true, size: 9.5, color: c2, after: 3, section: true));
     final rowsB = <List<String>>[
       ['Nom du bénéficiaire', b.name],
       ['Banque du bénéficiaire', b.bank],
@@ -575,7 +576,7 @@ DocModel buildTransferOrder(TransferData d, {String layoutId = 'standard', Strin
   // Montant et conditions
   final amount = d.kind == TransferKind.groupe ? d.total : (d.beneficiaries.isEmpty ? 0.0 : d.beneficiaries.first.amount);
   final reason = d.kind == TransferKind.groupe ? '' : (d.beneficiaries.isEmpty ? '' : d.beneficiaries.first.reason);
-  blocks.add(_p('MONTANT ET CONDITIONS', bold: true, size: 9.5, color: c2, after: 3));
+  blocks.add(_p('MONTANT ET CONDITIONS', bold: true, size: 9.5, color: c2, after: 3, section: true));
   final cond = <List<String>>[
     ['Montant en chiffres', amount == 0 ? ' ' : formatMoney(amount, cur)],
     ['Montant en lettres', amount == 0 ? ' ' : moneyInWords(amount, cur)],
