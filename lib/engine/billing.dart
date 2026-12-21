@@ -1,4 +1,6 @@
+import '../core/ids.dart';
 import 'design.dart';
+import 'elements.dart';
 import 'model.dart';
 
 // ---------------------------------------------------------------------------
@@ -613,3 +615,25 @@ DocModel buildTransferOrder(TransferData d, {String layoutId = 'standard', Strin
   applyDesign(model, designId ?? lay.designId, pal.id);
   return model;
 }
+
+/// Place le logo de l'entreprise en haut à droite de la première page.
+/// C'est un élément libre : il se déplace, se redimensionne, se remplace ou se supprime dans l'éditeur.
+void attachBillingLogo(DocModel m, String? assetId) {
+  m.elements.removeWhere((e) => e.name == kBillingLogoName);
+  if (assetId == null) return;
+  final s = m.setup;
+  const w = 96.0, h = 64.0;
+  m.elements.add(DocElement(
+      id: newId(),
+      kind: ElementKind.image,
+      assetId: assetId,
+      name: kBillingLogoName,
+      x: s.pageWidth - s.marginRight - w,
+      y: s.marginTop,
+      w: w,
+      h: h,
+      front: true,
+      scope: PageScope.first));
+}
+
+const kBillingLogoName = 'Logo de l’entreprise';

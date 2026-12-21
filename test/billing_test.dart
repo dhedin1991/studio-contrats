@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:studio_contrats/engine/elements.dart';
 import 'package:studio_contrats/engine/billing.dart';
 import 'package:studio_contrats/engine/layout.dart';
 import 'package:studio_contrats/engine/model.dart';
@@ -130,5 +131,22 @@ void main() {
     back.addColumn();
     expect(back.weights, isNull);
     expect(back.fractions.length, 4);
+  });
+
+  test('Logo : ajouté en élément libre sur la première page, remplaçable et retirable', () {
+    final m = buildInvoice(data(BillKind.facture));
+    attachBillingLogo(m, 'logo-1');
+    expect(m.elements.where((e) => e.name == kBillingLogoName).length, 1);
+    final e = m.elements.first;
+    expect(e.assetId, 'logo-1');
+    expect(e.scope, PageScope.first);
+    expect(e.locked, isFalse);
+    attachBillingLogo(m, 'logo-2');
+    expect(m.elements.length, 1);
+    expect(m.elements.first.assetId, 'logo-2');
+    final back = DocModel.fromJsonString(m.toJsonString());
+    expect(back.elements.single.assetId, 'logo-2');
+    attachBillingLogo(m, null);
+    expect(m.elements, isEmpty);
   });
 }

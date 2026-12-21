@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -11,6 +12,7 @@ import '../../engine/model.dart';
 import '../templates/page_thumb.dart';
 import '../templates/templates_page.dart' show createDocumentFrom;
 import 'billing_profile.dart';
+import 'logo_card.dart';
 import 'invoice_wizard.dart' show todayFr;
 
 class _BenCtl {
@@ -57,6 +59,8 @@ class _TransferWizardState extends ConsumerState<TransferWizard> {
   final _dBank = TextEditingController(), _dAgency = TextEditingController(), _dHolder = TextEditingController(), _dNumber = TextEditingController(), _dRib = TextEditingController(), _dIban = TextEditingController(), _dBic = TextEditingController();
   final List<_BenCtl> _bens = [_BenCtl()];
   Timer? _debounce;
+  String? _logoId;
+  final Map<String, ui.Image> _images = {};
   DocModel? _model;
 
   List<TextEditingController> get _all => [_number, _date, _place, _exec, _end, _country, _instructions, _oName, _oAddr, _oPhone, _dBank, _dAgency, _dHolder, _dNumber, _dRib, _dIban, _dBic];
@@ -78,10 +82,14 @@ class _TransferWizardState extends ConsumerState<TransferWizard> {
   Future<void> _init() async {
     final store = BillingStore(ref.read(databaseProvider));
     final p = await store.load();
+    ui.Image? logoImg;
+    if (p.logoAssetId != null) logoImg = await ref.read(assetImageProvider(p.logoAssetId!).future);
     final n = await store.nextNumber('VIR');
     if (!mounted) return;
     setState(() {
       _profile = p;
+      _logoId = p.logoAssetId;
+      if (logoImg != null) _images[p.logoAssetId!] = logoImg;
       _currency = p.currency;
       _oName.text = p.issuer.name;
       _oAddr.text = p.issuer.address;
@@ -160,6 +168,7 @@ class _TransferWizardState extends ConsumerState<TransferWizard> {
 
   void _rebuild() {
     _model = buildTransferOrder(_data(), layoutId: _layout, paletteId: _palette);
+    attachBillingLogo(_model!, _logoId);
   }
 
   Future<void> _create() async {
@@ -175,11 +184,14 @@ class _TransferWizardState extends ConsumerState<TransferWizard> {
       if (!b.isEmpty && !_profile.banks.any((x) => x.iban == b.iban && x.accountNumber == b.accountNumber && x.rib == b.rib)) {
         _profile.banks.insert(0, b);
       }
+      _profile.logoAssetId = _logoId;
       await store.save(_profile);
     }
     await store.consumeNumber('VIR', data.number);
     if (!mounted) return;
-    final content = (_model ?? buildTransferOrder(data, layoutId: _layout, paletteId: _palette)).toJsonString();
+    final fm = _model ?? buildTransferOrder(data, layoutId: _layout, paletteId: _palette);
+    attachBillingLogo(fm, _logoId);
+    final content = fm.toJsonString();
     Navigator.of(context).pop();
     await createDocumentFrom(ref, title: title, category: 'virement', content: content);
   }
@@ -285,6 +297,15 @@ class _TransferWizardState extends ConsumerState<TransferWizard> {
         title: 'Modèle de l’ordre',
         icon: Icons.palette_outlined,
         children: [_layoutPicker(), const SizedBox(height: 10), _palettePicker()],
+      ),
+      BillingLogoCard(
+        assetId: _logoId,
+        image: _logoId == null ? null : _images[_logoId],
+        onChanged: (id, img) => setState(() {
+          _logoId = id;
+          if (id != null && img != null) _images[id] = img;
+          _rebuild();
+        }),
       ),
       FormCard(
         title: 'Donneur d’ordre',
@@ -434,7 +455,7 @@ class _TransferWizardState extends ConsumerState<TransferWizard> {
         color: Theme.of(context).colorScheme.surfaceContainerHighest,
         alignment: Alignment.topCenter,
         padding: const EdgeInsets.all(16),
-        child: SingleChildScrollView(child: _model == null ? const SizedBox.shrink() : PageThumb(model: _model!, width: width)),
+        child: SingleChildScrollView(child: _model == null ? const SizedBox.shrink() : PageThumb(model: _model!, width: width, images: _images)),
       );
 
   @override
