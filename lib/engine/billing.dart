@@ -286,7 +286,7 @@ DocModel buildInvoice(InvoiceData d, {String layoutId = 'classique', String? des
 
   // Émetteur / client
   List<TextRun> label(String s) => _c(s, bold: true, size: 9, color: c2);
-  List<List<TextRun>> partyRows(BillParty a, BillParty b, String la, String lb) => [
+  List<List<List<TextRun>>> partyRows(BillParty a, BillParty b, String la, String lb) => [
         [label(la), label(lb)],
         [_c(_orBlank(a.name, '—'), bold: true, size: 11), _c(_orBlank(b.name, '—'), bold: true, size: 11)],
         [_c(_orBlank(a.address, ' ')), _c(_orBlank(b.address, ' '))],
