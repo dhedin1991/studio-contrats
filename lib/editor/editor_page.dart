@@ -181,7 +181,7 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
         final preview = PagePreview(layout: layout, zoom: _zoom, doc: doc, images: images);
         return Column(
           children: [
-            EditorToolbar(doc: doc),
+            EditorToolbar(doc: doc, onOpenLayers: () => _openLayers(wide, images)),
             const Divider(height: 1),
             Expanded(
               child: wide
@@ -255,6 +255,21 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
     return map;
   }
 
+  void _openLayers(bool wide, Map<String, ui.Image> images) {
+    if (wide) {
+      setState(() => _showPanel = !_showPanel);
+    } else {
+      showModalBottomSheet<void>(
+        context: context,
+        isScrollControlled: true,
+        builder: (_) => SizedBox(
+          height: MediaQuery.sizeOf(context).height * 0.75,
+          child: ElementsPanel(doc: doc, images: images),
+        ),
+      );
+    }
+  }
+
   Widget _statusBar(LayoutResult layout, bool wide, DocController doc, Map<String, ui.Image> images) {
     final scheme = Theme.of(context).colorScheme;
     // Sur téléphone : boutons réduits à leur icône (l'étiquette reste en info-bulle).
@@ -275,20 +290,7 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
             ),
           ),
           bar(Icons.ios_share, 'Exporter', () => showExportDialog(context, doc, _title)),
-          bar(Icons.layers_outlined, 'Calques', () {
-              if (wide) {
-                setState(() => _showPanel = !_showPanel);
-              } else {
-                showModalBottomSheet<void>(
-                  context: context,
-                  isScrollControlled: true,
-                  builder: (_) => SizedBox(
-                    height: MediaQuery.sizeOf(context).height * 0.75,
-                    child: ElementsPanel(doc: doc, images: images),
-                  ),
-                );
-              }
-          }),
+          bar(Icons.layers_outlined, 'Calques', () => _openLayers(wide, images)),
           PopupMenuButton<String>(
             tooltip: 'Champs, assistant, modèle',
             onSelected: (v) async {

@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../engine/elements.dart';
 import '../engine/model.dart';
+import '../features/assets/asset_picker.dart';
+import '../features/signatures/signature_insert.dart';
 import 'doc_controller.dart';
 
 const _palette = <int>[
@@ -21,9 +24,12 @@ const _mmPerPt = 25.4 / 72;
 String _sizeLabel(double s) => s == s.roundToDouble() ? s.toInt().toString() : s.toString();
 
 class EditorToolbar extends StatelessWidget {
-  const EditorToolbar({super.key, required this.doc});
+  const EditorToolbar({super.key, required this.doc, this.onOpenLayers});
 
   final DocController doc;
+
+  /// Ouvre le panneau Calques (fonds, filigranes, en-tête, réglages fins).
+  final VoidCallback? onOpenLayers;
 
   @override
   Widget build(BuildContext context) {
@@ -169,6 +175,13 @@ class EditorToolbar extends StatelessWidget {
                   icon: const Icon(Icons.add_box_outlined, size: 20),
                   onSelected: (v) => _insert(context, v),
                   itemBuilder: (_) => [
+                    const PopupMenuItem(value: 'image', child: ListTile(dense: true, leading: Icon(Icons.image_outlined), title: Text('Image…'))),
+                    const PopupMenuItem(value: 'logo', child: ListTile(dense: true, leading: Icon(Icons.badge_outlined), title: Text('Logo…'))),
+                    const PopupMenuItem(value: 'stamp', child: ListTile(dense: true, leading: Icon(Icons.approval_outlined), title: Text('Cachet…'))),
+                    const PopupMenuItem(value: 'signature', child: ListTile(dense: true, leading: Icon(Icons.draw_outlined), title: Text('Signature…'))),
+                    if (onOpenLayers != null)
+                      PopupMenuItem(value: 'layers', child: ListTile(dense: true, leading: Icon(Icons.layers_outlined), title: Text('Fonds, filigranes, en-tête…'))),
+                    const PopupMenuDivider(),
                     const PopupMenuItem(value: 'pagebreak', child: Text('Saut de page')),
                     const PopupMenuItem(value: 'table', child: Text('Tableau…')),
                     if (doc.activeTable != null) ...const [
@@ -249,6 +262,21 @@ class EditorToolbar extends StatelessWidget {
 
   Future<void> _insert(BuildContext context, String v) async {
     switch (v) {
+      case 'image':
+      case 'logo':
+        final logo = v == 'logo';
+        final a = await pickAsset(context,
+            initialKind: logo ? 'logo' : 'image', title: logo ? 'Insérer un logo' : 'Insérer une image');
+        if (a == null) return;
+        doc.addImage(a.id, a.aspect, slot: logo ? Slot.topLeft : Slot.center, width: logo ? 100 : 220, name: a.name);
+      case 'stamp':
+        final a = await pickAsset(context, initialKind: 'stamp', title: 'Insérer un cachet');
+        if (a == null) return;
+        doc.addImage(a.id, a.aspect, slot: Slot.bottomRight, width: 130, front: true, name: a.name);
+      case 'signature':
+        await showSignatureInsert(context, doc);
+      case 'layers':
+        onOpenLayers?.call();
       case 'pagebreak':
         doc.insertPageBreak();
       case 'table':
