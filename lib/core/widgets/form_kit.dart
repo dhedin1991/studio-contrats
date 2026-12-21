@@ -256,15 +256,16 @@ class FormCard extends ConsumerWidget {
     if (style == FormStyle.compact) {
       return Padding(padding: const EdgeInsets.only(bottom: 14), child: body);
     }
-    return Container(
-      margin: const EdgeInsets.only(bottom: 14),
-      padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: Material(
         color: scheme.surfaceContainerLow,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(14),
+          side: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.6)),
+        ),
+        child: Padding(padding: const EdgeInsets.all(16), child: body),
       ),
-      child: body,
     );
   }
 }
