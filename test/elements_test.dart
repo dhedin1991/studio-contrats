@@ -80,7 +80,7 @@ void main() {
     final y0 = base.pages.first.whereType<PlacedText>().first.rect.top;
     final doc = DocModel(
       blocks: [para('Bonjour')],
-      header: HeaderConfig(enabled: true, company: 'ACME', address: '1 rue X', phone: '01', email: 'a@b.c', refs: 'RCCM 123', logoAssetId: 'l'),
+      header: HeaderConfig(enabled: true, company: 'ACME', address: '1 rue X', phone: '01', email: 'a@b.c', refs: 'SIRET 123', logoAssetId: 'l'),
     );
     final r = paginate(doc);
     final y1 = r.pages.first.whereType<PlacedText>().first.rect.top;

@@ -62,16 +62,16 @@ class Currency {
 }
 
 const kCurrencies = <Currency>[
-  Currency('XOF', 'FCFA', 'francs CFA', 'franc CFA', 0, 'centimes'),
   Currency('EUR', '€', 'euros', 'euro', 2, 'centimes'),
+  Currency('GBP', '£', 'livres sterling', 'livre sterling', 2, 'pence'),
+  Currency('CHF', 'CHF', 'francs suisses', 'franc suisse', 2, 'centimes'),
   Currency('USD', '\$', 'dollars', 'dollar', 2, 'cents'),
-  Currency('MAD', 'MAD', 'dirhams', 'dirham', 2, 'centimes'),
-  Currency('GNF', 'GNF', 'francs guinéens', 'franc guinéen', 0, 'centimes'),
+  Currency('CAD', 'CAD', 'dollars canadiens', 'dollar canadien', 2, 'cents'),
 ];
 
 Currency currencyByCode(String? code) => kCurrencies.firstWhere((c) => c.code == code, orElse: () => kCurrencies.first);
 
-/// Somme en toutes lettres : « Cinq cent mille francs CFA ».
+/// Somme en toutes lettres : « Cinq cent mille euros ».
 String moneyInWords(double amount, Currency cur) {
   final neg = amount < 0;
   final v = amount.abs();
@@ -193,7 +193,7 @@ class InvoiceData {
     BillParty? issuer,
     BillParty? client,
     List<BillLine>? lines,
-    this.currency = 'XOF',
+    this.currency = 'EUR',
     this.withVat = true,
     this.discountPercent = 0,
     this.depositPercent = 30,
@@ -472,7 +472,7 @@ class TransferData {
     BillParty? orderer,
     BankAccount? debit,
     List<Beneficiary>? beneficiaries,
-    this.currency = 'XOF',
+    this.currency = 'EUR',
     this.fees = 'SHA',
     this.frequency = 'Mensuelle',
     this.endDate = '',

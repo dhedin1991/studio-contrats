@@ -19,7 +19,7 @@ const _known = <String, (String, String, String)>{
   'lieu': ('Lieu de signature', 'Lieu et date', 'Ville'),
   'numero_contrat': ('Numéro du contrat', 'Lieu et date', 'Ex. : 2026-001'),
   'reference': ('Référence', 'Lieu et date', ''),
-  'montant': ('Montant', 'Montants', 'Ex. : 500 000 FCFA'),
+  'montant': ('Montant', 'Montants', 'Ex. : 5 000 €'),
   'montant_en_lettres': ('Montant en toutes lettres', 'Montants', ''),
   'montant_echeance': ('Montant de chaque échéance', 'Montants', ''),
   'taux_interet': ('Taux d’intérêt annuel (%)', 'Montants', 'Ex. : 8'),
@@ -52,7 +52,7 @@ FieldInfo fieldInfo(String key, [List<String> roles = const []]) {
     final (label, hint) = switch (m.group(1)!) {
       'partie' => ('$role — nom complet ou raison sociale', ''),
       'adresse_partie' => ('$role — adresse', 'Rue, ville, pays'),
-      'id_partie' => ('$role — identification', 'IFU, RCCM, pièce d’identité…'),
+      'id_partie' => ('$role — identification', 'SIRET, n° de TVA, pièce d’identité…'),
       _ => ('$role — téléphone ou e-mail', ''),
     };
     return FieldInfo(key, label, 'Les parties', hint: hint);

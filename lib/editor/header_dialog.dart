@@ -244,7 +244,7 @@ class _HeaderEditorState extends ConsumerState<_HeaderEditor> {
             _field(_address, 'Adresse'),
             _field(_phone, 'Téléphone'),
             _field(_email, 'E-mail'),
-            _field(_refs, 'Références professionnelles (RCCM, IFU…)'),
+            _field(_refs, 'Références professionnelles (SIRET, n° de TVA…)'),
             Row(children: [
               OutlinedButton.icon(
                 onPressed: () async {

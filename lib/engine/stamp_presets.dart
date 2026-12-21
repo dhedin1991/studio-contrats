@@ -22,13 +22,13 @@ StampText _t(String text, double size,
 final List<StampPreset> kStampPresets = [
   StampPreset('rond-officiel', 'Rond officiel', () => StampSpec(shape: StampShape.circle, colorValue: _blue, texts: [
         _t('NOM DE L’ENTREPRISE', 17, mode: TextMode.arcTop, spacing: 2),
-        _t('VILLE — PAYS', 15, mode: TextMode.arcBottom, spacing: 3),
+        _t('VILLE · PAYS', 15, mode: TextMode.arcBottom, spacing: 3),
         _t('DIRECTION', 20, dy: -8),
-        _t('RCCM N° 0000', 12, dy: 14, bold: false),
+        _t('SIRET 000 000 000 00018', 12, dy: 14, bold: false),
       ])),
   StampPreset('rond-logo', 'Rond avec logo', () => StampSpec(shape: StampShape.circle, colorValue: _black, logoScale: 0.4, texts: [
         _t('NOM DE L’ENTREPRISE', 16, mode: TextMode.arcTop, spacing: 2),
-        _t('VILLE — PAYS', 14, mode: TextMode.arcBottom, spacing: 3),
+        _t('VILLE · PAYS', 14, mode: TextMode.arcBottom, spacing: 3),
       ])),
   StampPreset('rond-simple', 'Rond sobre', () => StampSpec(shape: StampShape.circle, colorValue: _blue, doubleBorder: false, border: 3, texts: [
         _t('VOTRE ENTREPRISE', 20, dy: -14),

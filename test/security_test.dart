@@ -38,12 +38,12 @@ void main() {
 
   test('activation, connexion correcte et incorrecte', () async {
     final s = make();
-    await s.setCredentials('Marlene', 'secret123');
+    await s.setCredentials('Alice', 'secret123');
     final cfg = await s.load();
     expect(cfg.configured, isTrue);
-    expect(cfg.username, 'Marlene');
-    expect(await s.verify('marlene', 'secret123'), LoginResult.ok);
-    expect(await s.verify('Marlene', 'faux'), LoginResult.wrong);
+    expect(cfg.username, 'Alice');
+    expect(await s.verify('alice', 'secret123'), LoginResult.ok);
+    expect(await s.verify('Alice', 'faux'), LoginResult.wrong);
     expect(await s.verify('autre', 'secret123'), LoginResult.wrong);
     // le mot de passe n'est pas stocké en clair
     expect(await db.getSetting('sec_hash'), isNot(contains('secret123')));
@@ -51,20 +51,20 @@ void main() {
 
   test('blocage après 5 erreurs puis déblocage au bout de 30 s', () async {
     final s = make();
-    await s.setCredentials('marlene', 'secret123');
+    await s.setCredentials('alice', 'secret123');
     for (var i = 0; i < 4; i++) {
-      expect(await s.verify('marlene', 'x'), LoginResult.wrong);
+      expect(await s.verify('alice', 'x'), LoginResult.wrong);
     }
-    expect(await s.verify('marlene', 'x'), LoginResult.lockedOut);
-    expect(await s.verify('marlene', 'secret123'), LoginResult.lockedOut);
+    expect(await s.verify('alice', 'x'), LoginResult.lockedOut);
+    expect(await s.verify('alice', 'secret123'), LoginResult.lockedOut);
     clock = clock.add(const Duration(seconds: 31));
-    expect(await s.verify('marlene', 'secret123'), LoginResult.ok);
+    expect(await s.verify('alice', 'secret123'), LoginResult.ok);
   });
 
   test('changement de mot de passe et désactivation', () async {
     final s = make();
-    await s.setCredentials('marlene', 'ancien1');
-    await s.setCredentials('marlene', 'nouveau1');
+    await s.setCredentials('alice', 'ancien1');
+    await s.setCredentials('alice', 'nouveau1');
     expect(await s.verifyPassword('ancien1'), isFalse);
     expect(await s.verifyPassword('nouveau1'), isTrue);
     await s.removeCredentials();

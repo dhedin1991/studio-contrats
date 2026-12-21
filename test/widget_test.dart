@@ -56,7 +56,7 @@ void main() {
     final db = (await tester.runAsync(() => AppDatabase.open(
         factory: databaseFactoryFfi, path: inMemoryDatabasePath)))!;
     final svc = SecurityService(db, iterations: 20);
-    await tester.runAsync(() => svc.setCredentials('marlene', 'secret123'));
+    await tester.runAsync(() => svc.setCredentials('alice', 'secret123'));
     final cfg = await tester.runAsync(svc.load);
 
     await tester.pumpWidget(ProviderScope(

@@ -171,7 +171,7 @@ class StampSpec {
   /// Modèle de départ : cachet circulaire d'entreprise.
   factory StampSpec.starter() => StampSpec(texts: [
         StampText(text: 'MON ENTREPRISE', size: 20, spacing: 2, mode: TextMode.arcTop),
-        StampText(text: 'COTONOU · BÉNIN', size: 15, spacing: 2, mode: TextMode.arcBottom),
+        StampText(text: 'VOTRE VILLE · PAYS', size: 15, spacing: 2, mode: TextMode.arcBottom),
         StampText(text: 'DIRECTION', size: 18, mode: TextMode.straight),
       ]);
 }

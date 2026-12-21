@@ -5,7 +5,7 @@ import '../../engine/billing.dart';
 
 /// Mes coordonnées (émetteur), mes comptes bancaires et la numérotation, conservés sur l'appareil.
 class BillingProfile {
-  BillingProfile({BillParty? issuer, List<BankAccount>? banks, this.currency = 'XOF', this.vat = 18, this.withVat = true})
+  BillingProfile({BillParty? issuer, List<BankAccount>? banks, this.currency = 'EUR', this.vat = 20, this.withVat = true})
       : issuer = issuer ?? BillParty(),
         banks = banks ?? [];
 
@@ -26,8 +26,8 @@ class BillingProfile {
   factory BillingProfile.fromJson(Map<String, Object?> m) => BillingProfile(
         issuer: m['issuer'] is Map ? BillParty.fromJson((m['issuer'] as Map).cast<String, Object?>()) : null,
         banks: [for (final b in (m['banks'] as List? ?? const [])) BankAccount.fromJson((b as Map).cast<String, Object?>())],
-        currency: (m['currency'] as String?) ?? 'XOF',
-        vat: ((m['vat'] as num?) ?? 18).toDouble(),
+        currency: (m['currency'] as String?) ?? 'EUR',
+        vat: ((m['vat'] as num?) ?? 20).toDouble(),
         withVat: m['withVat'] != false,
       );
 }

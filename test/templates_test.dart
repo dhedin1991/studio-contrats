@@ -70,20 +70,20 @@ void main() {
   test('Champs : remplacés dans l’aperçu, visibles tant qu’ils sont vides, modèle d’origine intact', () {
     final m = buildTemplate(templateById('pret-particuliers')!, now: DateTime(2026, 12, 9));
     expect(m.fieldKeys, contains('montant'));
-    m.fields['montant'] = '500 000 FCFA';
+    m.fields['montant'] = '5 000 €';
     m.fields['partie_1'] = 'Marlène A.';
     final r = m.resolved();
-    expect(r.plainText, contains('500 000 FCFA'));
+    expect(r.plainText, contains('5 000 €'));
     final parties = r.blocks.whereType<TableBlock>().first;
     expect(parties.cells[1][0].first.text, 'Marlène A.');
     expect(parties.cells[1][1].first.text, '{{partie_2}}'); // non renseigné : reste visible
     expect(m.plainText, contains('{{montant}}')); // le texte du document n'est pas modifié
     expect(DocModel.fieldKey('  Nom du Client '), 'nom_du_client');
-    expect(m.substitute('{{ Montant }}'), '500 000 FCFA');
+    expect(m.substitute('{{ Montant }}'), '5 000 €');
     // l'aperçu paginé utilise bien les valeurs
     expect(paginate(m).pageCount, greaterThanOrEqualTo(1));
     // les valeurs survivent à l'enregistrement
-    expect(DocModel.fromJsonString(m.toJsonString()).fields['montant'], '500 000 FCFA');
+    expect(DocModel.fromJsonString(m.toJsonString()).fields['montant'], '5 000 €');
   });
 
   test('Assistant : détecte, ne modifie rien seul, corrige à la demande', () {

@@ -15,7 +15,7 @@ import 'billing_profile.dart';
 String todayFr() => formatDateFr(DateTime.now());
 
 class _LineCtl {
-  _LineCtl({String ref = '', String label = '', String qty = '1', String price = '', String vat = '18'})
+  _LineCtl({String ref = '', String label = '', String qty = '1', String price = '', String vat = '20'})
       : ref = TextEditingController(text: ref),
         label = TextEditingController(text: label),
         qty = TextEditingController(text: qty),
@@ -41,7 +41,7 @@ class _InvoiceWizardState extends ConsumerState<InvoiceWizard> {
   late final BillKind kind = widget.kind;
   String _layout = 'classique';
   String _palette = 'marine';
-  String _currency = 'XOF';
+  String _currency = 'EUR';
   bool _withVat = true;
   BillingProfile _profile = BillingProfile();
   bool _loaded = false;
@@ -397,7 +397,7 @@ class _InvoiceWizardState extends ConsumerState<InvoiceWizard> {
             _f(_iAddr, 'Adresse', icon: Icons.place_outlined, multi: true),
             _f(_iPhone, 'Téléphone', icon: Icons.phone_outlined, kb: TextInputType.phone),
             _f(_iMail, 'E-mail', icon: Icons.mail_outline, kb: TextInputType.emailAddress),
-            _f(_iTax, 'N° d’identification (IFU, RCCM, NIF…)', icon: Icons.tag),
+            _f(_iTax, 'N° d’identification (SIRET, n° de TVA…)', icon: Icons.tag),
           ]),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,
@@ -454,7 +454,7 @@ class _InvoiceWizardState extends ConsumerState<InvoiceWizard> {
               DropdownButton<String>(
                 value: _currency,
                 onChanged: (v) => setState(() {
-                  _currency = v ?? 'XOF';
+                  _currency = v ?? 'EUR';
                   _rebuild();
                 }),
                 items: [for (final c in kCurrencies) DropdownMenuItem(value: c.code, child: Text('${c.symbol} — ${c.plural}', style: const TextStyle(fontSize: 12.5)))],
@@ -483,7 +483,7 @@ class _InvoiceWizardState extends ConsumerState<InvoiceWizard> {
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
               onPressed: () => setState(() {
-                final l = _LineCtl(vat: _lines.isEmpty ? '18' : _lines.last.vat.text);
+                final l = _LineCtl(vat: _lines.isEmpty ? '20' : _lines.last.vat.text);
                 for (final c in l.all) {
                   c.addListener(_later);
                 }

@@ -73,7 +73,7 @@ void main() {
       final specs = [
         ('Contrat de prêt avec intérêts — M. Adjovi', 'pret-interets', 'prestige', 'marine', 'contrat'),
         ('Contrat de prestation — Refonte site', 'prestation', 'moderne', 'emeraude', 'contrat'),
-        ('Convention de partenariat — Atelier Bénin', 'convention-partenariat', 'institution', 'bordeaux', 'contrat'),
+        ('Convention de partenariat — Atelier Lumière', 'convention-partenariat', 'institution', 'bordeaux', 'contrat'),
         ('Contrat de travail CDD — Assistante', 'cdd', 'classique', 'anthracite', 'contrat'),
         ('Mise en demeure — facture impayée', 'mise-en-demeure', 'minimal', 'royal', 'courrier'),
       ];
@@ -85,17 +85,17 @@ void main() {
         final m = buildTemplate(t, designId: s.$3, paletteId: s.$4, withHeader: true, now: DateTime(2026, 12, 15));
         m.header
           ..enabled = true
-          ..company = 'MARLÈNE & ASSOCIÉS'
-          ..address = '12 rue des Palmiers, Cotonou'
-          ..phone = '+229 01 00 00 00'
-          ..email = 'contact@exemple.bj';
+          ..company = 'DUPONT & ASSOCIÉS'
+          ..address = '12 rue des Lilas, Lyon'
+          ..phone = '+33 1 00 00 00 00'
+          ..email = 'contact@exemple.fr';
         m.fields.addAll({
           'partie_1': 'Marlène A.',
           'partie_2': 'M. Adjovi K.',
-          'adresse_partie_1': '3 avenue du Port, Porto-Novo',
-          'adresse_partie_2': '12 rue des Palmiers, Cotonou',
-          'montant': '500 000 FCFA',
-          'lieu': 'Cotonou',
+          'adresse_partie_1': '3 avenue de la Gare, Bordeaux',
+          'adresse_partie_2': '12 rue des Lilas, Lyon',
+          'montant': '5 000 €',
+          'lieu': 'Lyon',
           'numero_contrat': '2026-014',
         });
         await repo.saveContent(d.id, m.toJsonString());

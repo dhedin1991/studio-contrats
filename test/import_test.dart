@@ -15,7 +15,7 @@ DocModel _model() {
   final h = Paragraph(runs: [const TextRun('Article 1 - Objet', CharStyle())])..applyPreset(ParaPreset.heading2);
   final t = TableBlock.empty(2, 2);
   t.cells[0][0] = [const TextRun('Désignation', TableBlock.cellStyle)];
-  t.cells[1][1] = [const TextRun('1 500 000 FCFA', TableBlock.cellStyle)];
+  t.cells[1][1] = [const TextRun('15 000 €', TableBlock.cellStyle)];
   return DocModel(blocks: [
     title,
     h,
@@ -28,7 +28,7 @@ DocModel _model() {
     Paragraph(list: ListKind.numbered, runs: [const TextRun('Second livrable', CharStyle())]),
     t,
     PageBreakBlock(),
-    Paragraph(runs: [const TextRun('Fait à Cotonou', CharStyle(italic: true))]),
+    Paragraph(runs: [const TextRun('Fait à Lyon', CharStyle(italic: true))]),
   ])
     ..setup.marginLeft = 60;
 }
@@ -50,9 +50,9 @@ void main() {
     expect(paras.firstWhere((p) => p.text == 'Premier livrable').list, ListKind.bullet);
     expect(paras.firstWhere((p) => p.text == 'Second livrable').list, ListKind.numbered);
     final tb = r.model.blocks.whereType<TableBlock>().single;
-    expect(tb.cells[1][1].map((x) => x.text).join(), '1 500 000 FCFA');
+    expect(tb.cells[1][1].map((x) => x.text).join(), '15 000 €');
     expect(r.model.blocks.whereType<PageBreakBlock>().length, 1);
-    expect(paras.last.text, 'Fait à Cotonou');
+    expect(paras.last.text, 'Fait à Lyon');
     expect(r.model.setup.marginLeft, closeTo(60, 1));
     // le document importé s'enregistre et se recharge
     final again = DocModel.fromJsonString(r.model.toJsonString());
@@ -75,7 +75,7 @@ void main() {
     final all = r.model.blocks.whereType<Paragraph>().map((p) => p.text).join(' ');
     expect(all, contains('CONTRAT DE PRESTATION'));
     expect(all, contains('prestataire'));
-    expect(all, contains('Cotonou'));
+    expect(all, contains('Lyon'));
     await expectLater(importFile('vide.pdf', Uint8List.fromList([1, 2, 3])), throwsA(isA<ImportException>()));
   });
 

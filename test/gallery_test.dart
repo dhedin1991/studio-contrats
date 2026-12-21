@@ -56,18 +56,18 @@ void main() {
         final m = buildTemplate(t, designId: d, paletteId: d == 'prestige' ? 'marine' : kPalettes[d.length % kPalettes.length].id, withHeader: true, now: DateTime(2026, 12, 10));
         m.header
           ..enabled = true
-          ..company = 'MARLÈNE & ASSOCIÉS'
-          ..address = '12 rue des Palmiers, Cotonou'
-          ..phone = '+229 01 00 00 00'
-          ..email = 'contact@exemple.bj'
+          ..company = 'DUPONT & ASSOCIÉS'
+          ..address = '12 rue des Lilas, Lyon'
+          ..phone = '+33 1 00 00 00 00'
+          ..email = 'contact@exemple.fr'
           ..template = const {'prestige', 'elegance', 'classique', 'notarial'}.contains(d) ? 1 : 0;
         m.fields.addAll({
           'partie_1': 'Marlène A.',
           'partie_2': 'Société EXEMPLE SARL',
-          'adresse_partie_1': '3 avenue du Port, Porto-Novo',
-          'adresse_partie_2': '12 rue des Palmiers, Cotonou',
-          'montant': '500 000 FCFA',
-          'lieu': 'Cotonou',
+          'adresse_partie_1': '3 avenue de la Gare, Bordeaux',
+          'adresse_partie_2': '12 rue des Lilas, Lyon',
+          'montant': '5 000 €',
+          'lieu': 'Lyon',
           'numero_contrat': '2026-014',
         });
         final layout = paginate(m);
@@ -91,17 +91,17 @@ void main() {
             dueDate: '14/01/2027',
             reference: 'CMD-0456',
             paymentMode: 'Virement bancaire',
-            place: 'Cotonou',
-            issuer: BillParty(name: 'MARLÈNE & ASSOCIÉS SARL', address: '12 rue des Palmiers, Cotonou', phone: '+229 01 00 00 00', email: 'contact@exemple.bj', taxId: 'IFU 3201700000000'),
-            client: BillParty(name: 'Société EXEMPLE SA', address: '3 avenue du Port, Porto-Novo', phone: '+229 02 00 00 00'),
+            place: 'Lyon',
+            issuer: BillParty(name: 'DUPONT & ASSOCIÉS SARL', address: '12 rue des Lilas, Lyon', phone: '+33 1 00 00 00 00', email: 'contact@exemple.fr', taxId: 'SIRET 000 000 000 00018'),
+            client: BillParty(name: 'Société EXEMPLE SA', address: '3 avenue de la Gare, Bordeaux', phone: '+33 1 00 00 00 00'),
             lines: [
               BillLine(ref: 'A01', label: 'Mission de conseil et d’accompagnement', qty: 2, unitPrice: 150000, vat: 18),
               BillLine(ref: 'A02', label: 'Fourniture de matériel informatique', qty: 5, unitPrice: 42000, vat: 18),
               BillLine(ref: 'A03', label: 'Formation du personnel', qty: 1, unitPrice: 90000, vat: 18),
             ],
-            bank: BankAccount(bank: 'Banque Exemple du Bénin', holder: 'MARLÈNE & ASSOCIÉS SARL', agency: 'Cotonou Centre', accountNumber: '0123456789', rib: 'BJ061 01001 0123456789 45', iban: 'BJ66 BJ061 01001 0123456789 45', bic: 'EXAMBJBJ'),
+            bank: BankAccount(bank: 'Banque Exemple', holder: 'DUPONT & ASSOCIÉS SARL', agency: 'Lyon Centre', accountNumber: '0123456789', rib: '30006 00001 12345678901 89', iban: 'FR76 30006 00001 12345678901 89', bic: 'EXAMFRPP'),
             notes: 'Paiement à 30 jours. Pénalité de retard : 1 % par mois.',
-            deliveryAddress: 'Entrepôt de Porto-Novo',
+            deliveryAddress: 'Entrepôt de Bordeaux',
             carrier: 'Transports Express',
             deliveryDate: '16/12/2026',
           );
@@ -119,10 +119,10 @@ void main() {
             kind: k,
             number: 'VIR-2026-007',
             date: '15/12/2026',
-            place: 'Cotonou',
+            place: 'Lyon',
             executionDate: '17/12/2026',
-            orderer: BillParty(name: 'MARLÈNE & ASSOCIÉS SARL', address: '12 rue des Palmiers, Cotonou', phone: '+229 01 00 00 00'),
-            debit: BankAccount(bank: 'Banque Exemple du Bénin', agency: 'Cotonou Centre', holder: 'MARLÈNE & ASSOCIÉS SARL', accountNumber: '0123456789', rib: 'BJ061 01001 0123456789 45', iban: 'BJ66 BJ061 01001 0123456789 45', bic: 'EXAMBJBJ'),
+            orderer: BillParty(name: 'DUPONT & ASSOCIÉS SARL', address: '12 rue des Lilas, Lyon', phone: '+33 1 00 00 00 00'),
+            debit: BankAccount(bank: 'Banque Exemple', agency: 'Lyon Centre', holder: 'DUPONT & ASSOCIÉS SARL', accountNumber: '0123456789', rib: '30006 00001 12345678901 89', iban: 'FR76 30006 00001 12345678901 89', bic: 'EXAMFRPP'),
             beneficiaries: [
               Beneficiary(name: 'Société EXEMPLE SA', bank: 'Autre Banque', account: 'FR76 3000 6000 0112 3456 7890 189', bic: 'AGRIFRPP', amount: 1250000, reason: 'Règlement facture FAC-2026-014'),
               if (k == TransferKind.groupe) Beneficiary(name: 'Kofi A.', bank: 'Banque X', account: '4455667788', amount: 180000, reason: 'Salaire novembre'),

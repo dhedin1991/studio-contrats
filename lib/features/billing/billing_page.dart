@@ -13,19 +13,19 @@ InvoiceData _sampleInvoice(BillKind k) => InvoiceData(
       number: '${k.prefix}-2026-001',
       date: '15/03/2026',
       dueDate: '14/04/2026',
-      issuer: BillParty(name: 'Société EXEMPLE SARL', address: 'Rue des Entrepreneurs, Cotonou', phone: '+229 01 00 00 00 00', email: 'contact@exemple.bj'),
-      client: BillParty(name: 'Client Modèle', address: 'Avenue de la Marina, Porto-Novo'),
-      lines: [BillLine(ref: 'A01', label: 'Prestation de conseil', qty: 2, unitPrice: 150000, vat: 18), BillLine(ref: 'A02', label: 'Fourniture de matériel', qty: 5, unitPrice: 42000, vat: 18)],
+      issuer: BillParty(name: 'Société EXEMPLE SARL', address: 'Rue des Entrepreneurs, Lyon', phone: '+33 1 00 00 00 00', email: 'contact@exemple.fr'),
+      client: BillParty(name: 'Client Modèle', address: 'Avenue de la Gare, Bordeaux'),
+      lines: [BillLine(ref: 'A01', label: 'Prestation de conseil', qty: 2, unitPrice: 150000, vat: 20), BillLine(ref: 'A02', label: 'Fourniture de matériel', qty: 5, unitPrice: 42000, vat: 20)],
       paymentMode: 'Virement bancaire',
-      bank: BankAccount(bank: 'Banque Exemple', holder: 'Société EXEMPLE SARL', accountNumber: '0123456789', rib: 'BJ00 0000 0000 0123 4567 89'),
+      bank: BankAccount(bank: 'Banque Exemple', holder: 'Société EXEMPLE SARL', accountNumber: '0123456789', rib: '30006 00001 12345678901 89'),
     );
 
 TransferData _sampleTransfer(TransferKind k) => TransferData(
       kind: k,
       number: 'VIR-2026-001',
       date: '15/03/2026',
-      orderer: BillParty(name: 'Société EXEMPLE SARL', address: 'Cotonou'),
-      debit: BankAccount(bank: 'Banque Exemple', accountNumber: '0123456789', rib: 'BJ00 0000 0000 0123 4567 89'),
+      orderer: BillParty(name: 'Société EXEMPLE SARL', address: 'Lyon'),
+      debit: BankAccount(bank: 'Banque Exemple', accountNumber: '0123456789', rib: '30006 00001 12345678901 89'),
       beneficiaries: [
         Beneficiary(name: 'Bénéficiaire Modèle', bank: 'Autre Banque', account: '9876543210', amount: 250000, reason: 'Règlement facture'),
         if (k == TransferKind.groupe) Beneficiary(name: 'Second bénéficiaire', bank: 'Autre Banque', account: '1122334455', amount: 180000, reason: 'Salaire'),

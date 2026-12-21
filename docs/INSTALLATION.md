@@ -1,6 +1,6 @@
 # Installation de Studio Contrats
 
-Téléchargez les fichiers depuis le dépôt GitHub : **Releases ▸ Dernier build** (dépôt privé : connectez-vous d'abord avec le compte dhedin1991).
+Téléchargez les fichiers depuis le dépôt GitHub : **Releases ▸ Dernier build**.
 
 ## Windows
 1. Téléchargez **StudioContrats-Setup.exe** et double-cliquez dessus.

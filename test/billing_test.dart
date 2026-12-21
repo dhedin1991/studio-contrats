@@ -31,13 +31,13 @@ void main() {
   });
 
   test('Montants : mise en forme et somme en lettres', () {
-    final xof = currencyByCode('XOF'), eur = currencyByCode('EUR');
-    expect(formatMoney(1250000, xof), '1\u00A0250\u00A0000\u00A0FCFA');
+    final eur = currencyByCode('EUR'), chf = currencyByCode('CHF');
+    expect(formatMoney(1250000, eur), '1\u00A0250\u00A0000,00\u00A0€');
     expect(formatMoney(1234.5, eur, symbol: false), '1\u00A0234,50');
-    expect(moneyInWords(500000, xof), 'Cinq cent mille francs CFA');
+    expect(moneyInWords(500000, chf), 'Cinq cent mille francs suisses');
     expect(moneyInWords(1, eur), 'Un euro');
     expect(moneyInWords(12.5, eur), 'Douze euros et cinquante centimes');
-    expect(parseAmount('1 250 000 FCFA'), 1250000);
+    expect(parseAmount('1 250 000 €'), 1250000);
     expect(parseAmount('12,5'), 12.5);
   });
 
@@ -46,12 +46,12 @@ void main() {
         number: 'FAC-2026-001',
         date: '15/03/2026',
         dueDate: '14/04/2026',
-        issuer: BillParty(name: 'Société EXEMPLE SARL', address: 'Cotonou', phone: '01', email: 'a@b.c', taxId: '123'),
-        client: BillParty(name: 'Client', address: 'Porto-Novo'),
+        issuer: BillParty(name: 'Société EXEMPLE SARL', address: 'Lyon', phone: '01', email: 'a@b.c', taxId: '123'),
+        client: BillParty(name: 'Client', address: 'Bordeaux'),
         lines: [BillLine(label: 'Conseil', qty: 2, unitPrice: 150000, vat: 18), BillLine(label: 'Matériel', qty: 5, unitPrice: 42000, vat: 18)],
-        bank: BankAccount(bank: 'Banque Exemple', holder: 'Société EXEMPLE', accountNumber: '0123', rib: 'BJ00 1234', iban: 'BJ66 0000', bic: 'EXAMBJBJ'),
+        bank: BankAccount(bank: 'Banque Exemple', holder: 'Société EXEMPLE', accountNumber: '0123', rib: '30006 00001', iban: 'FR76 0000', bic: 'EXAMFRPP'),
         notes: 'Paiement à 30 jours.\nPénalité de retard : 1 % par mois.',
-        deliveryAddress: 'Cotonou',
+        deliveryAddress: 'Lyon',
         carrier: 'Transports Express',
         discountPercent: 10,
       );
@@ -86,10 +86,10 @@ void main() {
     final m = buildInvoice(data(BillKind.facture));
     final all = m.blocks.whereType<TableBlock>().expand((t) => t.cells).expand((r) => r).map((c) => c.map((x) => x.text).join()).join(' | ');
     expect(all, contains('541\u00A0620'));
-    expect(all, contains('BJ66 0000'));
+    expect(all, contains('FR76 0000'));
     expect(all, contains('Banque Exemple'));
     final words = m.blocks.whereType<Paragraph>().map((p) => p.text).join(' ');
-    expect(words, contains('Cinq cent quarante et un mille six cent vingt francs CFA'));
+    expect(words, contains('Cinq cent quarante et un mille six cent vingt euros'));
     // un bon de livraison n'affiche aucun prix
     final bl = buildInvoice(data(BillKind.bonLivraison));
     final blText = bl.blocks.whereType<TableBlock>().expand((t) => t.cells).expand((r) => r).map((c) => c.map((x) => x.text).join()).join(' | ');
@@ -105,8 +105,8 @@ void main() {
           kind: k,
           number: 'VIR-2026-001',
           date: '15/03/2026',
-          orderer: BillParty(name: 'Société EXEMPLE', address: 'Cotonou'),
-          debit: BankAccount(bank: 'Banque Exemple', accountNumber: '0123', rib: 'BJ00', iban: 'BJ66', bic: 'EXAMBJBJ'),
+          orderer: BillParty(name: 'Société EXEMPLE', address: 'Lyon'),
+          debit: BankAccount(bank: 'Banque Exemple', accountNumber: '0123', rib: '30006', iban: 'FR76', bic: 'EXAMFRPP'),
           beneficiaries: [Beneficiary(name: 'Bénéficiaire A', bank: 'B', account: '999', amount: 250000, reason: 'Facture'), if (k == TransferKind.groupe) Beneficiary(name: 'Bénéficiaire B', amount: 100000)],
           country: 'France',
         );
@@ -115,7 +115,7 @@ void main() {
         final text = m.blocks.whereType<Paragraph>().map((p) => p.text).join(' ');
         expect(text, contains('ORDRE DE VIREMENT'));
         final tables = m.blocks.whereType<TableBlock>().expand((t) => t.cells).expand((r) => r).map((c) => c.map((x) => x.text).join()).join(' | ');
-        expect(tables, contains(k == TransferKind.groupe ? '350\u00A0000' : 'Deux cent cinquante mille francs CFA'));
+        expect(tables, contains(k == TransferKind.groupe ? '350\u00A0000' : 'Deux cent cinquante mille euros'));
         if (k == TransferKind.international) expect(tables, contains('France'));
         if (k == TransferKind.permanent) expect(tables, contains('Périodicité'));
       }

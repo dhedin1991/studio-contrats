@@ -23,16 +23,16 @@ Future<(DocModel, Map<String, Uint8List>)> sampleDoc() async {
   final m = buildTemplate(templateById('prestation')!, now: DateTime(2026, 12, 9));
   m.fields.addAll({
     'partie_1': 'Société EXEMPLE SARL',
-    'adresse_partie_1': '12 rue des Palmiers, Cotonou',
+    'adresse_partie_1': '12 rue des Lilas, Lyon',
     'partie_2': 'Marlène A.',
-    'adresse_partie_2': '3 avenue du Port, Porto-Novo',
-    'montant': '1 500 000 FCFA',
+    'adresse_partie_2': '3 avenue de la Gare, Bordeaux',
+    'montant': '15 000 €',
     'objet': 'refonte du site internet',
-    'lieu': 'Cotonou',
+    'lieu': 'Lyon',
     'numero_contrat': 'C-2026-014',
     'duree': 'douze (12) mois',
     'date_debut': '01/01/2027',
-    'pays': 'République du Bénin',
+    'pays': 'France',
     'calendrier': 'livraison en trois étapes',
     'delai_validation': 'dix (10) jours',
   });
@@ -63,8 +63,8 @@ Future<(DocModel, Map<String, Uint8List>)> sampleDoc() async {
   }
 
   final doc = DocController(m);
-  doc.setHeader(HeaderConfig(enabled: true, template: 2, company: 'EXEMPLE SARL', address: '12 rue des Palmiers, Cotonou', phone: '+229 01 00 00 00', email: 'contact@exemple.bj'));
-  doc.setFooter(FooterConfig(enabled: true, text: 'EXEMPLE SARL — RCCM RB/COT/26 A 0001 — IFU 3202600000001', align: 1));
+  doc.setHeader(HeaderConfig(enabled: true, template: 2, company: 'EXEMPLE SARL', address: '12 rue des Lilas, Lyon', phone: '+33 1 00 00 00 00', email: 'contact@exemple.fr'));
+  doc.setFooter(FooterConfig(enabled: true, text: 'EXEMPLE SARL — SIRET 000 000 000 00018 — TVA FR00000000000', align: 1));
   final assets = <String, Uint8List>{};
   assets['bg'] = await renderSampleBackground(0);
   final stamp = await renderStampPng(StampSpec.starter(), pixelWidth: 500);

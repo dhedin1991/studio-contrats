@@ -39,7 +39,7 @@ class _TransferWizardState extends ConsumerState<TransferWizard> {
   late final TransferKind kind = widget.kind;
   String _layout = 'standard';
   String _palette = 'marine';
-  String _currency = 'XOF';
+  String _currency = 'EUR';
   String _fees = 'SHA';
   String _frequency = 'Mensuelle';
   BillingProfile _profile = BillingProfile();
@@ -384,7 +384,7 @@ class _TransferWizardState extends ConsumerState<TransferWizard> {
             DropdownButton<String>(
               value: _currency,
               onChanged: (v) => setState(() {
-                _currency = v ?? 'XOF';
+                _currency = v ?? 'EUR';
                 _rebuild();
               }),
               items: [for (final c in kCurrencies) DropdownMenuItem(value: c.code, child: Text('${c.symbol} — ${c.plural}', style: const TextStyle(fontSize: 12.5)))],
