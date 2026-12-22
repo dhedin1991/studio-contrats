@@ -113,6 +113,14 @@ const kHelpChapters = <HelpChapter>[
     'Cachets et signatures : chacun reste modifiable. Dans un document, sélectionnez-le puis, dans le panneau Calques, touchez « Modifier le cachet » ou « Modifier la signature » : l’atelier s’ouvre et le document se met à jour au même endroit.',
     'Les ateliers proposent des modèles prêts à personnaliser : 16 cachets (ronds, ovales, « PAYÉ », « APPROUVÉ », « CERTIFIÉ CONFORME »…) et 10 présentations de signature (« Lu et approuvé », encadré, paraphe…).',
   ]),
+  HelpChapter('Insérer et retoucher dans l’éditeur', [
+    'Le bouton + de la barre de mise en forme (menu « Insérer ») ajoute : image, image du presse-papiers (Ctrl+Maj+V), logo, cachet, signature, page de garde, table des matières, filigrane BROUILLON, saut de page et tableau. Sous Windows, vous pouvez aussi glisser une image depuis l’Explorateur directement sur la page.',
+    'Tous les éléments ajoutés se déplacent, se redimensionnent, se tournent et se rendent transparents ; verrouillez-les pour éviter de les bouger par erreur. « Fonds, filigranes, en-tête… » ouvre le panneau Calques.',
+    'Rechercher et remplacer : Ctrl+F pour chercher, Ctrl+H (ou Outils ▸ Rechercher et remplacer) pour remplacer une occurrence ou toutes. La mise en forme est conservée et Ctrl+Z annule. Le nombre de mots s’affiche en bas.',
+    'Tableaux : placez le curseur dans une cellule puis menu + ▸ « Tableau : couleur de fond » (cellule ou ligne entière). « Première ligne en en-tête » grise la ligne et la répète en haut de chaque page.',
+    'Table des matières : donnez le style Titre 1 ou Titre 2 à vos titres (les articles des modèles l’ont déjà), puis menu + ▸ Table des matières. Après toute modification, choisissez « Mettre à jour la table des matières » pour recalculer les numéros de page.',
+    'Filigrane BROUILLON : un clic pour l’ajouter, un autre pour le retirer avant l’envoi de la version finale.',
+  ]),
   HelpChapter('Exporter et imprimer', [
     'Dans l’éditeur : bouton « Exporter » (barre du bas) ou Outils ▸ Exporter.',
     'Contrôle qualité : avant l’export, le logiciel signale champs non remplis, images qui dépassent, signatures ou cachets mal placés, éléments qui se chevauchent, pages vides. Il ne modifie jamais le document tout seul.',
