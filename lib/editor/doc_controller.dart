@@ -527,6 +527,25 @@ class DocController extends ChangeNotifier {
     return e;
   }
 
+  static const draftWatermarkName = 'Brouillon';
+
+  bool get hasDraftWatermark => model.elements.any((e) => e.name == draftWatermarkName);
+
+  /// Ajoute ou retire le filigrane « BROUILLON » en un clic (retirer = version finale).
+  void toggleDraftWatermark() {
+    final existing = model.elements.where((e) => e.name == draftWatermarkName).map((e) => e.id).toList();
+    if (existing.isNotEmpty) {
+      for (final id in existing) {
+        removeElement(id);
+      }
+      return;
+    }
+    final e = addWatermark('BROUILLON', color: 0xFFC0392B, opacity: 0.16);
+    e.name = draftWatermarkName;
+    e.locked = true;
+    _elementsChanged();
+  }
+
   void updateElement(String id, void Function(DocElement e) fn) {
     for (final e in model.elements) {
       if (e.id == id) {

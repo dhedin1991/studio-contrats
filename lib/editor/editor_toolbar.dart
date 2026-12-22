@@ -186,6 +186,7 @@ class EditorToolbar extends StatelessWidget {
                     const PopupMenuItem(value: 'signature', child: ListTile(dense: true, leading: Icon(Icons.draw_outlined), title: Text('Signature…'))),
                     if (onOpenLayers != null)
                       PopupMenuItem(value: 'layers', child: ListTile(dense: true, leading: Icon(Icons.layers_outlined), title: Text('Fonds, filigranes, en-tête…'))),
+                    PopupMenuItem(value: 'draft', child: ListTile(dense: true, leading: const Icon(Icons.edit_note_outlined), title: Text(doc.hasDraftWatermark ? 'Retirer le filigrane BROUILLON' : 'Filigrane BROUILLON'))),
                     const PopupMenuDivider(),
                     const PopupMenuItem(value: 'pagebreak', child: Text('Saut de page')),
                     const PopupMenuItem(value: 'table', child: Text('Tableau…')),
@@ -318,6 +319,8 @@ class EditorToolbar extends StatelessWidget {
         doc.addImage(a.id, a.aspect, slot: Slot.bottomRight, width: 130, front: true, name: a.name);
       case 'signature':
         await showSignatureInsert(context, doc);
+      case 'draft':
+        doc.toggleDraftWatermark();
       case 'paste':
         onPasteImage?.call();
       case 'fillDialog':

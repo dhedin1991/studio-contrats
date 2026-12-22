@@ -147,4 +147,17 @@ void main() {
     doc.applyPageDesign('moderne', 'marine');
     expect(doc.canRedo, isFalse);
   });
+
+  test('filigrane BROUILLON : ajout et retrait en un clic', () {
+    final doc = DocController(DocModel());
+    expect(doc.hasDraftWatermark, isFalse);
+    doc.toggleDraftWatermark();
+    expect(doc.hasDraftWatermark, isTrue);
+    final e = doc.model.elements.single;
+    expect(e.text, 'BROUILLON');
+    expect(e.locked, isTrue);
+    doc.toggleDraftWatermark();
+    expect(doc.model.elements, isEmpty);
+    doc.dispose();
+  });
 }
