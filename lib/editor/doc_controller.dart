@@ -6,8 +6,9 @@ import '../core/ids.dart';
 import '../engine/elements.dart';
 import '../engine/design.dart';
 import '../engine/model.dart';
-import '../engine/billing.dart' show montantEnLettres;
+import '../engine/billing.dart' show Currency, montantEnLettres;
 import '../engine/find_replace.dart';
+import '../engine/schedule.dart';
 import '../engine/toc.dart';
 import 'decor.dart';
 import 'styled_text_controller.dart';
@@ -326,6 +327,16 @@ class DocController extends ChangeNotifier {
   void insertCoverPage({required String title, String subtitle = '', String organisation = '', String date = ''}) {
     snapshot();
     model.blocks.insertAll(0, buildCoverPage(title: title, subtitle: subtitle, organisation: organisation, date: date));
+    _structureChanged();
+  }
+
+  /// Insère un tableau de remboursement sous le curseur (ou à la fin du document).
+  void insertRepaymentSchedule(List<ScheduleRow> rows, Currency cur) {
+    final blocks = scheduleBlocks(rows, cur);
+    if (blocks.isEmpty) return;
+    snapshot();
+    final at = activeBlock == null ? model.blocks.length : indexOfBlock(activeBlock!.id) + 1;
+    model.blocks.insertAll(at.clamp(0, model.blocks.length), blocks);
     _structureChanged();
   }
 

@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../engine/billing.dart';
 import '../engine/elements.dart';
+import '../engine/schedule.dart';
 import '../engine/model.dart';
 import '../features/assets/asset_picker.dart';
 import '../features/signatures/signature_insert.dart';
@@ -187,6 +189,7 @@ class EditorToolbar extends StatelessWidget {
                     if (onOpenLayers != null)
                       PopupMenuItem(value: 'layers', child: ListTile(dense: true, leading: Icon(Icons.layers_outlined), title: Text('Fonds, filigranes, en-tête…'))),
                     const PopupMenuItem(value: 'cover', child: ListTile(dense: true, leading: Icon(Icons.article_outlined), title: Text('Page de garde…'))),
+                    const PopupMenuItem(value: 'schedule', child: ListTile(dense: true, leading: Icon(Icons.calendar_view_month_outlined), title: Text('Tableau de remboursement…'))),
                     PopupMenuItem(value: 'toc', child: ListTile(dense: true, leading: const Icon(Icons.format_list_numbered), title: Text(doc.hasToc ? 'Mettre à jour la table des matières' : 'Table des matières'))),
                     PopupMenuItem(value: 'draft', child: ListTile(dense: true, leading: const Icon(Icons.edit_note_outlined), title: Text(doc.hasDraftWatermark ? 'Retirer le filigrane BROUILLON' : 'Filigrane BROUILLON'))),
                     const PopupMenuDivider(),
@@ -268,6 +271,81 @@ class EditorToolbar extends StatelessWidget {
         ),
       ),
     );
+  }
+
+  Future<void> _scheduleDialog(BuildContext context) async {
+    final amount = TextEditingController(text: doc.model.fields['montant'] ?? '');
+    final rate = TextEditingController(text: '5');
+    final months = TextEditingController(text: '12');
+    final now = DateTime.now();
+    var first = DateTime(now.year, now.month + 1, now.day);
+    var mode = RepaymentMode.constantPayment;
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, set) => AlertDialog(
+          title: const Text('Tableau de remboursement'),
+          content: SizedBox(
+            width: 400,
+            child: SingleChildScrollView(
+              child: Column(mainAxisSize: MainAxisSize.min, children: [
+                TextField(controller: amount, decoration: const InputDecoration(labelText: 'Montant emprunté', hintText: 'Ex. : 10 000 €', prefixIcon: Icon(Icons.payments_outlined))),
+                const SizedBox(height: 10),
+                Row(children: [
+                  Expanded(child: TextField(controller: rate, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Taux annuel (%)', prefixIcon: Icon(Icons.percent)))),
+                  const SizedBox(width: 10),
+                  Expanded(child: TextField(controller: months, keyboardType: TextInputType.number, decoration: const InputDecoration(labelText: 'Durée (mois)', prefixIcon: Icon(Icons.timelapse)))),
+                ]),
+                const SizedBox(height: 10),
+                OutlinedButton.icon(
+                  onPressed: () async {
+                    final p = await showDatePicker(context: d, initialDate: first, firstDate: DateTime(2000), lastDate: DateTime(2100));
+                    if (p != null) set(() => first = p);
+                  },
+                  icon: const Icon(Icons.event),
+                  label: Text('Première échéance : ${first.day.toString().padLeft(2, '0')}/${first.month.toString().padLeft(2, '0')}/${first.year}'),
+                ),
+                const SizedBox(height: 10),
+                SegmentedButton<RepaymentMode>(
+                  segments: const [
+                    ButtonSegment(value: RepaymentMode.constantPayment, label: Text('Échéance constante')),
+                    ButtonSegment(value: RepaymentMode.constantPrincipal, label: Text('Capital constant')),
+                  ],
+                  selected: {mode},
+                  onSelectionChanged: (s) => set(() => mode = s.first),
+                ),
+              ]),
+            ),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Annuler')),
+            FilledButton(onPressed: () => Navigator.of(d).pop(true), child: const Text('Insérer')),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) {
+      final text = amount.text;
+      final low = text.toLowerCase();
+      final cur = currencyByCode(low.contains('chf') ? 'CHF' : low.contains('£') || low.contains('gbp') ? 'GBP' : low.contains('cad') ? 'CAD' : low.contains('\$') || low.contains('usd') ? 'USD' : 'EUR');
+      final rows = buildSchedule(
+        principal: parseAmount(text),
+        annualRatePercent: double.tryParse(rate.text.replaceAll(',', '.')) ?? 0,
+        months: int.tryParse(months.text) ?? 0,
+        firstDate: first,
+        mode: mode,
+      );
+      if (rows.isEmpty) {
+        if (context.mounted) {
+          ScaffoldMessenger.maybeOf(context)?.showSnackBar(const SnackBar(content: Text('Indiquez un montant et une durée valides.')));
+        }
+      } else {
+        doc.insertRepaymentSchedule(rows, cur);
+      }
+    }
+    for (final c in [amount, rate, months]) {
+      Future.delayed(const Duration(milliseconds: 500), c.dispose);
+    }
   }
 
   Future<void> _coverDialog(BuildContext context) async {
@@ -359,6 +437,8 @@ class EditorToolbar extends StatelessWidget {
         await showSignatureInsert(context, doc);
       case 'cover':
         await _coverDialog(context);
+      case 'schedule':
+        await _scheduleDialog(context);
       case 'toc':
         doc.insertOrUpdateTableOfContents();
       case 'draft':
