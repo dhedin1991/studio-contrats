@@ -13,7 +13,6 @@ import '../../engine/model.dart';
 import '../../engine/templates.dart';
 import '../assets/asset_picker.dart';
 import '../billing/billing_profile.dart';
-import '../contacts/contact_repository.dart';
 import '../contacts/contacts_page.dart';
 import 'page_thumb.dart';
 import 'templates_page.dart' show createDocumentFrom;
