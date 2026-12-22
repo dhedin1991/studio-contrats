@@ -420,6 +420,16 @@ class DocController extends ChangeNotifier {
         return;
       case 'borders':
         t.borders = !t.borders;
+      case 'headerRow':
+        t.headerRow = !t.headerRow;
+      default:
+        if (op.startsWith('fill:')) {
+          final v = op.substring(5);
+          t.setFill(r, c, v == 'none' ? null : int.parse(v));
+        } else if (op.startsWith('fillRow:')) {
+          final v = op.substring(8);
+          t.setRowFill(r, v == 'none' ? null : int.parse(v));
+        }
     }
     _structureChanged(focusKey: cellKey(t.id, r.clamp(0, t.rowCount - 1), c.clamp(0, t.colCount - 1)));
   }

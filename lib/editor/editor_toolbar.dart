@@ -195,6 +195,8 @@ class EditorToolbar extends StatelessWidget {
                       PopupMenuItem(value: 'colAfter', child: Text('Tableau : ajouter une colonne')),
                       PopupMenuItem(value: 'delRow', child: Text('Tableau : supprimer la ligne')),
                       PopupMenuItem(value: 'delCol', child: Text('Tableau : supprimer la colonne')),
+                      PopupMenuItem(value: 'headerRow', child: Text('Tableau : première ligne en en-tête (répétée)')),
+                      PopupMenuItem(value: 'fillDialog', child: Text('Tableau : couleur de fond…')),
                       PopupMenuItem(value: 'borders', child: Text('Tableau : afficher / masquer les bordures')),
                       PopupMenuItem(value: 'delTable', child: Text('Tableau : supprimer')),
                     ],
@@ -265,6 +267,42 @@ class EditorToolbar extends StatelessWidget {
     );
   }
 
+  Future<void> _fillDialog(BuildContext context) async {
+    const colors = <int>[0xFFE4EAF2, 0xFFFFF3CD, 0xFFDDF0E1, 0xFFFBE0DC, 0xFFEADCF4, 0xFFEDEDED, 0xFF1F3A6E, 0xFF2F6F4F];
+    final res = await showDialog<String>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Couleur de fond du tableau'),
+        content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+          const Text('Cellule sélectionnée'),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final c in colors) _swatch(d, 'fill:$c', c),
+            ActionChip(label: const Text('Aucune'), onPressed: () => Navigator.of(d).pop('fill:none')),
+          ]),
+          const SizedBox(height: 14),
+          const Text('Toute la ligne'),
+          const SizedBox(height: 6),
+          Wrap(spacing: 8, runSpacing: 8, children: [
+            for (final c in colors) _swatch(d, 'fillRow:$c', c),
+            ActionChip(label: const Text('Aucune'), onPressed: () => Navigator.of(d).pop('fillRow:none')),
+          ]),
+        ]),
+        actions: [TextButton(onPressed: () => Navigator.of(d).pop(), child: const Text('Fermer'))],
+      ),
+    );
+    if (res != null) doc.tableOp(res);
+  }
+
+  Widget _swatch(BuildContext d, String value, int color) => InkWell(
+        onTap: () => Navigator.of(d).pop(value),
+        child: Container(
+          width: 34,
+          height: 34,
+          decoration: BoxDecoration(color: Color(color), border: Border.all(color: Colors.black26), borderRadius: BorderRadius.circular(6)),
+        ),
+      );
+
   Future<void> _insert(BuildContext context, String v) async {
     switch (v) {
       case 'image':
@@ -282,6 +320,8 @@ class EditorToolbar extends StatelessWidget {
         await showSignatureInsert(context, doc);
       case 'paste':
         onPasteImage?.call();
+      case 'fillDialog':
+        await _fillDialog(context);
       case 'layers':
         onOpenLayers?.call();
       case 'pagebreak':

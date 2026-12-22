@@ -80,6 +80,12 @@ class PdfExporter {
           }
         } else if (it is PlacedTable) {
           for (final c in it.cells) {
+            if (c.fill != null) {
+              g
+                ..setFillColor(PdfColor.fromInt(c.fill!))
+                ..drawRect(c.rect.left, h - c.rect.bottom, c.rect.width, c.rect.height)
+                ..fillPath();
+            }
             if (it.borders) {
               g
                 ..setStrokeColor(PdfColor.fromInt(0xFF555555))

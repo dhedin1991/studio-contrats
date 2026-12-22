@@ -227,8 +227,56 @@ class PageBreakBlock extends Block {
 }
 
 class TableBlock extends Block {
-  TableBlock({String? id, required this.cells, this.borders = true, this.weights})
-      : super(id ?? newId());
+  TableBlock({String? id, required this.cells, this.borders = true, this.weights, this.headerRow = false, Map<String, int>? fills})
+      : fills = fills ?? {},
+        super(id ?? newId());
+
+  /// Première ligne = en-tête : grisée et répétée en haut de chaque page quand le tableau se poursuit.
+  bool headerRow;
+
+  /// Couleurs de fond des cellules, clés « ligne:colonne ».
+  Map<String, int> fills;
+
+  static const headerFill = 0xFFE4EAF2;
+
+  /// Couleur de fond effective d'une cellule (null = transparent).
+  int? fillAt(int r, int c) => fills['$r:$c'] ?? (headerRow && r == 0 ? headerFill : null);
+
+  void setFill(int r, int c, int? color) {
+    if (color == null) {
+      fills.remove('$r:$c');
+    } else {
+      fills['$r:$c'] = color;
+    }
+  }
+
+  void setRowFill(int r, int? color) {
+    for (var c = 0; c < colCount; c++) {
+      setFill(r, c, color);
+    }
+  }
+
+  void _remap({required bool rows, required int index, required int delta}) {
+    final out = <String, int>{};
+    fills.forEach((k, v) {
+      final p = k.split(':');
+      var r = int.parse(p[0]), c = int.parse(p[1]);
+      final x = rows ? r : c;
+      var nx = x;
+      if (delta > 0 && x >= index) nx = x + 1;
+      if (delta < 0) {
+        if (x == index) return;
+        if (x > index) nx = x - 1;
+      }
+      if (rows) {
+        r = nx;
+      } else {
+        c = nx;
+      }
+      out['$r:$c'] = v;
+    });
+    fills = out;
+  }
 
   /// Largeurs relatives des colonnes (null = colonnes égales).
   List<double>? weights;
@@ -258,23 +306,30 @@ class TableBlock extends Block {
 
   void addRow([int? at]) {
     final row = [for (var c = 0; c < colCount; c++) [const TextRun('', cellStyle)]];
-    cells.insert(at ?? cells.length, row);
+    final idx = at ?? cells.length;
+    _remap(rows: true, index: idx, delta: 1);
+    cells.insert(idx, row);
   }
 
   void addColumn([int? at]) {
     weights = null;
+    _remap(rows: false, index: at ?? colCount, delta: 1);
     for (final row in cells) {
       row.insert(at ?? row.length, [const TextRun('', cellStyle)]);
     }
   }
 
   void removeRow(int i) {
-    if (cells.length > 1 && i >= 0 && i < cells.length) cells.removeAt(i);
+    if (cells.length > 1 && i >= 0 && i < cells.length) {
+      _remap(rows: true, index: i, delta: -1);
+      cells.removeAt(i);
+    }
   }
 
   void removeColumn(int j) {
     weights = null;
     if (colCount > 1 && j >= 0 && j < colCount) {
+      _remap(rows: false, index: j, delta: -1);
       for (final row in cells) {
         row.removeAt(j);
       }
@@ -287,6 +342,8 @@ class TableBlock extends Block {
         'id': id,
         'borders': borders,
         if (weights != null) 'w': weights,
+        if (headerRow) 'hr': true,
+        if (fills.isNotEmpty) 'fills': fills,
         'cells': [
           for (final row in cells)
             [
@@ -305,7 +362,9 @@ class TableBlock extends Block {
         id: m['id'] as String?,
         cells: rows,
         borders: m['borders'] != false,
-        weights: (m['w'] as List?)?.map((e) => (e as num).toDouble()).toList());
+        weights: (m['w'] as List?)?.map((e) => (e as num).toDouble()).toList(),
+        headerRow: m['hr'] == true,
+        fills: {for (final e in ((m['fills'] as Map?) ?? const {}).entries) e.key as String: (e.value as num).toInt()});
   }
 }
 
@@ -439,7 +498,7 @@ class DocModel {
               lineHeight: b.lineHeight,
               indent: b.indent)
         else if (b is TableBlock)
-          TableBlock(id: b.id, borders: b.borders, weights: b.weights, cells: [
+          TableBlock(id: b.id, borders: b.borders, weights: b.weights, headerRow: b.headerRow, fills: Map.of(b.fills), cells: [
             for (final row in b.cells) [for (final cell in row) sub(cell)]
           ])
         else

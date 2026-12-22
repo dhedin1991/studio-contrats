@@ -104,7 +104,10 @@ class PlacedText extends Placed {
 }
 
 class PlacedCell {
-  const PlacedCell(this.rect, this.runs, this.row, this.col);
+  const PlacedCell(this.rect, this.runs, this.row, this.col, {this.fill});
+
+  /// Couleur de fond (ARGB) ou null.
+  final int? fill;
 
   final Rect rect;
   final List<TextRun> runs;
@@ -280,10 +283,22 @@ LayoutResult paginate(DocModel source) {
           flush();
           newPage();
           fragTop = y;
+          // L'en-tête du tableau est répété en haut de la page suivante.
+          if (block.headerRow && r > 0) {
+            var hh = kMinRowHeight;
+            for (var c = 0; c < cols; c++) {
+              final tp = buildPainter(block.cells[0][c], width: colWs[c] - 2 * kCellPadding);
+              hh = math.max(hh, tp.height + 2 * kCellPadding);
+            }
+            for (var c = 0; c < cols; c++) {
+              curCells.add(PlacedCell(Rect.fromLTWH(left + colX[c], y, colWs[c], hh), block.cells[0][c], 0, c, fill: block.fillAt(0, c)));
+            }
+            y += hh;
+          }
         }
         for (var c = 0; c < cols; c++) {
           curCells.add(PlacedCell(
-              Rect.fromLTWH(left + colX[c], y, colWs[c], rowH), block.cells[r][c], r, c));
+              Rect.fromLTWH(left + colX[c], y, colWs[c], rowH), block.cells[r][c], r, c, fill: block.fillAt(r, c)));
         }
         y += rowH;
         atTop = false;
