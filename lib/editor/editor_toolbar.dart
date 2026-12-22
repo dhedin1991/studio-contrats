@@ -186,6 +186,8 @@ class EditorToolbar extends StatelessWidget {
                     const PopupMenuItem(value: 'signature', child: ListTile(dense: true, leading: Icon(Icons.draw_outlined), title: Text('Signature…'))),
                     if (onOpenLayers != null)
                       PopupMenuItem(value: 'layers', child: ListTile(dense: true, leading: Icon(Icons.layers_outlined), title: Text('Fonds, filigranes, en-tête…'))),
+                    const PopupMenuItem(value: 'cover', child: ListTile(dense: true, leading: Icon(Icons.article_outlined), title: Text('Page de garde…'))),
+                    PopupMenuItem(value: 'toc', child: ListTile(dense: true, leading: const Icon(Icons.format_list_numbered), title: Text(doc.hasToc ? 'Mettre à jour la table des matières' : 'Table des matières'))),
                     PopupMenuItem(value: 'draft', child: ListTile(dense: true, leading: const Icon(Icons.edit_note_outlined), title: Text(doc.hasDraftWatermark ? 'Retirer le filigrane BROUILLON' : 'Filigrane BROUILLON'))),
                     const PopupMenuDivider(),
                     const PopupMenuItem(value: 'pagebreak', child: Text('Saut de page')),
@@ -268,6 +270,42 @@ class EditorToolbar extends StatelessWidget {
     );
   }
 
+  Future<void> _coverDialog(BuildContext context) async {
+    final title = TextEditingController();
+    final sub = TextEditingController();
+    final org = TextEditingController();
+    final now = DateTime.now();
+    final date = TextEditingController(text: '${now.day.toString().padLeft(2, '0')}/${now.month.toString().padLeft(2, '0')}/${now.year}');
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => AlertDialog(
+        title: const Text('Page de garde'),
+        content: SizedBox(
+          width: 400,
+          child: Column(mainAxisSize: MainAxisSize.min, children: [
+            TextField(controller: title, autofocus: true, decoration: const InputDecoration(labelText: 'Titre du document')),
+            const SizedBox(height: 10),
+            TextField(controller: sub, decoration: const InputDecoration(labelText: 'Sous-titre (facultatif)')),
+            const SizedBox(height: 10),
+            TextField(controller: org, decoration: const InputDecoration(labelText: 'Entreprise ou organisation (facultatif)')),
+            const SizedBox(height: 10),
+            TextField(controller: date, decoration: const InputDecoration(labelText: 'Date')),
+          ]),
+        ),
+        actions: [
+          TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Annuler')),
+          FilledButton(onPressed: () => Navigator.of(d).pop(true), child: const Text('Insérer au début')),
+        ],
+      ),
+    );
+    if (ok == true && title.text.trim().isNotEmpty) {
+      doc.insertCoverPage(title: title.text.trim(), subtitle: sub.text.trim(), organisation: org.text.trim(), date: date.text.trim());
+    }
+    for (final c in [title, sub, org, date]) {
+      Future.delayed(const Duration(milliseconds: 500), c.dispose);
+    }
+  }
+
   Future<void> _fillDialog(BuildContext context) async {
     const colors = <int>[0xFFE4EAF2, 0xFFFFF3CD, 0xFFDDF0E1, 0xFFFBE0DC, 0xFFEADCF4, 0xFFEDEDED, 0xFF1F3A6E, 0xFF2F6F4F];
     final res = await showDialog<String>(
@@ -319,6 +357,10 @@ class EditorToolbar extends StatelessWidget {
         doc.addImage(a.id, a.aspect, slot: Slot.bottomRight, width: 130, front: true, name: a.name);
       case 'signature':
         await showSignatureInsert(context, doc);
+      case 'cover':
+        await _coverDialog(context);
+      case 'toc':
+        doc.insertOrUpdateTableOfContents();
       case 'draft':
         doc.toggleDraftWatermark();
       case 'paste':

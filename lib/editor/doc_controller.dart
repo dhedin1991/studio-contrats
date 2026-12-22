@@ -7,6 +7,7 @@ import '../engine/elements.dart';
 import '../engine/design.dart';
 import '../engine/model.dart';
 import '../engine/find_replace.dart';
+import '../engine/toc.dart';
 import 'decor.dart';
 import 'styled_text_controller.dart';
 
@@ -298,6 +299,23 @@ class DocController extends ChangeNotifier {
     final n = replaceMatches(model, query, replacement, matchCase: matchCase, limit: limit);
     if (n > 0) _structureChanged();
     return n;
+  }
+
+  /// Insère une page de garde au tout début du document.
+  void insertCoverPage({required String title, String subtitle = '', String organisation = '', String date = ''}) {
+    snapshot();
+    model.blocks.insertAll(0, buildCoverPage(title: title, subtitle: subtitle, organisation: organisation, date: date));
+    _structureChanged();
+  }
+
+  bool get hasToc => tocIndex(model) >= 0;
+
+  /// Insère la table des matières sous le curseur, ou la met à jour si elle existe déjà.
+  void insertOrUpdateTableOfContents() {
+    snapshot();
+    final at = activeBlock == null ? 0 : indexOfBlock(activeBlock!.id) + 1;
+    insertOrUpdateToc(model, at: at);
+    _structureChanged();
   }
 
   void insertPageBreak() {
