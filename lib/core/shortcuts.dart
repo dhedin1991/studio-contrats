@@ -88,6 +88,7 @@ final kShortcutAliases = <String, List<SingleActivator>>{
 final kEditorShortcuts = <AppShortcut>[
   AppShortcut('find', kEditorGroup, 'Rechercher dans le document', _c(LogicalKeyboardKey.keyF)),
   AppShortcut('replace', kEditorGroup, 'Rechercher et remplacer', _c(LogicalKeyboardKey.keyH)),
+  AppShortcut('pasteImage', kEditorGroup, 'Coller une image du presse-papiers', _c(LogicalKeyboardKey.keyV, shift: true)),
   AppShortcut('save', kEditorGroup, 'Enregistrer maintenant', _c(LogicalKeyboardKey.keyS)),
   AppShortcut('undo', kEditorGroup, 'Annuler', _c(LogicalKeyboardKey.keyZ)),
   AppShortcut('redo', kEditorGroup, 'Rétablir', _c(LogicalKeyboardKey.keyY)),

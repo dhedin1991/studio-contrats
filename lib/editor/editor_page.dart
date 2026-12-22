@@ -17,6 +17,8 @@ import 'design_dialog.dart';
 import '../engine/find_replace.dart';
 import 'doc_controller.dart';
 import 'find_dialog.dart';
+import 'image_paste.dart';
+import 'package:desktop_drop/desktop_drop.dart';
 import 'elements_panel.dart';
 import 'editor_toolbar.dart';
 import 'page_preview.dart';
@@ -176,14 +178,14 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
       final img = ref.watch(assetImageProvider(id)).valueOrNull;
       if (img != null) images[id] = img;
     }
-    return CallbackShortcuts(
+    final editor = CallbackShortcuts(
       bindings: _bindings(doc),
       child: LayoutBuilder(builder: (context, box) {
         final wide = box.maxWidth >= 900;
         final preview = PagePreview(layout: layout, zoom: _zoom, doc: doc, images: images);
         return Column(
           children: [
-            EditorToolbar(doc: doc, onOpenLayers: () => _openLayers(wide, images)),
+            EditorToolbar(doc: doc, onOpenLayers: () => _openLayers(wide, images), onPasteImage: () => pasteClipboardImage(context, ref, doc)),
             const Divider(height: 1),
             Expanded(
               child: wide
@@ -206,6 +208,19 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
         );
       }),
     );
+    if (defaultTargetPlatform != TargetPlatform.windows) return editor;
+    return DropTarget(
+      onDragDone: (d) async {
+        for (final f in d.files) {
+          final n = f.name.toLowerCase();
+          if (!(n.endsWith('.png') || n.endsWith('.jpg') || n.endsWith('.jpeg') || n.endsWith('.gif') || n.endsWith('.webp') || n.endsWith('.bmp'))) continue;
+          final bytes = await f.readAsBytes();
+          if (!mounted) return;
+          await insertImageBytes(context, ref, doc, bytes, f.name.replaceAll(RegExp(r'\.[^.]+$'), ''));
+        }
+      },
+      child: editor,
+    );
   }
 
   Map<ShortcutActivator, VoidCallback> _bindings(DocController doc) {
@@ -226,6 +241,7 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
     });
     on('find', () => showFindReplace(context, doc, replace: false));
     on('replace', () => showFindReplace(context, doc));
+    on('pasteImage', () => pasteClipboardImage(context, ref, doc));
     on('undo', doc.undo);
     on('redo', doc.redo);
     for (final a in kShortcutAliases['redo'] ?? const <SingleActivator>[]) {

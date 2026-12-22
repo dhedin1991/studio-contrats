@@ -24,7 +24,10 @@ const _mmPerPt = 25.4 / 72;
 String _sizeLabel(double s) => s == s.roundToDouble() ? s.toInt().toString() : s.toString();
 
 class EditorToolbar extends StatelessWidget {
-  const EditorToolbar({super.key, required this.doc, this.onOpenLayers});
+  const EditorToolbar({super.key, required this.doc, this.onOpenLayers, this.onPasteImage});
+
+  /// Colle l'image du presse-papiers.
+  final VoidCallback? onPasteImage;
 
   final DocController doc;
 
@@ -176,6 +179,8 @@ class EditorToolbar extends StatelessWidget {
                   onSelected: (v) => _insert(context, v),
                   itemBuilder: (_) => [
                     const PopupMenuItem(value: 'image', child: ListTile(dense: true, leading: Icon(Icons.image_outlined), title: Text('Image…'))),
+                    if (onPasteImage != null)
+                      const PopupMenuItem(value: 'paste', child: ListTile(dense: true, leading: Icon(Icons.content_paste_go_outlined), title: Text('Image du presse-papiers  (Ctrl+Maj+V)'))),
                     const PopupMenuItem(value: 'logo', child: ListTile(dense: true, leading: Icon(Icons.badge_outlined), title: Text('Logo…'))),
                     const PopupMenuItem(value: 'stamp', child: ListTile(dense: true, leading: Icon(Icons.approval_outlined), title: Text('Cachet…'))),
                     const PopupMenuItem(value: 'signature', child: ListTile(dense: true, leading: Icon(Icons.draw_outlined), title: Text('Signature…'))),
@@ -275,6 +280,8 @@ class EditorToolbar extends StatelessWidget {
         doc.addImage(a.id, a.aspect, slot: Slot.bottomRight, width: 130, front: true, name: a.name);
       case 'signature':
         await showSignatureInsert(context, doc);
+      case 'paste':
+        onPasteImage?.call();
       case 'layers':
         onOpenLayers?.call();
       case 'pagebreak':
