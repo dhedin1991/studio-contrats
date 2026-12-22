@@ -86,6 +86,8 @@ final kShortcutAliases = <String, List<SingleActivator>>{
 
 /// Raccourcis de l'éditeur de documents.
 final kEditorShortcuts = <AppShortcut>[
+  AppShortcut('find', kEditorGroup, 'Rechercher dans le document', _c(LogicalKeyboardKey.keyF)),
+  AppShortcut('replace', kEditorGroup, 'Rechercher et remplacer', _c(LogicalKeyboardKey.keyH)),
   AppShortcut('save', kEditorGroup, 'Enregistrer maintenant', _c(LogicalKeyboardKey.keyS)),
   AppShortcut('undo', kEditorGroup, 'Annuler', _c(LogicalKeyboardKey.keyZ)),
   AppShortcut('redo', kEditorGroup, 'Rétablir', _c(LogicalKeyboardKey.keyY)),

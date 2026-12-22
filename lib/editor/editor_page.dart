@@ -14,7 +14,9 @@ import '../features/documents/document_repository.dart';
 import 'decor.dart';
 import 'history_dialog.dart';
 import 'design_dialog.dart';
+import '../engine/find_replace.dart';
 import 'doc_controller.dart';
+import 'find_dialog.dart';
 import 'elements_panel.dart';
 import 'editor_toolbar.dart';
 import 'page_preview.dart';
@@ -222,6 +224,8 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
       _saveTimer?.cancel();
       _save();
     });
+    on('find', () => showFindReplace(context, doc, replace: false));
+    on('replace', () => showFindReplace(context, doc));
     on('undo', doc.undo);
     on('redo', doc.redo);
     for (final a in kShortcutAliases['redo'] ?? const <SingleActivator>[]) {
@@ -286,7 +290,7 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
         children: [
           Expanded(
             child: Text(
-              '$_status · ${layout.pageCount} page${layout.pageCount > 1 ? 's' : ''}',
+              '$_status · ${layout.pageCount} page${layout.pageCount > 1 ? 's' : ''} · ${wordCount(doc.model)} mots',
               overflow: TextOverflow.ellipsis,
               style: TextStyle(fontSize: 12, color: scheme.onSurface.withAlpha(170)),
             ),
@@ -297,6 +301,8 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
             tooltip: 'Champs, assistant, modèle',
             onSelected: (v) async {
               switch (v) {
+                case 'find':
+                  await showFindReplace(context, doc);
                 case 'fields':
                   await showFieldsDialog(context, doc);
                 case 'assistant':
@@ -316,6 +322,7 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
               }
             },
             itemBuilder: (_) => const [
+              PopupMenuItem(value: 'find', child: Text('Rechercher et remplacer…  (Ctrl+H)')),
               PopupMenuItem(value: 'fields', child: Text('Champs automatiques…')),
               PopupMenuItem(value: 'assistant', child: Text('Assistant de rédaction…')),
               PopupMenuItem(value: 'template', child: Text('Enregistrer comme modèle…')),

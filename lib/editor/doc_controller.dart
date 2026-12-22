@@ -6,6 +6,7 @@ import '../core/ids.dart';
 import '../engine/elements.dart';
 import '../engine/design.dart';
 import '../engine/model.dart';
+import '../engine/find_replace.dart';
 import 'decor.dart';
 import 'styled_text_controller.dart';
 
@@ -289,6 +290,14 @@ class DocController extends ChangeNotifier {
     model.blocks.insert(i < 0 ? model.blocks.length : i + 1, base);
     _structureChanged(focusKey: base.id);
     return base;
+  }
+
+  /// Remplace du texte dans tout le document ; retourne le nombre de remplacements.
+  int replaceText(String query, String replacement, {bool matchCase = false, int limit = -1}) {
+    snapshot();
+    final n = replaceMatches(model, query, replacement, matchCase: matchCase, limit: limit);
+    if (n > 0) _structureChanged();
+    return n;
   }
 
   void insertPageBreak() {
