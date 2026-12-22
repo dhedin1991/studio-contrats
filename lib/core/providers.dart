@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../features/assets/asset_repository.dart';
 import '../features/documents/document_repository.dart';
 import '../features/notes/notes_repository.dart';
+import '../features/contacts/contact_repository.dart';
 import '../features/templates/template_repository.dart';
 import '../features/workspace/workspace_models.dart';
 import 'db/app_database.dart';
@@ -26,6 +27,11 @@ final assetRepositoryProvider =
 
 final templateRepositoryProvider =
     Provider<TemplateRepository>((ref) => TemplateRepository(ref.watch(databaseProvider).db));
+
+final contactRepositoryProvider =
+    Provider<ContactRepository>((ref) => ContactRepository(ref.watch(databaseProvider).db));
+
+final contactsRevisionProvider = StateProvider<int>((ref) => 0);
 
 final backupServiceProvider = Provider<BackupService>((ref) => BackupService(ref.watch(databaseProvider)));
 

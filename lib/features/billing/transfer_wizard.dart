@@ -11,6 +11,7 @@ import '../../engine/design.dart';
 import '../../engine/model.dart';
 import '../templates/page_thumb.dart';
 import '../templates/templates_page.dart' show createDocumentFrom;
+import '../contacts/contacts_page.dart';
 import 'billing_profile.dart';
 import 'logo_card.dart';
 import 'invoice_wizard.dart' show todayFr;
@@ -277,6 +278,26 @@ class _TransferWizardState extends ConsumerState<TransferWizard> {
                     }),
           ),
         ]),
+      Align(
+        alignment: Alignment.centerLeft,
+        child: Padding(
+          padding: const EdgeInsets.only(bottom: 8),
+          child: OutlinedButton.icon(
+            onPressed: () async {
+              final c = await pickContact(context, ref, title: 'Choisir le bénéficiaire');
+              if (c == null) return;
+              setState(() {
+                b.name.text = c.displayName;
+                if (c.bank.isNotEmpty) b.bank.text = c.bank;
+                if (c.iban.isNotEmpty) b.account.text = c.iban;
+                if (c.bic.isNotEmpty) b.bic.text = c.bic;
+              });
+            },
+            icon: const Icon(Icons.contacts_outlined, size: 18),
+            label: const Text('Choisir dans mes contacts'),
+          ),
+        ),
+      ),
       TwoColumns(breakpoint: 520, gap: 14, children: [
         _f(b.name, 'Nom du bénéficiaire', icon: Icons.person_outline),
         _f(b.bank, 'Banque du bénéficiaire', icon: Icons.account_balance_outlined),

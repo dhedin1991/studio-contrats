@@ -11,6 +11,7 @@ import '../../engine/design.dart';
 import '../../engine/model.dart';
 import '../templates/page_thumb.dart';
 import '../templates/templates_page.dart' show createDocumentFrom;
+import '../contacts/contacts_page.dart';
 import 'billing_profile.dart';
 import 'logo_card.dart';
 
@@ -433,6 +434,27 @@ class _InvoiceWizardState extends ConsumerState<InvoiceWizard> {
         title: kind == BillKind.bonLivraison ? 'Destinataire' : 'Client',
         icon: Icons.person_outline,
         children: [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: Padding(
+              padding: const EdgeInsets.only(bottom: 8),
+              child: OutlinedButton.icon(
+                onPressed: () async {
+                  final c = await pickContact(context, ref, title: 'Choisir un client');
+                  if (c == null) return;
+                  setState(() {
+                    _cName.text = c.displayName;
+                    _cAddr.text = c.address;
+                    _cPhone.text = c.phone;
+                    _cMail.text = c.email;
+                    _cTax.text = c.identification;
+                  });
+                },
+                icon: const Icon(Icons.contacts_outlined, size: 18),
+                label: const Text('Choisir dans mes contacts'),
+              ),
+            ),
+          ),
           TwoColumns(breakpoint: 520, gap: 14, children: [
             _f(_cName, 'Nom ou raison sociale', icon: Icons.person_outline),
             _f(_cAddr, 'Adresse', icon: Icons.place_outlined, multi: true),

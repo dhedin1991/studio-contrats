@@ -8,7 +8,7 @@ class AppDatabase {
 
   final Database db;
 
-  static const schemaVersion = 7;
+  static const schemaVersion = 8;
 
   /// Ouvre la base. [factory] et [path] servent aux tests (base en mémoire).
   static Future<AppDatabase> open({DatabaseFactory? factory, String? path}) async {
@@ -60,6 +60,7 @@ class AppDatabase {
     await _addV5(d);
     await _createV6(d);
     await _createV7(d);
+    await _createV8(d);
   }
 
   /// Images importées et en-têtes personnels (ajoutés en version 3).
@@ -134,6 +135,17 @@ class AppDatabase {
       )''');
   }
 
+  /// Clients, partenaires et fournisseurs.
+  static Future<void> _createV8(Database d) => d.execute('''
+      CREATE TABLE contacts (
+        id TEXT PRIMARY KEY,
+        name TEXT NOT NULL,
+        kind TEXT NOT NULL DEFAULT 'client',
+        json TEXT NOT NULL,
+        created_at INTEGER NOT NULL,
+        updated_at INTEGER NOT NULL
+      )''');
+
   static Future<void> _onUpgrade(Database d, int from, int to) async {
     if (from < 2) {
       await d.execute(
@@ -154,6 +166,9 @@ class AppDatabase {
     }
     if (from < 7) {
       await _createV7(d);
+    }
+    if (from < 8) {
+      await _createV8(d);
     }
   }
 

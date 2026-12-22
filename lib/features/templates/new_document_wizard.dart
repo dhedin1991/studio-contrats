@@ -13,6 +13,8 @@ import '../../engine/model.dart';
 import '../../engine/templates.dart';
 import '../assets/asset_picker.dart';
 import '../billing/billing_profile.dart';
+import '../contacts/contact_repository.dart';
+import '../contacts/contacts_page.dart';
 import 'page_thumb.dart';
 import 'templates_page.dart' show createDocumentFrom;
 
@@ -306,6 +308,7 @@ class _WizardState extends ConsumerState<NewDocumentWizard> {
           filled: g.value.where((f) => (_fields[f.key]?.text.trim() ?? '').isNotEmpty).length,
           total: g.value.length,
           children: [
+            ..._contactButtons(g.value),
             TwoColumns(breakpoint: 520, gap: 14, children: [
               for (final f in g.value)
                 _field(_fields[f.key]!, f.label,
@@ -343,6 +346,65 @@ class _WizardState extends ConsumerState<NewDocumentWizard> {
         const SizedBox(height: 80),
       ],
     );
+  }
+
+  void _set(String key, String v) {
+    final c = _fields[key];
+    if (c != null && v.trim().isNotEmpty) c.text = v.trim();
+  }
+
+  /// Boutons « Choisir dans mes contacts » pour chaque partie du contrat.
+  List<Widget> _contactButtons(List<FieldInfo> fields) {
+    final out = <Widget>[];
+    for (final f in fields) {
+      final m = RegExp(r'^partie_(\d+)$').firstMatch(f.key);
+      if (m != null) {
+        final n = m.group(1)!;
+        final role = f.label.split(' — ').first;
+        out.add(Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                final c = await pickContact(context, ref, title: 'Choisir : $role');
+                if (c == null) return;
+                setState(() {
+                  _set('partie_$n', c.displayName);
+                  _set('adresse_partie_$n', c.address);
+                  _set('id_partie_$n', c.identification);
+                  _set('contact_partie_$n', [c.phone, c.email].where((s) => s.isNotEmpty).join(' / '));
+                });
+              },
+              icon: const Icon(Icons.contacts_outlined, size: 18),
+              label: Text('$role : choisir dans mes contacts'),
+            ),
+          ),
+        ));
+      } else if (f.key == 'nom_client') {
+        out.add(Align(
+          alignment: Alignment.centerLeft,
+          child: Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: OutlinedButton.icon(
+              onPressed: () async {
+                final c = await pickContact(context, ref, title: 'Choisir le destinataire');
+                if (c == null) return;
+                setState(() {
+                  _set('nom_client', c.displayName);
+                  _set('adresse_client', c.address);
+                  _set('email_client', c.email);
+                  _set('telephone_client', c.phone);
+                });
+              },
+              icon: const Icon(Icons.contacts_outlined, size: 18),
+              label: const Text('Destinataire : choisir dans mes contacts'),
+            ),
+          ),
+        ));
+      }
+    }
+    return out;
   }
 
   Widget _preview(double width) {

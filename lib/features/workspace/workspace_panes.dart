@@ -7,6 +7,7 @@ import '../dashboard/dashboard_page.dart';
 import '../documents/document_list_page.dart';
 import '../assets/asset_library_page.dart';
 import '../assets/headers_page.dart';
+import '../contacts/contacts_page.dart';
 import '../billing/billing_page.dart';
 import '../help/help_page.dart';
 import '../signatures/signature_workshop_page.dart';
@@ -326,6 +327,7 @@ class TabContent extends StatelessWidget {
       Section.signatures => const SignatureWorkshopPage(),
       Section.templates => const TemplatesPage(),
       Section.billing => const BillingPage(),
+      Section.contacts => const ContactsPage(),
       Section.notes => const NotesPage(),
       Section.help => const HelpPage(),
       Section.backup => const BackupPage(),

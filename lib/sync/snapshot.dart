@@ -28,7 +28,7 @@ class Snapshot {
   int get assetCount => tables['assets']?.length ?? 0;
 }
 
-const _tableNames = ['documents', 'document_versions', 'notes', 'assets', 'header_presets', 'user_templates', 'tombstones'];
+const _tableNames = ['documents', 'document_versions', 'notes', 'assets', 'header_presets', 'user_templates', 'contacts', 'tombstones'];
 
 /// Lit toutes les données utilisateur de la base.
 Future<Snapshot> exportSnapshot(Database db, {required String deviceId, int? now}) async {
@@ -313,6 +313,23 @@ Future<MergeReport> mergeSnapshot(Database db, Snapshot remote, {required int la
       }
     }
 
+    // --- contacts : la modification la plus récente gagne
+    {
+      final local = {for (final r in await txn.query('contacts', columns: ['id', 'updated_at'])) r['id'] as String: (r['updated_at'] as num).toInt()};
+      for (final r in remote.tables['contacts']!) {
+        final id = r['id'] as String;
+        final rUp = (r['updated_at'] as num).toInt();
+        if (!local.containsKey(id)) {
+          if (deadLocally('contact', id, rUp)) continue;
+          await txn.insert('contacts', Map<String, Object?>.from(r));
+          report.added++;
+        } else if (rUp > local[id]!) {
+          await txn.update('contacts', Map<String, Object?>.from(r)..remove('id'), where: 'id = ?', whereArgs: [id]);
+          report.updated++;
+        }
+      }
+    }
+
     // --- appliquer les suppressions distantes
     for (final e in remoteTomb.entries) {
       final slash = e.key.indexOf('/');
@@ -324,6 +341,7 @@ Future<MergeReport> mergeSnapshot(Database db, Snapshot remote, {required int la
         'asset' => 'assets',
         'header' => 'header_presets',
         'template' => 'user_templates',
+        'contact' => 'contacts',
         _ => null,
       };
       if (table == null) continue;
@@ -383,7 +401,7 @@ Future<void> _insertConflictCopy(Transaction txn, Map<String, Object?> doc, int 
 /// Remplace TOUTES les données locales par celles de [s] (après sauvegarde de sécurité par l'appelant).
 Future<void> replaceAllWith(Database db, Snapshot s) async {
   await db.transaction((txn) async {
-    for (final t in ['document_versions', 'documents', 'notes', 'assets', 'header_presets', 'user_templates', 'tombstones']) {
+    for (final t in ['document_versions', 'documents', 'notes', 'assets', 'header_presets', 'user_templates', 'contacts', 'tombstones']) {
       await txn.delete(t);
     }
     for (final r in s.tables['documents']!) {
@@ -409,7 +427,7 @@ Future<void> replaceAllWith(Database db, Snapshot s) async {
         'updated_at': r['updated_at'] ?? r['created_at'],
       });
     }
-    for (final t in ['header_presets', 'user_templates', 'tombstones']) {
+    for (final t in ['header_presets', 'user_templates', 'contacts', 'tombstones']) {
       for (final r in s.tables[t]!) {
         await txn.insert(t, Map<String, Object?>.from(r));
       }
