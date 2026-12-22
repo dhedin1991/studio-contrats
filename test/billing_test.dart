@@ -149,4 +149,13 @@ void main() {
     attachBillingLogo(m, null);
     expect(m.elements, isEmpty);
   });
+
+  test('montant en lettres à partir d’un texte libre', () {
+    expect(montantEnLettres('12 500 €'), 'Douze mille cinq cents euros');
+    expect(montantEnLettres('3000 CHF'), 'Trois mille francs suisses');
+    expect(montantEnLettres('1 250,50 €'), contains('cinquante centimes'));
+    expect(montantEnLettres('1 euro'), 'Un euro');
+    expect(montantEnLettres(''), isNull);
+    expect(montantEnLettres('à définir'), isNull);
+  });
 }

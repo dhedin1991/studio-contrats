@@ -6,11 +6,13 @@ import '../../core/widgets/form_kit.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../core/providers.dart';
+import '../../engine/billing.dart' show montantEnLettres;
 import '../../engine/design.dart';
 import '../../engine/field_info.dart';
 import '../../engine/model.dart';
 import '../../engine/templates.dart';
 import '../assets/asset_picker.dart';
+import '../billing/billing_profile.dart';
 import 'page_thumb.dart';
 import 'templates_page.dart' show createDocumentFrom;
 
@@ -74,6 +76,28 @@ class _WizardState extends ConsumerState<NewDocumentWizard> {
       c.addListener(_later);
     }
     _rebuild();
+    _prefillNumber();
+  }
+
+  String _autoWords = '';
+
+  /// Numéro de contrat proposé automatiquement (CT-2027-001, puis 002…).
+  Future<void> _prefillNumber() async {
+    final c = _fields['numero_contrat'];
+    if (c == null) return;
+    final n = await BillingStore(ref.read(databaseProvider)).nextNumber('CT');
+    if (mounted && (c.text.trim().isEmpty || c.text.trim() == '2026-001')) c.text = n;
+  }
+
+  /// Écrit le montant en lettres tant que vous ne l'avez pas modifié vous-même.
+  void _syncWords() {
+    final w = _fields['montant_en_lettres'], m = _fields['montant'];
+    if (w == null || m == null) return;
+    final auto = montantEnLettres(m.text) ?? '';
+    if (w.text.trim().isEmpty || w.text == _autoWords) {
+      _autoWords = auto;
+      if (w.text != auto) w.text = auto;
+    }
   }
 
   @override
@@ -96,6 +120,7 @@ class _WizardState extends ConsumerState<NewDocumentWizard> {
   }
 
   void _rebuild() {
+    _syncWords();
     final withHeader = _header && (_company.text.trim().isNotEmpty || _logoId != null);
     final m = buildTemplate(widget.template, designId: _design, paletteId: _palette, withHeader: withHeader);
     for (final e in _fields.entries) {
@@ -132,6 +157,9 @@ class _WizardState extends ConsumerState<NewDocumentWizard> {
   Future<void> _create() async {
     final m = _model!;
     final title = _title.text.trim().isEmpty ? widget.template.title : _title.text.trim();
+    final number = m.fields['numero_contrat'];
+    if (number != null) await BillingStore(ref.read(databaseProvider)).consumeNumber('CT', number);
+    if (!mounted) return;
     Navigator.of(context).pop();
     await createDocumentFrom(ref,
         title: title, category: documentCategoryFor(widget.template), content: m.toJsonString());

@@ -20,7 +20,7 @@ const _known = <String, (String, String, String)>{
   'numero_contrat': ('Numéro du contrat', 'Lieu et date', 'Ex. : 2026-001'),
   'reference': ('Référence', 'Lieu et date', ''),
   'montant': ('Montant', 'Montants', 'Ex. : 5 000 €'),
-  'montant_en_lettres': ('Montant en toutes lettres', 'Montants', ''),
+  'montant_en_lettres': ('Montant en toutes lettres', 'Montants', 'Écrit automatiquement à partir du montant'),
   'montant_echeance': ('Montant de chaque échéance', 'Montants', ''),
   'taux_interet': ('Taux d’intérêt annuel (%)', 'Montants', 'Ex. : 8'),
   'nombre_echeances': ('Nombre d’échéances', 'Durée et échéances', ''),

@@ -6,6 +6,7 @@ import '../core/ids.dart';
 import '../engine/elements.dart';
 import '../engine/design.dart';
 import '../engine/model.dart';
+import '../engine/billing.dart' show montantEnLettres;
 import '../engine/find_replace.dart';
 import '../engine/toc.dart';
 import 'decor.dart';
@@ -14,7 +15,9 @@ import 'styled_text_controller.dart';
 /// Chef d'orchestre de l'édition : modèle du document, contrôleurs de texte,
 /// focus, et opérations de structure (paragraphes, tableaux, sauts de page).
 class DocController extends ChangeNotifier {
-  DocController(this.model, {this.onChanged}) : _baseline = model.toJsonString();
+  DocController(this.model, {this.onChanged})
+      : _baseline = model.toJsonString(),
+        _autoWords = montantEnLettres(model.fields['montant'] ?? '') ?? '';
 
   final DocModel model;
 
@@ -185,7 +188,25 @@ class DocController extends ChangeNotifier {
   }
 
   /// Les valeurs des champs automatiques ont changé (aperçu et enregistrement).
+  String _autoWords;
+
+  /// Tient à jour « montant en lettres » tant qu'il n'a pas été modifié à la main.
+  void _syncAutoWords() {
+    if (!model.fields.containsKey('montant') && !model.fieldKeys.contains('montant_en_lettres')) return;
+    final auto = montantEnLettres(model.fields['montant'] ?? '') ?? '';
+    final cur = model.fields['montant_en_lettres'] ?? '';
+    if (cur.isEmpty || cur == _autoWords) {
+      _autoWords = auto;
+      if (auto.isEmpty) {
+        model.fields.remove('montant_en_lettres');
+      } else {
+        model.fields['montant_en_lettres'] = auto;
+      }
+    }
+  }
+
   void fieldsChanged() {
+    _syncAutoWords();
     notifyListeners();
     _changed();
   }

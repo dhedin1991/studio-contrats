@@ -160,4 +160,19 @@ void main() {
     expect(doc.model.elements, isEmpty);
     doc.dispose();
   });
+
+  test('montant en lettres automatique, sans écraser une saisie manuelle', () {
+    final d = DocController(DocModel());
+    d.model.fields['montant'] = '5 000 €';
+    d.fieldsChanged();
+    expect(d.model.fields['montant_en_lettres'], 'Cinq mille euros');
+    d.model.fields['montant'] = '6 000 €';
+    d.fieldsChanged();
+    expect(d.model.fields['montant_en_lettres'], 'Six mille euros');
+    d.model.fields['montant_en_lettres'] = 'Six mille euros exactement';
+    d.model.fields['montant'] = '7 000 €';
+    d.fieldsChanged();
+    expect(d.model.fields['montant_en_lettres'], 'Six mille euros exactement');
+    d.dispose();
+  });
 }

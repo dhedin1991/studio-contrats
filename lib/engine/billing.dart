@@ -637,3 +637,23 @@ void attachBillingLogo(DocModel m, String? assetId) {
 }
 
 const kBillingLogoName = 'Logo de l’entreprise';
+
+/// Montant écrit en toutes lettres à partir d'un texte comme « 12 500,50 € » ou « 3000 CHF ».
+/// Retourne null si le texte ne contient pas de montant exploitable. L'euro est la devise par défaut.
+String? montantEnLettres(String montant) {
+  final s = montant.trim();
+  if (s.isEmpty || !RegExp(r'\d').hasMatch(s)) return null;
+  final low = s.toLowerCase();
+  final code = low.contains('chf') || low.contains('fr. s')
+      ? 'CHF'
+      : low.contains('£') || low.contains('gbp')
+          ? 'GBP'
+          : low.contains('cad')
+              ? 'CAD'
+              : low.contains('\$') || low.contains('usd')
+                  ? 'USD'
+                  : 'EUR';
+  final v = parseAmount(s);
+  if (v <= 0) return null;
+  return moneyInWords(v, currencyByCode(code));
+}

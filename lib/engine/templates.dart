@@ -104,7 +104,7 @@ const kTemplates = <TemplateDef>[
       'Prêt d’une somme d’argent sans intérêts, remboursable à échéance.',
       roles: ['le Prêteur', 'l’Emprunteur'],
       articles: [
-        Article('Objet', 'Le Prêteur remet à l’Emprunteur, qui le reconnaît, la somme de {{montant}} à titre de prêt.'),
+        Article('Objet', 'Le Prêteur remet à l’Emprunteur, qui le reconnaît, la somme de {{montant}} ({{montant_en_lettres}}) à titre de prêt.'),
         Article('Remboursement', 'L’Emprunteur rembourse la somme prêtée au plus tard le {{date_echeance}}, en une ou plusieurs fois, par le moyen de paiement convenu.'),
         Article('Absence d’intérêts', 'Le prêt est consenti sans intérêts.'),
         Article('Remboursement anticipé', 'L’Emprunteur peut rembourser tout ou partie du prêt avant l’échéance, sans frais.'),
@@ -115,7 +115,7 @@ const kTemplates = <TemplateDef>[
       'Prêt d’argent avec taux d’intérêt et échéancier mensuel.',
       roles: ['le Prêteur', 'l’Emprunteur'],
       articles: [
-        Article('Objet', 'Le Prêteur consent à l’Emprunteur un prêt d’un montant de {{montant}}.'),
+        Article('Objet', 'Le Prêteur consent à l’Emprunteur un prêt d’un montant de {{montant}} ({{montant_en_lettres}}).'),
         Article('Taux d’intérêt', 'Le prêt porte intérêt au taux annuel de {{taux_interet}} %, calculé sur le capital restant dû.'),
         Article('Remboursement', 'L’Emprunteur rembourse le prêt en {{nombre_echeances}} échéances mensuelles de {{montant_echeance}}, la première étant exigible le {{date_debut}}.'),
         Article('Remboursement anticipé', 'Le remboursement anticipé, total ou partiel, est possible à tout moment ; les intérêts cessent de courir sur la part remboursée.'),
@@ -126,7 +126,7 @@ const kTemplates = <TemplateDef>[
       'Prêt assorti d’une garantie fournie par l’emprunteur.',
       roles: ['le Prêteur', 'l’Emprunteur'],
       articles: [
-        Article('Objet', 'Le Prêteur consent à l’Emprunteur un prêt de {{montant}}, remboursable le {{date_echeance}}.'),
+        Article('Objet', 'Le Prêteur consent à l’Emprunteur un prêt de {{montant}} ({{montant_en_lettres}}), remboursable le {{date_echeance}}.'),
         Article('Garantie', 'Pour garantir le remboursement, l’Emprunteur constitue la garantie suivante : {{garantie}}. La garantie est maintenue jusqu’au paiement intégral.'),
         Article('Intérêts', 'Le prêt porte intérêt au taux annuel de {{taux_interet}} %.'),
         Article('Obligations de l’Emprunteur', 'L’Emprunteur s’engage à conserver le bien donné en garantie en bon état et à informer le Prêteur de tout événement pouvant en affecter la valeur.'),
@@ -161,7 +161,7 @@ const kTemplates = <TemplateDef>[
       'Financement d’un projet par un investisseur, avec modalités de retour sur investissement.',
       roles: ['le Financeur', 'le Porteur de projet'],
       articles: [
-        Article('Objet', 'Le Financeur apporte au Porteur de projet un financement de {{montant}} destiné exclusivement à la réalisation du projet suivant : {{objet}}.'),
+        Article('Objet', 'Le Financeur apporte au Porteur de projet un financement de {{montant}} ({{montant_en_lettres}}) destiné exclusivement à la réalisation du projet suivant : {{objet}}.'),
         Article('Mise à disposition des fonds', 'Les fonds sont versés le {{date_versement}} par virement ou tout autre moyen convenu, contre remise d’un reçu.'),
         Article('Utilisation des fonds', 'Le Porteur de projet utilise les fonds uniquement pour le projet et tient à la disposition du Financeur les justificatifs de dépenses.'),
         Article('Rémunération du financement', 'Le Financeur perçoit {{remuneration}} selon le calendrier suivant : {{calendrier}}.'),
@@ -183,7 +183,7 @@ const kTemplates = <TemplateDef>[
       'Avance de fonds à une entreprise pour couvrir un besoin de trésorerie.',
       roles: ['l’Avançant', 'l’Entreprise'],
       articles: [
-        Article('Objet', 'L’Avançant met à disposition de l’Entreprise une avance de {{montant}} pour couvrir son besoin de trésorerie.'),
+        Article('Objet', 'L’Avançant met à disposition de l’Entreprise une avance de {{montant}} ({{montant_en_lettres}}) pour couvrir son besoin de trésorerie.'),
         Article('Remboursement', 'L’avance est remboursée en une fois le {{date_echeance}}.'),
         Article('Frais', 'L’avance donne lieu au paiement de frais de {{frais}}.'),
         Article('Déclarations', 'L’Entreprise déclare être en mesure de rembourser l’avance à l’échéance.'),
@@ -452,7 +452,7 @@ const kTemplates = <TemplateDef>[
       'Les parties conviennent d’un paiement échelonné d’une dette.',
       roles: ['le Créancier', 'le Débiteur'],
       articles: [
-        Article('Dette', 'Le Débiteur reconnaît devoir au Créancier la somme de {{montant}} au titre de {{origine_dette}}.'),
+        Article('Dette', 'Le Débiteur reconnaît devoir au Créancier la somme de {{montant}} ({{montant_en_lettres}}) au titre de {{origine_dette}}.'),
         Article('Échelonnement', 'Le Débiteur paie cette somme en {{nombre_echeances}} versements de {{montant_echeance}}, le premier le {{date_debut}}, puis le même jour de chaque mois.'),
         Article('Défaut', 'En cas de retard de plus de quinze (15) jours sur une échéance, la totalité du solde devient immédiatement exigible.'),
         Article('Renonciation', 'Sous réserve du respect du présent accord, le Créancier renonce à toute action en recouvrement.'),
@@ -637,7 +637,7 @@ const kTemplates = <TemplateDef>[
       'Plafond de crédit mis à disposition, utilisable par tirages successifs.',
       roles: ['le Prêteur', 'l’Emprunteur'],
       articles: [
-        Article('Objet', 'Le Prêteur met à la disposition de l’Emprunteur une ligne de crédit d’un plafond de {{montant}}, utilisable par tirages successifs.'),
+        Article('Objet', 'Le Prêteur met à la disposition de l’Emprunteur une ligne de crédit d’un plafond de {{montant}} ({{montant_en_lettres}}), utilisable par tirages successifs.'),
         Article('Tirages', 'Chaque tirage fait l’objet d’une demande écrite de l’Emprunteur précisant le montant souhaité. Le total des sommes dues ne peut jamais dépasser le plafond.'),
         Article('Intérêts', 'Les sommes utilisées portent intérêt au taux annuel de {{taux_interet}} %, calculé au prorata du temps d’utilisation.'),
         Article('Remboursement', 'Les sommes tirées sont remboursées selon les modalités suivantes : {{modalites_remboursement}}. La ligne est ouverte jusqu’au {{date_fin}}.'),
@@ -648,7 +648,7 @@ const kTemplates = <TemplateDef>[
       'Prêt personnel sans intérêts accordé à un porteur de projet.',
       roles: ['le Prêteur', 'le Porteur de projet'],
       articles: [
-        Article('Objet', 'Le Prêteur consent au Porteur de projet un prêt de {{montant}} destiné à financer le lancement de l’activité suivante : {{objet}}.'),
+        Article('Objet', 'Le Prêteur consent au Porteur de projet un prêt de {{montant}} ({{montant_en_lettres}}) destiné à financer le lancement de l’activité suivante : {{objet}}.'),
         Article('Conditions', 'Le prêt est accordé sans intérêts et sans garantie, à titre personnel. Il est versé le {{date_versement}}.'),
         Article('Différé et remboursement', 'Le remboursement débute après un différé de {{differe}} et s’effectue en {{nombre_echeances}} échéances de {{montant_echeance}}.'),
         Article('Information', 'Le Porteur de projet informe le Prêteur de l’avancement de son activité {{frequence_suivi}}.'),
@@ -658,7 +658,7 @@ const kTemplates = <TemplateDef>[
       'Apport de fonds dans un projet avec partage des résultats.',
       roles: ['l’Investisseur', 'le Porteur du projet'],
       articles: [
-        Article('Objet', 'L’Investisseur apporte la somme de {{montant}} au financement du projet suivant : {{objet}}.'),
+        Article('Objet', 'L’Investisseur apporte la somme de {{montant}} ({{montant_en_lettres}}) au financement du projet suivant : {{objet}}.'),
         Article('Contrepartie', 'En contrepartie, l’Investisseur perçoit {{contrepartie}}.'),
         Article('Utilisation des fonds', 'Les fonds sont exclusivement affectés au projet. Le Porteur du projet tient une comptabilité claire et la communique à l’Investisseur sur demande.'),
         Article('Risque', 'L’Investisseur reconnaît que tout investissement comporte un risque de perte, y compris totale, du capital engagé.'),
@@ -679,7 +679,7 @@ const kTemplates = <TemplateDef>[
       'Prêt entre proches avec calendrier de remboursement souple.',
       roles: ['le Prêteur', 'l’Emprunteur'],
       articles: [
-        Article('Objet', 'Le Prêteur a remis à l’Emprunteur la somme de {{montant}}, que celui-ci reconnaît avoir reçue à titre de prêt.'),
+        Article('Objet', 'Le Prêteur a remis à l’Emprunteur la somme de {{montant}} ({{montant_en_lettres}}), que celui-ci reconnaît avoir reçue à titre de prêt.'),
         Article('Remboursement', 'L’Emprunteur rembourse la somme par versements de {{montant_echeance}} le {{jour_paiement}} de chaque mois, jusqu’à remboursement complet.'),
         Article('Intérêts', 'Le prêt est consenti {{interets}}.'),
         Article('Report', 'En cas de difficulté, l’Emprunteur en informe le Prêteur à l’avance ; les parties peuvent convenir par écrit d’un report.'),
@@ -767,7 +767,7 @@ const kTemplates = <TemplateDef>[
       'Prêt à un étudiant avec différé de remboursement jusqu’à l’entrée dans la vie active.',
       roles: ['le Prêteur', 'l’Étudiant'],
       articles: [
-        Article('Objet', 'Le Prêteur consent à l’Étudiant un prêt de {{montant}} destiné exclusivement à financer ses études : {{formation}}.'),
+        Article('Objet', 'Le Prêteur consent à l’Étudiant un prêt de {{montant}} ({{montant_en_lettres}}) destiné exclusivement à financer ses études : {{formation}}.'),
         Article('Versement', 'Les fonds sont versés {{modalites_versement}}, directement ou sur justificatif des frais de scolarité.'),
         Article('Différé', 'Le remboursement est différé jusqu’au {{date_debut}}, date prévue de fin d’études ou d’entrée dans la vie active.'),
         Article('Remboursement', 'À l’issue du différé, l’Étudiant rembourse le prêt en {{nombre_echeances}} échéances de {{montant_echeance}}. Le prêt est consenti {{interets}}.'),
@@ -778,7 +778,7 @@ const kTemplates = <TemplateDef>[
       'Prêt destiné à acquérir ou à construire un bien, avec garantie possible.',
       roles: ['le Prêteur', 'l’Emprunteur'],
       articles: [
-        Article('Objet', 'Le Prêteur consent à l’Emprunteur un prêt de {{montant}} destiné à financer l’opération immobilière suivante : {{objet}}, située à {{adresse_bien}}.'),
+        Article('Objet', 'Le Prêteur consent à l’Emprunteur un prêt de {{montant}} ({{montant_en_lettres}}) destiné à financer l’opération immobilière suivante : {{objet}}, située à {{adresse_bien}}.'),
         Article('Conditions financières', 'Le prêt porte intérêt au taux annuel de {{taux_interet}} %. Il est remboursable en {{nombre_echeances}} échéances mensuelles de {{montant_echeance}}, la première étant due le {{date_debut}}.'),
         Article('Garantie', 'Pour garantir le remboursement, l’Emprunteur consent la garantie suivante : {{garantie}}. Les formalités nécessaires à cette garantie sont à la charge de l’Emprunteur.'),
         Article('Remboursement anticipé', 'L’Emprunteur peut rembourser tout ou partie du prêt avant son terme, sans pénalité, en prévenant le Prêteur {{preavis}} à l’avance.'),
@@ -789,7 +789,7 @@ const kTemplates = <TemplateDef>[
       'Avance de fonds d’un associé à sa société.',
       roles: ['l’Associé', 'la Société'],
       articles: [
-        Article('Objet', 'L’Associé met à la disposition de la Société la somme de {{montant}}, inscrite à son compte courant d’associé.'),
+        Article('Objet', 'L’Associé met à la disposition de la Société la somme de {{montant}} ({{montant_en_lettres}}), inscrite à son compte courant d’associé.'),
         Article('Rémunération', 'Les sommes avancées {{interets}}.'),
         Article('Retrait', 'L’Associé peut demander le remboursement de tout ou partie de son compte courant moyennant un préavis de {{preavis}}, sous réserve de la trésorerie de la Société.'),
         Article('Comptabilité', 'Les mouvements du compte courant sont enregistrés dans la comptabilité de la Société, qui remet à l’Associé un relevé sur demande.'),
@@ -799,7 +799,7 @@ const kTemplates = <TemplateDef>[
       'Prêt à un particulier pour acquérir un véhicule, remboursable par mensualités.',
       roles: ['le Prêteur', 'l’Emprunteur'],
       articles: [
-        Article('Objet', 'Le Prêteur consent à l’Emprunteur un prêt de {{montant}} pour l’acquisition du véhicule suivant : {{marque_modele}}, immatriculé {{immatriculation}}.'),
+        Article('Objet', 'Le Prêteur consent à l’Emprunteur un prêt de {{montant}} ({{montant_en_lettres}}) pour l’acquisition du véhicule suivant : {{marque_modele}}, immatriculé {{immatriculation}}.'),
         Article('Remboursement', 'L’Emprunteur rembourse le prêt en {{nombre_echeances}} mensualités de {{montant_echeance}}, à partir du {{date_debut}}.'),
         Article('Intérêts', 'Le prêt est consenti {{interets}}.'),
         Article('Garantie', 'Jusqu’au remboursement complet, l’Emprunteur ne vend pas le véhicule sans l’accord écrit du Prêteur. Il le conserve assuré et en bon état.'),
@@ -884,7 +884,7 @@ const kTemplates = <TemplateDef>[
       'Don définitif d’une somme, avec acceptation du bénéficiaire.',
       roles: ['le Donateur', 'le Bénéficiaire'],
       articles: [
-        Article('Donation', 'Le Donateur donne au Bénéficiaire, qui l’accepte, la somme de {{montant}}, à titre gratuit et de manière irrévocable.'),
+        Article('Donation', 'Le Donateur donne au Bénéficiaire, qui l’accepte, la somme de {{montant}} ({{montant_en_lettres}}), à titre gratuit et de manière irrévocable.'),
         Article('Remise des fonds', 'La somme est remise le {{date_versement}} par {{mode_versement}}. Le Bénéficiaire en donne quittance par la signature des présentes.'),
         Article('Intention libérale', 'Le Donateur déclare agir librement, par esprit de libéralité, et être en pleine capacité de disposer de cette somme.'),
         Article('Rapport et réserve', 'Les parties reconnaissent que cette donation peut être prise en compte dans la succession du Donateur selon la loi applicable.'),
@@ -935,7 +935,7 @@ const kTemplates = <TemplateDef>[
       'Don ou mécénat à une association, avec reçu.',
       roles: ['le Donateur', 'l’Association'],
       articles: [
-        Article('Objet', 'Le Donateur verse à l’Association un don de {{montant}} pour soutenir son action : {{objet}}.'),
+        Article('Objet', 'Le Donateur verse à l’Association un don de {{montant}} ({{montant_en_lettres}}) pour soutenir son action : {{objet}}.'),
         Article('Versement', 'Le don est versé le {{date_versement}} par {{mode_versement}}.'),
         Article('Utilisation', 'L’Association utilise le don conformément à son objet et à l’affectation indiquée ci-dessus, et en rend compte au Donateur sur demande.'),
         Article('Reçu', 'L’Association remet au Donateur un reçu du don, pour les démarches qu’il peut avoir à effectuer.'),
