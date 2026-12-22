@@ -28,7 +28,7 @@ const _known = <String, (String, String, String)>{
   'date_debut': ('Date de début', 'Durée et échéances', 'JJ/MM/AAAA'),
   'date_echeance': ('Date d’échéance', 'Durée et échéances', 'JJ/MM/AAAA'),
   'date_fin': ('Date de fin', 'Durée et échéances', 'JJ/MM/AAAA'),
-  'pays': ('Pays (droit applicable)', 'Autres informations', 'Ex. : Bénin'),
+  'pays': ('Pays (droit applicable)', 'Autres informations', 'Ex. : France'),
   'objet': ('Objet', 'Autres informations', ''),
   'nom_client': ('Nom du destinataire', 'Les parties', ''),
   'entreprise': ('Nom de l’entreprise', 'Les parties', ''),

@@ -90,7 +90,7 @@ void main() {
           ..phone = '+33 1 00 00 00 00'
           ..email = 'contact@exemple.fr';
         m.fields.addAll({
-          'partie_1': 'Marlène A.',
+          'partie_1': 'Alice D.',
           'partie_2': 'M. Adjovi K.',
           'adresse_partie_1': '3 avenue de la Gare, Bordeaux',
           'adresse_partie_2': '12 rue des Lilas, Lyon',
@@ -110,7 +110,7 @@ void main() {
         await assets.add(kind: 'stamp', name: p.name, bytes: r.bytes, width: r.width, height: r.height, spec: spec.encode());
       }
       for (final p in kSignaturePresets.take(3)) {
-        final spec = SignatureSpec(name: 'Marlène A.', role: 'Directrice', date: '15/12/2026');
+        final spec = SignatureSpec(name: 'Alice D.', role: 'Directrice', date: '15/12/2026');
         spec.strokes.add([
           for (var i = 0; i <= 40; i++) Offset(30 + i * 8.0, 80 + 30 * (i.isEven ? 1 : -1) * (1 - i / 45))
         ]);

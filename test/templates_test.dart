@@ -71,11 +71,11 @@ void main() {
     final m = buildTemplate(templateById('pret-particuliers')!, now: DateTime(2026, 12, 9));
     expect(m.fieldKeys, contains('montant'));
     m.fields['montant'] = '5 000 €';
-    m.fields['partie_1'] = 'Marlène A.';
+    m.fields['partie_1'] = 'Alice D.';
     final r = m.resolved();
     expect(r.plainText, contains('5 000 €'));
     final parties = r.blocks.whereType<TableBlock>().first;
-    expect(parties.cells[1][0].first.text, 'Marlène A.');
+    expect(parties.cells[1][0].first.text, 'Alice D.');
     expect(parties.cells[1][1].first.text, '{{partie_2}}'); // non renseigné : reste visible
     expect(m.plainText, contains('{{montant}}')); // le texte du document n'est pas modifié
     expect(DocModel.fieldKey('  Nom du Client '), 'nom_du_client');

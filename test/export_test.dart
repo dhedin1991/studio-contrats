@@ -24,7 +24,7 @@ Future<(DocModel, Map<String, Uint8List>)> sampleDoc() async {
   m.fields.addAll({
     'partie_1': 'Société EXEMPLE SARL',
     'adresse_partie_1': '12 rue des Lilas, Lyon',
-    'partie_2': 'Marlène A.',
+    'partie_2': 'Alice D.',
     'adresse_partie_2': '3 avenue de la Gare, Bordeaux',
     'montant': '15 000 €',
     'objet': 'refonte du site internet',
@@ -70,7 +70,7 @@ Future<(DocModel, Map<String, Uint8List>)> sampleDoc() async {
   final stamp = await renderStampPng(StampSpec.starter(), pixelWidth: 500);
   assets['stamp'] = stamp.bytes;
   final sig = await renderSignaturePng(
-      SignatureSpec(name: 'Marlène A.', role: 'Gérante', date: '09/12/2026', strokes: [
+      SignatureSpec(name: 'Alice D.', role: 'Gérante', date: '09/12/2026', strokes: [
         [for (var i = 0; i < 50; i++) ui.Offset(20.0 + i * 7, 90 + 35 * (i.isEven ? 1 : -1) * (i / 50))]
       ]),
       pixelWidth: 500);

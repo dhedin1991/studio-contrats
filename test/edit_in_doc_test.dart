@@ -98,13 +98,13 @@ void main() {
       child: MaterialApp(home: Scaffold(body: SignatureWorkshopPage(editAssetId: rec.id, onSaved: (v) => saved = v))),
     ));
     await settleN(tester, 4);
-    await tester.enterText(find.widgetWithText(TextField, 'Nom du signataire'), 'Marlène A.');
+    await tester.enterText(find.widgetWithText(TextField, 'Nom du signataire'), 'Alice D.');
     await tester.pump();
     await tester.tap(find.text('Mettre à jour'));
     await settleN(tester);
     expect(saved, rec.id);
     final spec = (await tester.runAsync<String?>(() => repo.loadSpec(rec.id)))!;
-    expect(spec, contains('Marlène A.'));
+    expect(spec, contains('Alice D.'));
 
     await tester.pumpWidget(const SizedBox());
     await tester.pump(const Duration(seconds: 2));

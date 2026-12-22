@@ -62,7 +62,7 @@ void main() {
           ..email = 'contact@exemple.fr'
           ..template = const {'prestige', 'elegance', 'classique', 'notarial'}.contains(d) ? 1 : 0;
         m.fields.addAll({
-          'partie_1': 'Marlène A.',
+          'partie_1': 'Alice D.',
           'partie_2': 'Société EXEMPLE SARL',
           'adresse_partie_1': '3 avenue de la Gare, Bordeaux',
           'adresse_partie_2': '12 rue des Lilas, Lyon',
