@@ -121,6 +121,11 @@ const kHelpChapters = <HelpChapter>[
     'Table des matières : donnez le style Titre 1 ou Titre 2 à vos titres (les articles des modèles l’ont déjà), puis menu + ▸ Table des matières. Après toute modification, choisissez « Mettre à jour la table des matières » pour recalculer les numéros de page.',
     'Filigrane BROUILLON : un clic pour l’ajouter, un autre pour le retirer avant l’envoi de la version finale.',
   ]),
+  HelpChapter('Clients et partenaires', [
+    'Ouvrez « Clients et partenaires » dans le Navigateur : « Nouveau contact » enregistre une personne ou une entreprise (adresse, identification, banque, IBAN, BIC), classée comme client, partenaire ou fournisseur.',
+    'Dans l’assistant d’un contrat, d’une facture ou d’un virement, le bouton « Choisir dans mes contacts » remplit automatiquement les champs correspondants. Vous pouvez ensuite tout modifier.',
+    'Le carnet est inclus dans la sauvegarde et la synchronisation entre vos appareils.',
+  ]),
   HelpChapter('Exporter et imprimer', [
     'Dans l’éditeur : bouton « Exporter » (barre du bas) ou Outils ▸ Exporter.',
     'Contrôle qualité : avant l’export, le logiciel signale champs non remplis, images qui dépassent, signatures ou cachets mal placés, éléments qui se chevauchent, pages vides. Il ne modifie jamais le document tout seul.',
