@@ -91,7 +91,7 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
     await _save();
     final versions = await _repo.versions(widget.docId);
     if (!mounted) return;
-    final chosen = await showVersionHistory(context, versions);
+    final chosen = await showVersionHistory(context, versions, currentContent: _doc?.model.toJsonString());
     if (chosen == null) return;
     final content = await _repo.restoreVersion(widget.docId, chosen.id);
     if (content == null || !mounted) return;

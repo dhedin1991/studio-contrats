@@ -126,6 +126,9 @@ const kHelpChapters = <HelpChapter>[
     'Dans l’assistant d’un contrat, d’une facture ou d’un virement, le bouton « Choisir dans mes contacts » remplit automatiquement les champs correspondants. Vous pouvez ensuite tout modifier.',
     'Le carnet est inclus dans la sauvegarde et la synchronisation entre vos appareils.',
   ]),
+  HelpChapter('Comparer deux versions', [
+    'Dans l’éditeur, ouvrez l’historique des versions et touchez « Comparer » à côté d’une version : les lignes supprimées sont en rouge barré, les lignes ajoutées en vert. Rien n’est modifié.',
+  ]),
   HelpChapter('Registre des contrats', [
     'Les contrats créés avec l’assistant reçoivent un numéro automatique (CT-2027-001, puis 002…). Le « Registre des contrats » les liste tous avec leurs parties, leur montant et leur date ; touchez une ligne pour ouvrir le document.',
     '« Exporter (Excel) » enregistre le registre en fichier .csv qui s’ouvre directement dans Excel.',

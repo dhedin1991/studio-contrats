@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../engine/model.dart';
 import '../features/documents/document_repository.dart';
+import 'compare_dialog.dart';
 
 String _fmt(DateTime d) =>
     '${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year} ${d.hour.toString().padLeft(2, '0')}:${d.minute.toString().padLeft(2, '0')}';
@@ -20,7 +21,7 @@ String _preview(String content) {
 }
 
 /// Liste des versions d'un document. Retourne la version choisie, ou null.
-Future<DocVersion?> showVersionHistory(BuildContext context, List<DocVersion> versions) {
+Future<DocVersion?> showVersionHistory(BuildContext context, List<DocVersion> versions, {String? currentContent}) {
   return showDialog<DocVersion>(
     context: context,
     builder: (d) => AlertDialog(
@@ -45,8 +46,15 @@ Future<DocVersion?> showVersionHistory(BuildContext context, List<DocVersion> ve
                         dense: true,
                         title: Text(_fmt(v.createdAt)),
                         subtitle: Text(_preview(v.content), maxLines: 2, overflow: TextOverflow.ellipsis),
-                        trailing: TextButton(
-                            onPressed: () => Navigator.of(d).pop(v), child: const Text('Restaurer')),
+                        trailing: Row(mainAxisSize: MainAxisSize.min, children: [
+                          if (currentContent != null)
+                            TextButton(
+                                key: ValueKey('compare-$i'),
+                                onPressed: () => showCompare(d,
+                                    title: 'Comparaison avec la version du ${_fmt(v.createdAt)}', oldContent: v.content, currentContent: currentContent),
+                                child: const Text('Comparer')),
+                          TextButton(onPressed: () => Navigator.of(d).pop(v), child: const Text('Restaurer')),
+                        ]),
                       );
                     },
                   ),
