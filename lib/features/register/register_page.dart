@@ -22,7 +22,7 @@ RegisterEntry? registerEntryFor(DocumentRecord doc, String content) {
   Map<String, dynamic> fields;
   try {
     final j = jsonDecode(content);
-    fields = ((j is Map ? j['fields'] : null) as Map?)?.cast<String, dynamic>() ?? const {};
+    fields = ((j is Map ? j['flds'] : null) as Map?)?.cast<String, dynamic>() ?? const {};
   } catch (_) {
     return null;
   }
