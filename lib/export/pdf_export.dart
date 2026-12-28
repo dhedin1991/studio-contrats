@@ -170,7 +170,7 @@ class PdfExporter {
           while (zs > a && full[zs - 1].trim().isEmpty) {
             zs--;
           }
-          final sb = zs > a ? tp.getBoxesForSelection(TextSelection(baseOffset: a, extentOffset: zs)) : const <TextBox>[];
+          final sb = zs > a ? tp.getBoxesForSelection(TextSelection(baseOffset: a, extentOffset: zs)) : const <ui.TextBox>[];
           if (sb.isNotEmpty) {
             final y = pageH - (baselineY - b.st.size * 0.3);
             g

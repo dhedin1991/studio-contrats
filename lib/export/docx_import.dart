@@ -35,6 +35,11 @@ class ImportedImage {
 }
 
 /// Résultat d'une importation : le document, ses images et ce qui n'a pas pu être repris.
+const _wordHighlights = {
+  'yellow': 0xFFFFF176, 'green': 0xFFA5D6A7, 'cyan': 0xFF80DEEA, 'magenta': 0xFFF48FB1, 'red': 0xFFEF9A9A,
+  'blue': 0xFF90CAF9, 'lightgray': 0xFFE0E0E0, 'darkyellow': 0xFFFFE082,
+};
+
 class ImportResult {
   ImportResult(this.model, {this.images = const [], this.skippedImages = 0, this.warnings = const []});
 
@@ -239,11 +244,6 @@ ImportResult importDocx(Uint8List bytes) {
     if (s == 'heading3' || s == 'titre3') return ParaPreset.heading3;
     return null;
   }
-
-  static const _wordHighlights = {
-    'yellow': 0xFFFFF176, 'green': 0xFFA5D6A7, 'cyan': 0xFF80DEEA, 'magenta': 0xFFF48FB1, 'red': 0xFFEF9A9A,
-    'blue': 0xFF90CAF9, 'lightgray': 0xFFE0E0E0, 'darkyellow': 0xFFFFE082,
-  };
 
   /// Surlignage Word (<w:highlight>) ou trame de fond (<w:shd w:fill>) d'un passage.
   int? _highlightOf(XmlElement rPr) {
