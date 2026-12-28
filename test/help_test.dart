@@ -35,6 +35,7 @@ void main() {
     await tester.enterText(find.byType(TextField), 'virement');
     await tester.pump();
     expect(find.text('DÉMARRER'), findsNothing);
-    expect(find.text('Factures, bons de livraison et virements'), findsOneWidget);
+    expect(find.byKey(const ValueKey('help-chapter-0')), findsOneWidget);
+    expect(find.descendant(of: find.byKey(const ValueKey('help-chapter-0')), matching: find.text('Factures, bons de livraison et virements')), findsOneWidget);
   });
 }
