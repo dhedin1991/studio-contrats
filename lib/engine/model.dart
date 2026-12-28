@@ -306,6 +306,16 @@ class TableBlock extends Block {
     return [for (final x in w) x / s];
   }
 
+  /// Largeurs des colonnes en pourcentages (une valeur par colonne). Ignorées si elles ne sont pas valides.
+  bool setWidthPercents(List<double> p) {
+    if (p.length != colCount || p.any((x) => x < 3)) return false;
+    weights = [for (final x in p) x / 100];
+    return true;
+  }
+
+  /// Largeurs actuelles des colonnes en pourcentages.
+  List<double> get widthPercents => [for (final f in fractions) f * 100];
+
   /// lignes → colonnes → texte de la cellule
   List<List<List<TextRun>>> cells;
   bool borders;

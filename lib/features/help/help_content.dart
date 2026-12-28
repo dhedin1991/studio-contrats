@@ -129,6 +129,7 @@ const kHelpChapters = <HelpChapter>[
     'Mise en forme du texte : gras, italique, souligné, barré, couleur du texte, surlignage (6 couleurs ou aucun) et « Effacer la mise en forme » dans la barre. Le bouton symboles insère € £ § © ° n° ² ½ « » – — • ✓ ☐ et la date du jour. Barré et surlignage sont conservés dans le PDF et dans Word.',
     'Rechercher et remplacer : Ctrl+F pour chercher, Ctrl+H (ou Outils ▸ Rechercher et remplacer) pour remplacer une occurrence ou toutes. La mise en forme est conservée et Ctrl+Z annule. Le nombre de mots s’affiche en bas.',
     'Tableaux : placez le curseur dans une cellule puis menu + ▸ « Tableau : couleur de fond » (cellule ou ligne entière). « Première ligne en en-tête » grise la ligne et la répète en haut de chaque page.',
+    'Tableaux, suite : le menu + propose d’insérer une ligne au-dessus ou une colonne à gauche, et « Largeur des colonnes… » règle chaque colonne en pourcentage (ou « Égaliser »).',
     'Table des matières : donnez le style Titre 1 ou Titre 2 à vos titres (les articles des modèles l’ont déjà), puis menu + ▸ Table des matières. Après toute modification, choisissez « Mettre à jour la table des matières » pour recalculer les numéros de page.',
     'Filigrane BROUILLON : un clic pour l’ajouter, un autre pour le retirer avant l’envoi de la version finale.',
   ]),

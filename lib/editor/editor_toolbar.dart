@@ -262,8 +262,11 @@ class EditorToolbar extends StatelessWidget {
                     const PopupMenuItem(value: 'table', child: Text('Tableau…')),
                     if (doc.activeTable != null) ...const [
                       PopupMenuDivider(),
-                      PopupMenuItem(value: 'rowAfter', child: Text('Tableau : ajouter une ligne')),
-                      PopupMenuItem(value: 'colAfter', child: Text('Tableau : ajouter une colonne')),
+                      PopupMenuItem(value: 'rowBefore', child: Text('Tableau : insérer une ligne au-dessus')),
+                      PopupMenuItem(value: 'rowAfter', child: Text('Tableau : ajouter une ligne en dessous')),
+                      PopupMenuItem(value: 'colBefore', child: Text('Tableau : insérer une colonne à gauche')),
+                      PopupMenuItem(value: 'colAfter', child: Text('Tableau : ajouter une colonne à droite')),
+                      PopupMenuItem(value: 'widthsDialog', child: Text('Tableau : largeur des colonnes…')),
                       PopupMenuItem(value: 'delRow', child: Text('Tableau : supprimer la ligne')),
                       PopupMenuItem(value: 'delCol', child: Text('Tableau : supprimer la colonne')),
                       PopupMenuItem(value: 'headerRow', child: Text('Tableau : première ligne en en-tête (répétée)')),
@@ -476,6 +479,57 @@ class EditorToolbar extends StatelessWidget {
     if (res != null) doc.tableOp(res);
   }
 
+  Future<void> _widthsDialog(BuildContext context) async {
+    final t = doc.activeTable;
+    if (t == null) return;
+    final ctrls = [for (final w in t.widthPercents) TextEditingController(text: w.toStringAsFixed(0))];
+    String? err;
+    final res = await showDialog<String>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, setS) => AlertDialog(
+          title: const Text('Largeur des colonnes'),
+          content: SizedBox(
+            width: 360,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Largeur de chaque colonne, en pourcentage de la largeur du tableau. Le total est ramené à 100 %.', style: TextStyle(fontSize: 12)),
+              const SizedBox(height: 10),
+              Wrap(spacing: 10, runSpacing: 10, children: [
+                for (var i = 0; i < ctrls.length; i++)
+                  SizedBox(
+                    width: 100,
+                    child: TextField(
+                      key: ValueKey('col-width-$i'),
+                      controller: ctrls[i],
+                      keyboardType: TextInputType.number,
+                      decoration: InputDecoration(labelText: 'Colonne ${i + 1}', suffixText: '%'),
+                    ),
+                  ),
+              ]),
+              if (err != null) Padding(padding: const EdgeInsets.only(top: 8), child: Text(err!, style: const TextStyle(color: Colors.red, fontSize: 12))),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(d).pop('equalWidths'), child: const Text('Égaliser')),
+            TextButton(onPressed: () => Navigator.of(d).pop(), child: const Text('Annuler')),
+            FilledButton(
+              onPressed: () {
+                final v = [for (final c in ctrls) double.tryParse(c.text.replaceAll(',', '.')) ?? 0];
+                if (v.any((x) => x < 3)) {
+                  setS(() => err = 'Chaque colonne doit faire au moins 3 %.');
+                  return;
+                }
+                Navigator.of(d).pop('widths:${v.join(',')}');
+              },
+              child: const Text('Appliquer'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (res != null) doc.tableOp(res);
+  }
+
   Widget _swatch(BuildContext d, String value, int color) => InkWell(
         onTap: () => Navigator.of(d).pop(value),
         child: Container(
@@ -512,6 +566,8 @@ class EditorToolbar extends StatelessWidget {
         onPasteImage?.call();
       case 'fillDialog':
         await _fillDialog(context);
+      case 'widthsDialog':
+        await _widthsDialog(context);
       case 'layers':
         onOpenLayers?.call();
       case 'pagebreak':

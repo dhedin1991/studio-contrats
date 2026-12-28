@@ -457,6 +457,12 @@ class DocController extends ChangeNotifier {
     final r = cell?.$1 ?? 0;
     final c = cell?.$2 ?? 0;
     switch (op) {
+      case 'rowBefore':
+        t.addRow(r);
+      case 'colBefore':
+        t.addColumn(c);
+      case 'equalWidths':
+        t.weights = null;
       case 'rowAfter':
         t.addRow(r + 1);
       case 'colAfter':
@@ -473,7 +479,9 @@ class DocController extends ChangeNotifier {
       case 'headerRow':
         t.headerRow = !t.headerRow;
       default:
-        if (op.startsWith('fill:')) {
+        if (op.startsWith('widths:')) {
+          t.setWidthPercents([for (final s in op.substring(7).split(',')) double.tryParse(s) ?? 0]);
+        } else if (op.startsWith('fill:')) {
           final v = op.substring(5);
           t.setFill(r, c, v == 'none' ? null : int.parse(v));
         } else if (op.startsWith('fillRow:')) {

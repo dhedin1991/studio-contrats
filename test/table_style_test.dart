@@ -67,4 +67,26 @@ void main() {
     expect(xml, contains('w:fill="E4EAF2"'));
     expect(xml, contains('w:fill="FBE0DC"'));
   });
+
+  test('largeur des colonnes : pourcentages valides, sauvegarde et retour à l’égalité', () {
+    final t = _table(2);
+    expect(t.widthPercents.map((x) => x.round()), [33, 33, 33]);
+    expect(t.setWidthPercents([20, 30, 50]), isTrue);
+    expect(t.fractions, [0.2, 0.3, 0.5]);
+    expect(TableBlock.fromJson(t.toJson()).fractions, [0.2, 0.3, 0.5]);
+    expect(t.setWidthPercents([20, 80]), isFalse, reason: 'mauvais nombre de colonnes');
+    expect(t.setWidthPercents([1, 40, 59]), isFalse, reason: 'colonne trop étroite');
+    expect(t.fractions, [0.2, 0.3, 0.5], reason: 'refus : rien ne change');
+    t.weights = null;
+    expect(t.fractions.every((f) => (f - 1 / 3).abs() < 1e-9), isTrue);
+  });
+
+  test('largeurs de colonnes inégales : le Word exporté les reprend', () async {
+    final t = _table(2)..setWidthPercents([20, 30, 50]);
+    final bytes = await DocxExporter().build(DocModel(blocks: [t]), const {});
+    final xml = utf8.decode(ZipDecoder().decodeBytes(bytes).findFile('word/document.xml')!.content as List<int>);
+    final widths = RegExp(r'<w:gridCol w:w="(\d+)"').allMatches(xml).map((m) => int.parse(m.group(1)!)).toList();
+    expect(widths.length, 3);
+    expect(widths[2] / widths[0], closeTo(2.5, 0.05));
+  });
 }
