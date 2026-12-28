@@ -8,6 +8,16 @@ class HelpChapter {
 }
 
 const kHelpChapters = <HelpChapter>[
+  HelpChapter('Premiers pas en 10 minutes', [
+    '1. Ouvrez « Mes modèles » dans le Navigateur à gauche (sur téléphone : bouton ☰).',
+    '2. Touchez un modèle, par exemple « Contrat de prêt avec intérêts ». Un assistant s’ouvre avec l’aperçu de la page en direct.',
+    '3. Choisissez un design et une palette. Ajoutez votre en-tête d’entreprise et votre logo si vous le souhaitez.',
+    '4. Remplissez le formulaire : chaque case a son étiquette au-dessus. Les contacts déjà enregistrés se choisissent avec « Choisir dans mes contacts ».',
+    '5. Touchez « Créer le document » : le contrat s’ouvre dans l’éditeur. Modifiez le texte comme dans Word : gras, listes, tableaux, titres.',
+    '6. Menu + ▸ Cachet et Signature pour les ajouter. Déplacez-les au doigt ou à la souris, tournez-les, changez leur taille.',
+    '7. Touchez « Exporter » : le logiciel vérifie le document, puis enregistre un PDF ou un Word.',
+    'Rien n’est perdu en route : le document s’enregistre tout seul et chaque version reste dans l’historique.',
+  ]),
   HelpChapter('Prise en main', [
     'Studio Contrats sert à créer, rédiger et gérer des contrats et des documents professionnels, sans connaître Word.',
     'Au démarrage, le Tableau de bord résume votre activité : anneaux de suivi, activité des 7 derniers jours, travaux en cours, historique et aperçu du dernier document.',
@@ -121,6 +131,31 @@ const kHelpChapters = <HelpChapter>[
     'Table des matières : donnez le style Titre 1 ou Titre 2 à vos titres (les articles des modèles l’ont déjà), puis menu + ▸ Table des matières. Après toute modification, choisissez « Mettre à jour la table des matières » pour recalculer les numéros de page.',
     'Filigrane BROUILLON : un clic pour l’ajouter, un autre pour le retirer avant l’envoi de la version finale.',
   ]),
+  HelpChapter('Ouvrir un contrat Word, PDF ou texte', [
+    'Menu Fichier ▸ « Ouvrir un contrat Word, PDF ou texte… » (ou le bouton « Ouvrir un contrat » de la barre d’outils) : choisissez un fichier .docx (Word), .pdf ou .txt sur votre téléphone ou votre ordinateur.',
+    'Word : le texte, la mise en forme, les tableaux, les listes, les marges et les images sont repris. Les logos, cachets et signatures deviennent des éléments libres que vous pouvez déplacer, agrandir, tourner, rendre transparents ou supprimer.',
+    'PDF : le texte et les zones graphiques repérées sont repris. La découpe des images est une estimation ; vérifiez le résultat.',
+    'Un PDF scanné (photo de page) n’a pas de texte et ne peut pas être ouvert : demandez la version Word. Le format .doc ancien doit d’abord être enregistré en .docx dans Word.',
+    'Un cachet ou une signature importé reste une image. Pour un cachet ou une signature modifiable, recréez-le dans l’atelier et supprimez l’image.',
+  ]),
+  HelpChapter('Factures, bons de livraison et virements', [
+    'Ouvrez « Factures et virements » dans le Navigateur. Choisissez le type de document. Factures : facture, proforma, acompte, avoir, facture de livraison, bon de livraison. Ordres de virement : simple, permanent, international ou groupé.',
+    'Renseignez « Mes coordonnées (émetteur) » : nom, adresse, SIRET, numéro de TVA, banque, IBAN et BIC. Ces informations sont mémorisées pour les documents suivants.',
+    'Dans l’assistant : choisissez la présentation (pour les factures : Classique, Moderne, Bancaire ou Géométrique), le client (ou « Choisir dans mes contacts »), les lignes (désignation, quantité, prix, TVA) et le compte bancaire. Les totaux, la TVA et le montant en lettres se calculent seuls.',
+    'La carte « Mon logo » ajoute votre logo en haut à droite de la première page ; il reste un élément libre que vous pouvez déplacer ou remplacer.',
+    'La numérotation est automatique (un préfixe selon le type, l’année, puis 001, 002…) et reste modifiable. Le document créé s’ouvre dans l’éditeur : tout reste modifiable, avec cachet et signature.',
+    'La devise par défaut est l’euro ; la livre, le franc suisse, le dollar et le dollar canadien sont aussi disponibles.',
+  ]),
+  HelpChapter('Questions fréquentes', [
+    'Je ne retrouve pas un document : utilisez la barre de recherche en haut, ou la rubrique « Corbeille » du Navigateur. Un document supprimé y reste récupérable.',
+    'J’ai fermé le logiciel sans enregistrer : rouvrez le document, l’enregistrement automatique l’a conservé. Sinon, ouvrez l’historique des versions.',
+    'Un champ {{comme_ceci}} s’affiche dans mon contrat : il n’est pas rempli. Ouvrez Outils ▸ Champs automatiques et saisissez sa valeur.',
+    'Mon cachet ou ma signature ne se modifie pas : s’il vient d’une image importée, c’est normal. Recréez-le dans l’atelier pour qu’il reste modifiable.',
+    'Le PDF diffère de l’aperçu : il doit être identique. Si ce n’est pas le cas, vérifiez que la police existe sur l’appareil et signalez-le avec une capture.',
+    'Passer d’un appareil à l’autre : Sauvegarde et synchronisation ▸ créer une sauvegarde sur l’un, la restaurer (Fusionner) sur l’autre.',
+    'Mes données sont-elles envoyées sur Internet ? Non. Rien ne quitte votre appareil sans que vous le décidiez.',
+    'Les modèles de contrat sont des bases à vérifier et à adapter à la législation de votre pays ; ils ne remplacent pas un conseil juridique.',
+  ]),
   HelpChapter('Clients et partenaires', [
     'Ouvrez « Clients et partenaires » dans le Navigateur : « Nouveau contact » enregistre une personne ou une entreprise (adresse, identification, banque, IBAN, BIC), classée comme client, partenaire ou fournisseur.',
     'Dans l’assistant d’un contrat, d’une facture ou d’un virement, le bouton « Choisir dans mes contacts » remplit automatiquement les champs correspondants. Vous pouvez ensuite tout modifier.',
@@ -158,3 +193,20 @@ const kHelpChapters = <HelpChapter>[
     'Double-clic sur la barre d’une fenêtre flottante : la remettre en onglet.',
   ]),
 ];
+
+/// Regroupement des chapitres dans la liste du mode d'emploi.
+const kHelpGroups = <(String, List<String>)>[
+  ('Démarrer', ['Premiers pas en 10 minutes', 'Prise en main', "Organisation de l'écran", 'Fenêtres : onglets, cascade, colonnes, mosaïque', 'Recherche', 'Raccourcis clavier']),
+  ('Créer des documents', ['Écrire un document', 'Créer un contrat pas à pas', 'Modèles, champs automatiques, assistant', 'Insérer et retoucher dans l’éditeur', 'Ouvrir un contrat Word, PDF ou texte', 'Factures, bons de livraison et virements']),
+  ('Personnaliser', ['Images, logos, arrière-plans, filigranes', 'En-têtes, pieds de page et marges', 'Atelier de cachets', 'Atelier de signatures', 'Affichage : thèmes, zoom, densité']),
+  ('Gérer et protéger', ['Documents : classer, corbeille, brouillons', 'Tableau de bord', 'Bloc-notes', 'Clients et partenaires', 'Registre des contrats', 'Comparer deux versions', 'Contrôle avant export', 'Exporter et imprimer', 'Sauvegarde et synchronisation', 'Sécurité : identifiant, mot de passe, empreinte']),
+  ('Aide', ['Questions fréquentes']),
+];
+
+/// Nom du groupe d'un chapitre, ou null s'il n'est dans aucun groupe.
+String? helpGroupOf(String title) {
+  for (final g in kHelpGroups) {
+    if (g.$2.contains(title)) return g.$1;
+  }
+  return null;
+}

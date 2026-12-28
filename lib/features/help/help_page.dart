@@ -25,6 +25,35 @@ class _HelpPageState extends State<HelpPage> {
         .toList();
   }
 
+  List<Widget> _entries(List<HelpChapter> items) {
+    final out = <Widget>[];
+    final grouped = _query.trim().isEmpty;
+    String? lastGroup;
+    for (var i = 0; i < items.length; i++) {
+      if (grouped) {
+        final g = helpGroupOf(items[i].title);
+        if (g != null && g != lastGroup) {
+          lastGroup = g;
+          out.add(Padding(
+              padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+              child: Text(g.toUpperCase(),
+                  style: TextStyle(fontSize: 11, letterSpacing: 1.1, fontWeight: FontWeight.w700, color: Theme.of(context).colorScheme.primary))));
+        }
+      }
+      out.add(ListTile(
+        key: ValueKey('help-chapter-$i'),
+        dense: true,
+        selected: i == _index,
+        title: Text(items[i].title),
+        onTap: () => setState(() {
+          _index = i;
+          _showContent = true;
+        }),
+      ));
+    }
+    return out;
+  }
+
   Widget _list(List<HelpChapter> items) {
     return Column(children: [
       Padding(
@@ -42,18 +71,7 @@ class _HelpPageState extends State<HelpPage> {
       Expanded(
         child: items.isEmpty
             ? const Center(child: Text('Aucun résultat.'))
-            : ListView.builder(
-                itemCount: items.length,
-                itemBuilder: (_, i) => ListTile(
-                  dense: true,
-                  selected: i == _index,
-                  title: Text(items[i].title),
-                  onTap: () => setState(() {
-                    _index = i;
-                    _showContent = true;
-                  }),
-                ),
-              ),
+            : ListView(children: _entries(items)),
       ),
     ]);
   }
@@ -80,7 +98,7 @@ class _HelpPageState extends State<HelpPage> {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Padding(padding: EdgeInsets.only(top: 1, right: 8), child: Text('•')),
+                SizedBox(width: 16, child: Text(RegExp(r'^\d+\. ').hasMatch(p) ? '' : '•')),
                 Expanded(child: Text(p, style: const TextStyle(height: 1.4))),
               ],
             ),
