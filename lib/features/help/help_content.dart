@@ -126,6 +126,9 @@ const kHelpChapters = <HelpChapter>[
     'Dans l’assistant d’un contrat, d’une facture ou d’un virement, le bouton « Choisir dans mes contacts » remplit automatiquement les champs correspondants. Vous pouvez ensuite tout modifier.',
     'Le carnet est inclus dans la sauvegarde et la synchronisation entre vos appareils.',
   ]),
+  HelpChapter('Contrôle avant export', [
+    'Avant l’export, le logiciel relève les incohérences évidentes : montant en chiffres différent du montant en lettres, date de fin avant la date de début, date qui n’existe pas, parties identiques, taux d’intérêt inhabituel, passages restés à compléter. C’est une aide à la relecture, pas un avis juridique, et le document n’est jamais modifié.',
+  ]),
   HelpChapter('Comparer deux versions', [
     'Dans l’éditeur, ouvrez l’historique des versions et touchez « Comparer » à côté d’une version : les lignes supprimées sont en rouge barré, les lignes ajoutées en vert. Rien n’est modifié.',
   ]),

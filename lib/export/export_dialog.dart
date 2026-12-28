@@ -12,6 +12,7 @@ import '../editor/decor.dart';
 import '../editor/doc_controller.dart';
 import '../engine/layout.dart';
 import '../engine/model.dart';
+import '../engine/legal_check.dart';
 import '../engine/quality.dart';
 import '../features/templates/page_thumb.dart';
 import 'export_service.dart';
@@ -84,7 +85,10 @@ class _ExportDialogState extends ConsumerState<ExportDialog> {
       _images
         ..clear()
         ..addAll(images);
-      _issues = checkQuality(_model, _layout, signatureIds: sigs, stampIds: stamps);
+      _issues = [
+        ...checkQuality(_model, _layout, signatureIds: sigs, stampIds: stamps),
+        ...checkConsistency(_model, hasSignature: _model.elements.any((e) => e.assetId != null && sigs.contains(e.assetId))),
+      ];
     });
   }
 
