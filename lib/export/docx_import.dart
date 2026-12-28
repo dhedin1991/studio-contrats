@@ -240,6 +240,22 @@ ImportResult importDocx(Uint8List bytes) {
     return null;
   }
 
+  static const _wordHighlights = {
+    'yellow': 0xFFFFF176, 'green': 0xFFA5D6A7, 'cyan': 0xFF80DEEA, 'magenta': 0xFFF48FB1, 'red': 0xFFEF9A9A,
+    'blue': 0xFF90CAF9, 'lightgray': 0xFFE0E0E0, 'darkyellow': 0xFFFFE082,
+  };
+
+  /// Surlignage Word (<w:highlight>) ou trame de fond (<w:shd w:fill>) d'un passage.
+  int? _highlightOf(XmlElement rPr) {
+    final h = _attr(_child(rPr, 'highlight'), 'val');
+    if (h != null) return h == 'none' ? 0 : _wordHighlights[h] ?? 0xFFFFF176;
+    final fill = _attr(_child(rPr, 'shd'), 'fill');
+    if (fill != null && fill.length == 6 && fill.toLowerCase() != 'auto' && fill.toLowerCase() != 'ffffff') {
+      return 0xFF000000 | (int.tryParse(fill, radix: 16) ?? 0);
+    }
+    return null;
+  }
+
   CharStyle styleOf(XmlElement? rPr, CharStyle base) {
     if (rPr == null) return base;
     final sz = double.tryParse(_attr(_child(rPr, 'sz'), 'val') ?? '');
@@ -254,6 +270,8 @@ ImportResult importDocx(Uint8List bytes) {
       bold: _child(rPr, 'b') != null ? _on(_child(rPr, 'b')) : base.bold,
       italic: _child(rPr, 'i') != null ? _on(_child(rPr, 'i')) : base.italic,
       underline: u != null ? _on(u) : base.underline,
+      strike: _child(rPr, 'strike') != null ? _on(_child(rPr, 'strike')) : base.strike,
+      highlight: _highlightOf(rPr) ?? base.highlight,
       size: sz != null ? (sz / 2).clamp(6, 96).toDouble() : base.size,
       color: color,
       font: fonts != null ? _font(_attr(fonts, 'ascii') ?? _attr(fonts, 'hAnsi')) : base.font,

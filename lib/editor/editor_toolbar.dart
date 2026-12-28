@@ -8,6 +8,25 @@ import '../features/assets/asset_picker.dart';
 import '../features/signatures/signature_insert.dart';
 import 'doc_controller.dart';
 
+/// Couleurs de surlignage proposées (0 = aucun).
+const _highlights = <(String, int)>[
+  ('Jaune', 0xFFFFF176),
+  ('Vert', 0xFFA5D6A7),
+  ('Bleu clair', 0xFF90CAF9),
+  ('Rose', 0xFFF48FB1),
+  ('Orange', 0xFFFFCC80),
+  ('Gris', 0xFFE0E0E0),
+  ('Aucun surlignage', 0),
+];
+
+/// Symboles courants des contrats et courriers.
+const kSymbols = <(String, String)>[
+  ('€', 'euro'), ('£', 'livre'), ('§', 'paragraphe'), ('©', 'copyright'), ('®', 'marque déposée'), ('™', 'marque'),
+  ('°', 'degré'), ('n°', 'numéro'), ('²', 'au carré'), ('³', 'au cube'), ('½', 'un demi'), ('¼', 'un quart'),
+  ('«\u00A0\u00A0»', 'guillemets'), ('–', 'tiret demi-cadratin'), ('—', 'tiret cadratin'), ('…', 'points de suspension'),
+  ('•', 'puce'), ('✓', 'coche'), ('☐', 'case à cocher'), ('→', 'flèche'), ('±', 'plus ou moins'), ('≥', 'supérieur ou égal'),
+];
+
 const _palette = <int>[
   0xFF000000,
   0xFF444444,
@@ -99,6 +118,52 @@ class EditorToolbar extends StatelessWidget {
                     () => doc.applyCharStyle((s) => s.copyWith(italic: !st.italic))),
                 _btn(context, Icons.format_underlined, 'Souligné', st.underline,
                     () => doc.applyCharStyle((s) => s.copyWith(underline: !st.underline))),
+                _btn(context, Icons.strikethrough_s, 'Barré', st.strike,
+                    () => doc.applyCharStyle((s) => s.copyWith(strike: !st.strike))),
+                PopupMenuButton<int>(
+                  key: const ValueKey('highlight-menu'),
+                  tooltip: 'Surligner',
+                  icon: Icon(Icons.border_color, size: 20, color: st.highlight != 0 ? Color(st.highlight) : null),
+                  onSelected: (c) => doc.applyCharStyle((s) => s.copyWith(highlight: c)),
+                  itemBuilder: (_) => [
+                    for (final e in _highlights)
+                      PopupMenuItem(
+                        value: e.$2,
+                        height: 36,
+                        child: Row(children: [
+                          Container(
+                              width: 18,
+                              height: 18,
+                              decoration: BoxDecoration(
+                                  color: e.$2 == 0 ? null : Color(e.$2), shape: BoxShape.circle, border: Border.all(color: Colors.black26)),
+                              child: e.$2 == 0 ? const Icon(Icons.close, size: 12) : null),
+                          const SizedBox(width: 8),
+                          Text(e.$1),
+                        ]),
+                      ),
+                  ],
+                ),
+                _btn(context, Icons.format_clear, 'Effacer la mise en forme', false,
+                    () => doc.applyCharStyle((s) => CharStyle(font: s.font))),
+                PopupMenuButton<String>(
+                  key: const ValueKey('symbol-menu'),
+                  tooltip: 'Symbole ou date',
+                  icon: const Icon(Icons.emoji_symbols, size: 20),
+                  onSelected: (v) {
+                    if (v == '@date') {
+                      final d = DateTime.now();
+                      doc.insertAtCursor('${d.day.toString().padLeft(2, '0')}/${d.month.toString().padLeft(2, '0')}/${d.year}');
+                    } else {
+                      doc.insertAtCursor(v);
+                    }
+                    doc.refocus();
+                  },
+                  itemBuilder: (_) => [
+                    const PopupMenuItem(value: '@date', child: Text('Date du jour')),
+                    const PopupMenuDivider(),
+                    for (final s in kSymbols) PopupMenuItem(value: s.$1, height: 34, child: Text('${s.$1}   ${s.$2}')),
+                  ],
+                ),
                 PopupMenuButton<int>(
                   tooltip: 'Couleur du texte',
                   icon: Icon(Icons.format_color_text, size: 20, color: Color(st.color)),

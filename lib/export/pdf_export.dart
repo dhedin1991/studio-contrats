@@ -138,6 +138,15 @@ class PdfExporter {
       for (final b in bounds) {
         final a = math.max(b.s, ls), z = math.min(b.e, le);
         if (a >= z) continue;
+        if (b.st.highlight != 0) {
+          final hb = tp.getBoxesForSelection(TextSelection(baseOffset: a, extentOffset: z));
+          if (hb.isNotEmpty) {
+            g
+              ..setFillColor(PdfColor.fromInt(b.st.highlight))
+              ..drawRect(origin.dx + hb.first.left, pageH - (baselineY + b.st.size * 0.25), hb.last.right - hb.first.left, b.st.size * 1.2)
+              ..fillPath();
+          }
+        }
         // mots du segment (les espaces ne sont pas dessinés : chaque mot est positionné)
         var i = a;
         while (i < z) {
@@ -155,6 +164,22 @@ class PdfExporter {
             }
           }
           i = j;
+        }
+        if (b.st.strike) {
+          var zs = z;
+          while (zs > a && full[zs - 1].trim().isEmpty) {
+            zs--;
+          }
+          final sb = zs > a ? tp.getBoxesForSelection(TextSelection(baseOffset: a, extentOffset: zs)) : const <TextBox>[];
+          if (sb.isNotEmpty) {
+            final y = pageH - (baselineY - b.st.size * 0.3);
+            g
+              ..setStrokeColor(PdfColor.fromInt(b.st.color))
+              ..setLineWidth(math.max(0.5, b.st.size / 16))
+              ..moveTo(origin.dx + sb.first.left, y)
+              ..lineTo(origin.dx + sb.last.right, y)
+              ..strokePath();
+          }
         }
         if (b.st.underline) {
           var za = z;

@@ -22,6 +22,8 @@ class CharStyle {
     this.bold = false,
     this.italic = false,
     this.underline = false,
+    this.strike = false,
+    this.highlight = 0,
     this.size = 11,
     this.color = 0xFF000000,
     this.font = kDefaultFont,
@@ -30,6 +32,12 @@ class CharStyle {
   final bool bold;
   final bool italic;
   final bool underline;
+
+  /// Texte barré.
+  final bool strike;
+
+  /// Couleur de surlignage (ARGB), 0 = aucun.
+  final int highlight;
   final double size;
   final int color;
   final String font;
@@ -38,6 +46,8 @@ class CharStyle {
     bool? bold,
     bool? italic,
     bool? underline,
+    bool? strike,
+    int? highlight,
     double? size,
     int? color,
     String? font,
@@ -46,18 +56,22 @@ class CharStyle {
         bold: bold ?? this.bold,
         italic: italic ?? this.italic,
         underline: underline ?? this.underline,
+        strike: strike ?? this.strike,
+        highlight: highlight ?? this.highlight,
         size: size ?? this.size,
         color: color ?? this.color,
         font: font ?? this.font,
       );
 
   Map<String, Object?> toJson() =>
-      {'b': bold, 'i': italic, 'u': underline, 's': size, 'c': color, 'f': font};
+      {'b': bold, 'i': italic, 'u': underline, 's': size, 'c': color, 'f': font, if (strike) 'x': true, if (highlight != 0) 'h': highlight};
 
   factory CharStyle.fromJson(Map<String, Object?> m) => CharStyle(
         bold: m['b'] == true,
         italic: m['i'] == true,
         underline: m['u'] == true,
+        strike: m['x'] == true,
+        highlight: (m['h'] as num?)?.toInt() ?? 0,
         size: (m['s'] as num?)?.toDouble() ?? 11,
         color: (m['c'] as num?)?.toInt() ?? 0xFF000000,
         font: m['f'] as String? ?? kDefaultFont,
@@ -69,12 +83,14 @@ class CharStyle {
       other.bold == bold &&
       other.italic == italic &&
       other.underline == underline &&
+      other.strike == strike &&
+      other.highlight == highlight &&
       other.size == size &&
       other.color == color &&
       other.font == font;
 
   @override
-  int get hashCode => Object.hash(bold, italic, underline, size, color, font);
+  int get hashCode => Object.hash(bold, italic, underline, strike, highlight, size, color, font);
 }
 
 class TextRun {

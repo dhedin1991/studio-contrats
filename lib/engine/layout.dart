@@ -16,7 +16,10 @@ TextStyle toTextStyle(CharStyle s, {double lineHeight = 1.15}) => TextStyle(
       fontSize: s.size,
       fontWeight: s.bold ? FontWeight.w700 : FontWeight.w400,
       fontStyle: s.italic ? FontStyle.italic : FontStyle.normal,
-      decoration: s.underline ? TextDecoration.underline : TextDecoration.none,
+      decoration: s.underline || s.strike
+          ? TextDecoration.combine([if (s.underline) TextDecoration.underline, if (s.strike) TextDecoration.lineThrough])
+          : TextDecoration.none,
+      backgroundColor: s.highlight != 0 ? Color(s.highlight) : null,
       color: Color(s.color),
       height: lineHeight,
       leadingDistribution: TextLeadingDistribution.even,

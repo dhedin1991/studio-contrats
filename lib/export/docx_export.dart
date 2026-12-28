@@ -308,7 +308,9 @@ class DocxExporter {
     final font = _wordFonts[st.font] ?? 'Calibri';
     return '<w:rPr><w:rFonts w:ascii="$font" w:hAnsi="$font" w:eastAsia="$font" w:cs="$font"/>'
         '${st.bold ? '<w:b/><w:bCs/>' : ''}${st.italic ? '<w:i/><w:iCs/>' : ''}'
+        '${st.strike ? '<w:strike/>' : ''}'
         '${st.underline ? '<w:u w:val="single"/>' : ''}'
+        '${st.highlight != 0 ? '<w:shd w:val="clear" w:color="auto" w:fill="${_hex(st.highlight)}"/>' : ''}'
         '<w:color w:val="${_hex(st.color)}"/><w:sz w:val="${(st.size * 2).round()}"/><w:szCs w:val="${(st.size * 2).round()}"/></w:rPr>';
   }
 
