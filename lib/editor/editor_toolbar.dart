@@ -143,6 +143,7 @@ class EditorToolbar extends StatelessWidget {
                       ),
                   ],
                 ),
+                _btn(context, Icons.link, 'Lien (adresse web ou e-mail)', st.link != null, () => _linkDialog(context)),
                 _btn(context, Icons.format_clear, 'Effacer la mise en forme', false,
                     () => doc.applyCharStyle((s) => CharStyle(font: s.font))),
                 PopupMenuButton<String>(
@@ -479,6 +480,50 @@ class EditorToolbar extends StatelessWidget {
       ),
     );
     if (res != null) doc.tableOp(res);
+  }
+
+  Future<void> _linkDialog(BuildContext context) async {
+    final ctrl = TextEditingController(text: (doc.currentStyle.link ?? '').replaceFirst('mailto:', ''));
+    String? err;
+    final res = await showDialog<String>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, setS) => AlertDialog(
+          title: const Text('Lien'),
+          content: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+            const Text('Sélectionnez d’abord le texte qui portera le lien, puis saisissez l’adresse.', style: TextStyle(fontSize: 12)),
+            const SizedBox(height: 10),
+            TextField(
+              key: const ValueKey('link-field'),
+              controller: ctrl,
+              autofocus: true,
+              decoration: InputDecoration(labelText: 'Adresse web ou e-mail', hintText: 'exemple.fr ou nom@exemple.fr', errorText: err),
+            ),
+          ]),
+          actions: [
+            if (doc.currentStyle.link != null) TextButton(onPressed: () => Navigator.of(d).pop('@remove'), child: const Text('Retirer le lien')),
+            TextButton(onPressed: () => Navigator.of(d).pop(), child: const Text('Annuler')),
+            FilledButton(
+              onPressed: () {
+                final n = normalizeLink(ctrl.text);
+                if (n == null) {
+                  setS(() => err = 'Adresse non valide.');
+                  return;
+                }
+                Navigator.of(d).pop(n);
+              },
+              child: const Text('Appliquer'),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (res == null) return;
+    if (res == '@remove') {
+      doc.applyCharStyle((s) => s.copyWith(clearLink: true, color: 0xFF000000, underline: false));
+    } else {
+      doc.applyCharStyle((s) => s.copyWith(link: res, color: kLinkColor, underline: true));
+    }
   }
 
   Future<void> _widthsDialog(BuildContext context) async {

@@ -24,6 +24,7 @@ class CharStyle {
     this.underline = false,
     this.strike = false,
     this.highlight = 0,
+    this.link,
     this.size = 11,
     this.color = 0xFF000000,
     this.font = kDefaultFont,
@@ -38,6 +39,9 @@ class CharStyle {
 
   /// Couleur de surlignage (ARGB), 0 = aucun.
   final int highlight;
+
+  /// Adresse web ou e-mail du lien (https://… ou mailto:…), null = pas de lien.
+  final String? link;
   final double size;
   final int color;
   final String font;
@@ -48,6 +52,8 @@ class CharStyle {
     bool? underline,
     bool? strike,
     int? highlight,
+    String? link,
+    bool clearLink = false,
     double? size,
     int? color,
     String? font,
@@ -58,13 +64,14 @@ class CharStyle {
         underline: underline ?? this.underline,
         strike: strike ?? this.strike,
         highlight: highlight ?? this.highlight,
+        link: clearLink ? null : (link ?? this.link),
         size: size ?? this.size,
         color: color ?? this.color,
         font: font ?? this.font,
       );
 
   Map<String, Object?> toJson() =>
-      {'b': bold, 'i': italic, 'u': underline, 's': size, 'c': color, 'f': font, if (strike) 'x': true, if (highlight != 0) 'h': highlight};
+      {'b': bold, 'i': italic, 'u': underline, 's': size, 'c': color, 'f': font, if (strike) 'x': true, if (highlight != 0) 'h': highlight, if (link != null) 'l': link};
 
   factory CharStyle.fromJson(Map<String, Object?> m) => CharStyle(
         bold: m['b'] == true,
@@ -72,6 +79,7 @@ class CharStyle {
         underline: m['u'] == true,
         strike: m['x'] == true,
         highlight: (m['h'] as num?)?.toInt() ?? 0,
+        link: m['l'] as String?,
         size: (m['s'] as num?)?.toDouble() ?? 11,
         color: (m['c'] as num?)?.toInt() ?? 0xFF000000,
         font: m['f'] as String? ?? kDefaultFont,
@@ -85,12 +93,26 @@ class CharStyle {
       other.underline == underline &&
       other.strike == strike &&
       other.highlight == highlight &&
+      other.link == link &&
       other.size == size &&
       other.color == color &&
       other.font == font;
 
   @override
-  int get hashCode => Object.hash(bold, italic, underline, strike, highlight, size, color, font);
+  int get hashCode => Object.hash(bold, italic, underline, strike, highlight, link, size, color, font);
+}
+
+/// Couleur et soulignement donnés à un texte qui porte un lien.
+const int kLinkColor = 0xFF1F5FD6;
+
+/// Rend une adresse saisie utilisable : ajoute https:// ou mailto: si besoin. Null si elle n'est pas valide.
+String? normalizeLink(String input) {
+  final s = input.trim();
+  if (s.isEmpty || s.contains(RegExp(r'\s'))) return null;
+  if (RegExp(r'^(https?://|mailto:)\S+', caseSensitive: false).hasMatch(s)) return s;
+  if (RegExp(r'^[^@\s]+@[^@\s]+\.[^@\s]{2,}$').hasMatch(s)) return 'mailto:$s';
+  if (RegExp(r'^[\w\-]+(\.[\w\-]+)+(/\S*)?$').hasMatch(s)) return 'https://$s';
+  return null;
 }
 
 class TextRun {

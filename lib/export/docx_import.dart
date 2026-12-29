@@ -323,8 +323,28 @@ ImportResult importDocx(Uint8List bytes) {
     final preset = presetOf(_attr(_child(pPr, 'pStyle'), 'val'));
     final pRunBase = styleOf(_child(pPr, 'rPr'), const CharStyle());
     var para = newPara(pPr);
+    String? linkOf(XmlElement r) {
+      for (final a in r.ancestorElements) {
+        if (identical(a, p)) break;
+        String? url;
+        if (a.name.local == 'hyperlink') {
+          final rid = a.getAttribute('id', namespace: '*');
+          url = rid == null ? null : bodyRels[rid];
+        } else if (a.name.local == 'fldSimple') {
+          url = RegExp(r'HYPERLINK\s+"([^"]+)"').firstMatch(a.getAttribute('instr', namespace: '*') ?? a.getAttribute('w:instr') ?? '')?.group(1);
+        }
+        if (url != null) {
+          final n = normalizeLink(url);
+          if (n != null) return n;
+        }
+      }
+      return null;
+    }
+
     for (final r in p.descendantElements.where((e) => e.name.local == 'r')) {
-      final st = styleOf(_child(r, 'rPr'), pRunBase);
+      var st = styleOf(_child(r, 'rPr'), pRunBase);
+      final lk = linkOf(r);
+      if (lk != null) st = st.copyWith(link: lk, color: kLinkColor, underline: true);
       for (final c in r.childElements) {
         switch (c.name.local) {
           case 't':

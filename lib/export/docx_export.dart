@@ -318,7 +318,13 @@ class DocxExporter {
     final b = StringBuffer();
     for (final r in runs) {
       if (r.text.isEmpty) continue;
-      b.write('<w:r>${_rpr(r.style)}<w:t xml:space="preserve">${_esc(r.text)}</w:t></w:r>');
+      final run = '<w:r>${_rpr(r.style)}<w:t xml:space="preserve">${_esc(r.text)}</w:t></w:r>';
+      final link = r.style.link;
+      if (link != null) {
+        b.write('<w:fldSimple w:instr=" HYPERLINK &quot;${_esc(link).replaceAll('"', '&quot;')}&quot; ">$run</w:fldSimple>');
+      } else {
+        b.write(run);
+      }
     }
     return b.toString();
   }

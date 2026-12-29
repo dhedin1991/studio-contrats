@@ -61,6 +61,7 @@ class PdfExporter {
       if (pages != null && !pages.contains(i)) continue;
       final page = PdfPage(doc, pageFormat: format);
       final g = page.getGraphics();
+      _page = page;
       final h = setup.pageHeight;
 
       await _ops(doc, g, designOps(setup, decor.designId, decor.designPalette), decor, assets, h);
@@ -116,6 +117,8 @@ class PdfExporter {
   }
 
   /// Dessine un paragraphe déjà mis en page par [tp], ligne par ligne et mot par mot.
+  PdfPage? _page;
+
   Future<void> _paragraph(PdfDocument doc, PdfGraphics g, fp.TextPainter tp, List<TextRun> runs,
       ui.Offset origin, double pageH) async {
     final full = runs.map((r) => r.text).join();
@@ -145,6 +148,13 @@ class PdfExporter {
               ..setFillColor(PdfColor.fromInt(b.st.highlight))
               ..drawRect(origin.dx + hb.first.left, pageH - (baselineY + b.st.size * 0.25), hb.last.right - hb.first.left, b.st.size * 1.2)
               ..fillPath();
+          }
+        }
+        if (b.st.link != null && _page != null) {
+          final lb = tp.getBoxesForSelection(TextSelection(baseOffset: a, extentOffset: z));
+          if (lb.isNotEmpty) {
+            final x0 = origin.dx + lb.first.left, x1 = origin.dx + lb.last.right;
+            PdfAnnot(_page!, PdfAnnotUrlLink(rect: PdfRect(x0, pageH - (baselineY + b.st.size * 0.25), x1 - x0, b.st.size * 1.2), url: b.st.link!));
           }
         }
         // mots du segment (les espaces ne sont pas dessinés : chaque mot est positionné)
