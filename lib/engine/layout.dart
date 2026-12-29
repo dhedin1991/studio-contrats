@@ -263,6 +263,13 @@ LayoutResult paginate(DocModel source) {
       }
       var curCells = <PlacedCell>[];
       var fragTop = y;
+      double spanW(int r, int c) {
+        var w = 0.0;
+        for (var k = c; k < c + block.spanAt(r, c); k++) {
+          w += colWs[k];
+        }
+        return w;
+      }
 
       void flush() {
         if (curCells.isNotEmpty) {
@@ -279,7 +286,8 @@ LayoutResult paginate(DocModel source) {
       for (var r = 0; r < block.rowCount; r++) {
         var rowH = kMinRowHeight;
         for (var c = 0; c < cols; c++) {
-          final tp = buildPainter(block.cells[r][c], width: colWs[c] - 2 * kCellPadding);
+          if (block.isCovered(r, c)) continue;
+          final tp = buildPainter(block.cells[r][c], width: spanW(r, c) - 2 * kCellPadding);
           rowH = math.max(rowH, tp.height + 2 * kCellPadding);
         }
         if (y + rowH > bottom + 0.01 && !atTop) {
@@ -290,18 +298,21 @@ LayoutResult paginate(DocModel source) {
           if (block.headerRow && r > 0) {
             var hh = kMinRowHeight;
             for (var c = 0; c < cols; c++) {
-              final tp = buildPainter(block.cells[0][c], width: colWs[c] - 2 * kCellPadding);
+              if (block.isCovered(0, c)) continue;
+              final tp = buildPainter(block.cells[0][c], width: spanW(0, c) - 2 * kCellPadding);
               hh = math.max(hh, tp.height + 2 * kCellPadding);
             }
             for (var c = 0; c < cols; c++) {
-              curCells.add(PlacedCell(Rect.fromLTWH(left + colX[c], y, colWs[c], hh), block.cells[0][c], 0, c, fill: block.fillAt(0, c)));
+              if (block.isCovered(0, c)) continue;
+              curCells.add(PlacedCell(Rect.fromLTWH(left + colX[c], y, spanW(0, c), hh), block.cells[0][c], 0, c, fill: block.fillAt(0, c)));
             }
             y += hh;
           }
         }
         for (var c = 0; c < cols; c++) {
+          if (block.isCovered(r, c)) continue;
           curCells.add(PlacedCell(
-              Rect.fromLTWH(left + colX[c], y, colWs[c], rowH), block.cells[r][c], r, c, fill: block.fillAt(r, c)));
+              Rect.fromLTWH(left + colX[c], y, spanW(r, c), rowH), block.cells[r][c], r, c, fill: block.fillAt(r, c)));
         }
         y += rowH;
         atTop = false;

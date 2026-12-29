@@ -544,6 +544,7 @@ class _BlockTile extends StatelessWidget {
   }
 
   Widget _table(TableBlock t) {
+    if (t.spans.isNotEmpty) return _spannedTable(t);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Table(
@@ -555,6 +556,34 @@ class _BlockTile extends StatelessWidget {
               for (var c = 0; c < t.colCount; c++) _cell(t, r, c),
             ]),
         ],
+      ),
+    );
+  }
+
+  /// Tableau avec cellules fusionnées : une rangée de cellules de largeurs proportionnelles.
+  Widget _spannedTable(TableBlock t) {
+    final fr = t.fractions;
+    const side = BorderSide(color: Colors.black38, width: 0.7);
+    return Padding(
+      padding: const EdgeInsets.symmetric(vertical: 6),
+      child: DecoratedBox(
+        decoration: const BoxDecoration(border: Border(left: side, top: side)),
+        child: Column(children: [
+          for (var r = 0; r < t.rowCount; r++)
+            IntrinsicHeight(
+              child: Row(crossAxisAlignment: CrossAxisAlignment.stretch, children: [
+                for (var c = 0; c < t.colCount; c++)
+                  if (!t.isCovered(r, c))
+                    Expanded(
+                      flex: (([for (var k = c; k < c + t.spanAt(r, c); k++) fr[k]].reduce((a, b) => a + b)) * 10000).round(),
+                      child: DecoratedBox(
+                        decoration: const BoxDecoration(border: Border(right: side, bottom: side)),
+                        child: _cell(t, r, c),
+                      ),
+                    ),
+              ]),
+            ),
+        ]),
       ),
     );
   }

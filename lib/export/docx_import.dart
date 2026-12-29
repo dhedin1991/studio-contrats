@@ -372,11 +372,17 @@ ImportResult importDocx(Uint8List bytes) {
   void readTable(XmlElement t) {
     tables++;
     final rows = <List<List<TextRun>>>[];
+    final spans = <String, int>{};
     for (final tr in t.childElements.where((e) => e.name.local == 'tr')) {
       final row = <List<TextRun>>[];
       for (final tc in tr.childElements.where((e) => e.name.local == 'tc')) {
         final text = tc.findAllElements('p', namespace: '*').map((p) => p.findAllElements('t', namespace: '*').map((x) => x.innerText).join()).where((s) => s.isNotEmpty).join(' ');
+        final gs = int.tryParse(_attr(_child(_child(tc, 'tcPr'), 'gridSpan'), 'val') ?? '') ?? 1;
+        if (gs > 1) spans['${rows.length}:${row.length}'] = gs;
         row.add([TextRun(text.replaceAll('\n', ' '), TableBlock.cellStyle)]);
+        for (var k = 1; k < gs; k++) {
+          row.add([const TextRun('', TableBlock.cellStyle)]);
+        }
       }
       if (row.isNotEmpty) rows.add(row);
     }
@@ -387,7 +393,8 @@ ImportResult importDocx(Uint8List bytes) {
         r.add([const TextRun('', TableBlock.cellStyle)]);
       }
     }
-    blocks.add(TableBlock(cells: rows));
+    spans.removeWhere((k, v) => int.parse(k.split(':')[1]) + v > cols);
+    blocks.add(TableBlock(cells: rows, spans: spans));
   }
 
   for (final e in body.childElements) {

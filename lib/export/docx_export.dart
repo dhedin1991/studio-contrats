@@ -373,12 +373,17 @@ class DocxExporter {
       final row = t.cells[ri];
       b.write('<w:tr><w:trPr><w:cantSplit/>${t.headerRow && ri == 0 ? '<w:tblHeader/>' : ''}</w:trPr>');
       for (var ci = 0; ci < row.length; ci++) {
+        if (t.isCovered(ri, ci)) continue;
         final cell = row[ci];
-        final w = ws[ci < ws.length ? ci : ws.length - 1];
+        final span = t.spanAt(ri, ci);
+        var w = 0;
+        for (var k = ci; k < ci + span; k++) {
+          w += ws[k < ws.length ? k : ws.length - 1];
+        }
         final st = cell.isEmpty ? TableBlock.cellStyle : cell.first.style;
         final fill = t.fillAt(ri, ci);
         final shd = fill == null ? '' : '<w:shd w:val="clear" w:color="auto" w:fill="${(fill & 0xFFFFFF).toRadixString(16).padLeft(6, '0').toUpperCase()}"/>';
-        b.write('<w:tc><w:tcPr><w:tcW w:w="$w" w:type="dxa"/>$shd</w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>${_rpr(st)}</w:pPr>');
+        b.write('<w:tc><w:tcPr><w:tcW w:w="$w" w:type="dxa"/>${span > 1 ? '<w:gridSpan w:val="$span"/>' : ''}$shd</w:tcPr><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/>${_rpr(st)}</w:pPr>');
         if (firstCell && anchors.isNotEmpty) b.write('<w:r>$anchors</w:r>');
         firstCell = false;
         b.write('${_runs(cell)}</w:p></w:tc>');

@@ -243,8 +243,9 @@ class PageBreakBlock extends Block {
 }
 
 class TableBlock extends Block {
-  TableBlock({String? id, required this.cells, this.borders = true, this.weights, this.headerRow = false, Map<String, int>? fills})
+  TableBlock({String? id, required this.cells, this.borders = true, this.weights, this.headerRow = false, Map<String, int>? fills, Map<String, int>? spans})
       : fills = fills ?? {},
+        spans = spans ?? {},
         super(id ?? newId());
 
   /// Première ligne = en-tête : grisée et répétée en haut de chaque page quand le tableau se poursuit.
@@ -252,6 +253,45 @@ class TableBlock extends Block {
 
   /// Couleurs de fond des cellules, clés « ligne:colonne ».
   Map<String, int> fills;
+
+  /// Cellules fusionnées côte à côte : clé « ligne:colonne » de la cellule de gauche → nombre de colonnes (2 ou plus).
+  /// Les cellules recouvertes sont masquées ; leur contenu est ramené dans la cellule de gauche à la fusion.
+  Map<String, int> spans;
+
+  int spanAt(int r, int c) {
+    final s = spans['$r:$c'] ?? 1;
+    return s < 2 ? 1 : (c + s > colCount ? colCount - c : s);
+  }
+
+  /// Vrai si la cellule est masquée par la fusion d'une cellule située à sa gauche.
+  bool isCovered(int r, int c) {
+    for (var k = 0; k < c; k++) {
+      if (k + spanAt(r, k) > c) return true;
+    }
+    return false;
+  }
+
+  /// Fusionne la cellule (r, c) avec la cellule visible à sa droite. Faux s'il n'y en a pas.
+  bool mergeRight(int r, int c) {
+    final next = c + spanAt(r, c);
+    if (r < 0 || r >= rowCount || c < 0 || next >= colCount) return false;
+    final extra = spanAt(r, next);
+    final moved = cells[r][next];
+    if (moved.any((x) => x.text.trim().isNotEmpty)) {
+      final here = cells[r][c];
+      final sep = here.any((x) => x.text.trim().isNotEmpty) ? [const TextRun(' ', cellStyle)] : <TextRun>[];
+      cells[r][c] = [...here.where((x) => x.text.isNotEmpty), ...sep, ...moved.where((x) => x.text.isNotEmpty)];
+    }
+    for (var k = next; k < next + extra; k++) {
+      cells[r][k] = [const TextRun('', cellStyle)];
+      spans.remove('$r:$k');
+    }
+    spans['$r:$c'] = spanAt(r, c) + extra;
+    return true;
+  }
+
+  /// Annule la fusion de la cellule (r, c).
+  bool unmerge(int r, int c) => spans.remove('$r:$c') != null;
 
   static const headerFill = 0xFFE4EAF2;
 
@@ -273,8 +313,17 @@ class TableBlock extends Block {
   }
 
   void _remap({required bool rows, required int index, required int delta}) {
+    fills = _remapKeys(fills, rows: rows, index: index, delta: delta);
+    if (rows) {
+      spans = _remapKeys(spans, rows: rows, index: index, delta: delta);
+    } else {
+      spans.clear(); // les fusions ne suivent pas les ajouts ou suppressions de colonnes
+    }
+  }
+
+  Map<String, int> _remapKeys(Map<String, int> source, {required bool rows, required int index, required int delta}) {
     final out = <String, int>{};
-    fills.forEach((k, v) {
+    source.forEach((k, v) {
       final p = k.split(':');
       var r = int.parse(p[0]), c = int.parse(p[1]);
       final x = rows ? r : c;
@@ -291,7 +340,7 @@ class TableBlock extends Block {
       }
       out['$r:$c'] = v;
     });
-    fills = out;
+    return out;
   }
 
   /// Largeurs relatives des colonnes (null = colonnes égales).
@@ -370,6 +419,7 @@ class TableBlock extends Block {
         if (weights != null) 'w': weights,
         if (headerRow) 'hr': true,
         if (fills.isNotEmpty) 'fills': fills,
+        if (spans.isNotEmpty) 'spans': spans,
         'cells': [
           for (final row in cells)
             [
@@ -390,7 +440,8 @@ class TableBlock extends Block {
         borders: m['borders'] != false,
         weights: (m['w'] as List?)?.map((e) => (e as num).toDouble()).toList(),
         headerRow: m['hr'] == true,
-        fills: {for (final e in ((m['fills'] as Map?) ?? const {}).entries) e.key as String: (e.value as num).toInt()});
+        fills: {for (final e in ((m['fills'] as Map?) ?? const {}).entries) e.key as String: (e.value as num).toInt()},
+        spans: {for (final e in ((m['spans'] as Map?) ?? const {}).entries) e.key as String: (e.value as num).toInt()});
   }
 }
 
@@ -524,7 +575,7 @@ class DocModel {
               lineHeight: b.lineHeight,
               indent: b.indent)
         else if (b is TableBlock)
-          TableBlock(id: b.id, borders: b.borders, weights: b.weights, headerRow: b.headerRow, fills: Map.of(b.fills), cells: [
+          TableBlock(id: b.id, borders: b.borders, weights: b.weights, headerRow: b.headerRow, fills: Map.of(b.fills), spans: Map.of(b.spans), cells: [
             for (final row in b.cells) [for (final cell in row) sub(cell)]
           ])
         else

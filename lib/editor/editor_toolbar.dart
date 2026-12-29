@@ -266,6 +266,8 @@ class EditorToolbar extends StatelessWidget {
                       PopupMenuItem(value: 'rowAfter', child: Text('Tableau : ajouter une ligne en dessous')),
                       PopupMenuItem(value: 'colBefore', child: Text('Tableau : insérer une colonne à gauche')),
                       PopupMenuItem(value: 'colAfter', child: Text('Tableau : ajouter une colonne à droite')),
+                      PopupMenuItem(value: 'mergeRight', child: Text('Tableau : fusionner avec la cellule de droite')),
+                      PopupMenuItem(value: 'unmerge', child: Text('Tableau : scinder la cellule fusionnée')),
                       PopupMenuItem(value: 'widthsDialog', child: Text('Tableau : largeur des colonnes…')),
                       PopupMenuItem(value: 'delRow', child: Text('Tableau : supprimer la ligne')),
                       PopupMenuItem(value: 'delCol', child: Text('Tableau : supprimer la colonne')),

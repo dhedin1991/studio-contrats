@@ -453,10 +453,16 @@ class DocController extends ChangeNotifier {
     final t = activeTable;
     final cell = _activeCell();
     if (t == null) return;
-    snapshot();
     final r = cell?.$1 ?? 0;
     final c = cell?.$2 ?? 0;
+    if (op == 'mergeRight' && c + t.spanAt(r, c) >= t.colCount) return; // rien à fusionner à droite
+    if (op == 'unmerge' && !t.spans.containsKey('$r:$c')) return;
+    snapshot();
     switch (op) {
+      case 'mergeRight':
+        t.mergeRight(r, c);
+      case 'unmerge':
+        t.unmerge(r, c);
       case 'rowBefore':
         t.addRow(r);
       case 'colBefore':

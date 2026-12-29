@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:studio_contrats/engine/layout.dart';
 import 'package:studio_contrats/engine/model.dart';
 import 'package:studio_contrats/export/docx_export.dart';
+import 'package:studio_contrats/export/docx_import.dart';
 
 TableBlock _table(int rows) {
   final t = TableBlock.empty(rows, 3);
@@ -88,5 +89,52 @@ void main() {
     final widths = RegExp(r'<w:gridCol w:w="(\d+)"').allMatches(xml).map((m) => int.parse(m.group(1)!)).toList();
     expect(widths.length, 3);
     expect(widths[2] / widths[0], closeTo(2.5, 0.05));
+  });
+
+  test('fusion de cellules : modèle, sauvegarde et rangées suivantes', () {
+    final t = _table(3);
+    expect(t.mergeRight(0, 0), isTrue);
+    expect(t.spanAt(0, 0), 2);
+    expect(t.isCovered(0, 1), isTrue);
+    expect(t.isCovered(0, 2), isFalse);
+    expect(t.isCovered(1, 1), isFalse);
+    expect(t.cells[0][0].map((r) => r.text).join(), 'L0 C0 L0 C1', reason: 'les textes sont réunis');
+    expect(t.cells[0][1].map((r) => r.text).join(), '');
+    expect(t.mergeRight(0, 0), isTrue, reason: 'on peut étendre à trois colonnes');
+    expect(t.spanAt(0, 0), 3);
+    expect(t.mergeRight(0, 0), isFalse, reason: 'plus de cellule à droite');
+    final back = TableBlock.fromJson(t.toJson());
+    expect(back.spanAt(0, 0), 3);
+    expect(back.isCovered(0, 2), isTrue);
+    t.addRow(0); // la fusion descend avec sa ligne
+    expect(t.spanAt(1, 0), 3);
+    expect(t.spanAt(0, 0), 1);
+    expect(t.unmerge(1, 0), isTrue);
+    expect(t.isCovered(1, 1), isFalse);
+    t.mergeRight(2, 0);
+    t.addColumn(1); // les fusions ne suivent pas les colonnes : elles sont retirées
+    expect(t.spans, isEmpty);
+  });
+
+  test('fusion : la cellule fusionnée est plus large dans la mise en page', () {
+    final t = _table(2)..mergeRight(0, 0);
+    final layout = paginate(DocModel(blocks: [t]));
+    final placed = layout.pages.first.whereType<PlacedTable>().first;
+    final r0 = placed.cells.where((c) => c.row == 0).toList();
+    final r1 = placed.cells.where((c) => c.row == 1).toList();
+    expect(r0.length, 2, reason: 'une cellule fusionnée + une cellule seule');
+    expect(r1.length, 3);
+    expect(r0.first.rect.width, closeTo(r1[0].rect.width * 2, 0.01));
+  });
+
+  test('fusion : Word reçoit gridSpan sans cellule en trop, et le réimporte', () async {
+    final t = _table(2)..mergeRight(0, 1);
+    final bytes = await DocxExporter().build(DocModel(blocks: [t]), const {});
+    final xml = utf8.decode(ZipDecoder().decodeBytes(bytes).findFile('word/document.xml')!.content as List<int>);
+    expect(xml, contains('<w:gridSpan w:val="2"/>'));
+    expect(RegExp('<w:tc>').allMatches(xml).length, 5, reason: '2 cellules en première rangée, 3 en seconde');
+    final back = importDocx(bytes).model.blocks.whereType<TableBlock>().first;
+    expect(back.colCount, 3);
+    expect(back.spanAt(0, 1), 2);
   });
 }
