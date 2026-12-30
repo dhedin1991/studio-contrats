@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../engine/billing.dart';
 import '../engine/elements.dart';
 import '../engine/schedule.dart';
+import '../engine/text_case.dart';
 import '../engine/model.dart';
 import '../features/assets/asset_picker.dart';
 import '../features/signatures/signature_insert.dart';
@@ -144,6 +145,20 @@ class EditorToolbar extends StatelessWidget {
                   ],
                 ),
                 _btn(context, Icons.link, 'Lien (adresse web ou e-mail)', st.link != null, () => _linkDialog(context)),
+                _btn(context, Icons.format_paint_outlined, doc.formatPainterArmed ? 'Reproduire la mise en forme : sélectionnez le texte à modifier puis cliquez de nouveau' : 'Reproduire la mise en forme', doc.formatPainterArmed,
+                    () => doc.useFormatPainter()),
+                PopupMenuButton<CaseMode>(
+                  key: const ValueKey('case-menu'),
+                  tooltip: 'Modifier la casse',
+                  icon: const Icon(Icons.text_format, size: 20),
+                  onSelected: (m) => doc.changeSelectionCase(m),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: CaseMode.sentence, child: Text('Première lettre de la phrase en majuscule')),
+                    PopupMenuItem(value: CaseMode.lower, child: Text('minuscules')),
+                    PopupMenuItem(value: CaseMode.upper, child: Text('MAJUSCULES')),
+                    PopupMenuItem(value: CaseMode.title, child: Text('Majuscule À Chaque Mot')),
+                  ],
+                ),
                 _btn(context, Icons.format_clear, 'Effacer la mise en forme', false,
                     () => doc.applyCharStyle((s) => CharStyle(font: s.font))),
                 PopupMenuButton<String>(

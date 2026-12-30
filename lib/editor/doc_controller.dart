@@ -9,6 +9,7 @@ import '../engine/model.dart';
 import '../engine/billing.dart' show Currency, montantEnLettres;
 import '../engine/find_replace.dart';
 import '../engine/schedule.dart';
+import '../engine/text_case.dart';
 import '../engine/toc.dart';
 import 'decor.dart';
 import 'paper_theme.dart';
@@ -271,6 +272,37 @@ class DocController extends ChangeNotifier {
   CharStyle get currentStyle => activeController?.currentStyle ?? const CharStyle();
 
   // ---------------------------------------------------------------- texte
+
+  /// Modifier la casse du texte sélectionné.
+  bool changeSelectionCase(CaseMode mode) {
+    final c = activeController;
+    if (c == null) return false;
+    snapshot();
+    final ok = c.transformSelection((t) => changeCase(t, mode));
+    refocus();
+    return ok;
+  }
+
+  CharStyle? _formatPainter;
+
+  /// Reproduire la mise en forme : un premier appui copie le style de la sélection, un second l'applique.
+  bool get formatPainterArmed => _formatPainter != null;
+
+  void useFormatPainter() {
+    final c = activeController;
+    if (c == null) return;
+    final held = _formatPainter;
+    if (held == null) {
+      _formatPainter = c.currentStyle;
+      notifyListeners();
+    } else {
+      _formatPainter = null;
+      snapshot();
+      c.applyStyle((_) => held);
+      refocus();
+      notifyListeners();
+    }
+  }
 
   void applyCharStyle(CharStyle Function(CharStyle) fn) {
     activeController?.applyStyle(fn);

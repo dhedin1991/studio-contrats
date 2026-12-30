@@ -111,6 +111,21 @@ class StyledTextController extends TextEditingController {
     onEdited?.call();
   }
 
+  /// Transforme le texte sélectionné sans toucher à la mise en forme. [fn] doit garder la même longueur.
+  /// Retourne faux s'il n'y a pas de sélection.
+  bool transformSelection(String Function(String) fn) {
+    final sel = selection;
+    if (!sel.isValid || sel.isCollapsed) return false;
+    final a = sel.start.clamp(0, text.length), b = sel.end.clamp(0, text.length);
+    final replaced = fn(text.substring(a, b));
+    if (replaced.length != b - a) return false;
+    final t = text.replaceRange(a, b, replaced);
+    _prev = t;
+    super.value = TextEditingValue(text: t, selection: sel);
+    onEdited?.call();
+    return true;
+  }
+
   /// Remplace tout le contenu (fusion de paragraphes, etc.).
   void setRuns(List<TextRun> runs) {
     _styles
