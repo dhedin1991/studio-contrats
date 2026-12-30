@@ -1,8 +1,6 @@
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
-import 'package:flutter/painting.dart' show Color;
-
 import '../editor/decor.dart';
 import '../editor/page_preview.dart';
 import '../editor/paper_theme.dart';
