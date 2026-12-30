@@ -81,6 +81,26 @@ void main() {
     });
   });
 
+  testWidgets('Galerie : papier sombre et papier blanc', (tester) async {
+    await tester.runAsync(() async {
+      await loadFonts();
+      final t = templateById('pret-interets')!;
+      for (final d in ['prestige', 'horizon', 'geometrique']) {
+        final m = buildTemplate(t, designId: d, paletteId: 'marine', withHeader: true, now: DateTime(2026, 12, 10));
+        m.header
+          ..enabled = true
+          ..company = 'DUPONT & ASSOCIÉS'
+          ..address = '12 rue des Lilas, Lyon'
+          ..phone = '+33 1 00 00 00 00'
+          ..email = 'contact@exemple.fr';
+        m.fields.addAll({'partie_1': 'Alice D.', 'partie_2': 'Société EXEMPLE SARL', 'montant': '5 000 €', 'lieu': 'Lyon', 'numero_contrat': 'CT-2026-014'});
+        final layout = paginate(m);
+        dumpFile('papier_${d}_blanc.png', await renderPagePng(layout, m, const {}, 0, scale: 0.9));
+        dumpFile('papier_${d}_sombre.png', await renderPagePng(layout, m, const {}, 0, scale: 0.9, darkPaper: true));
+      }
+    });
+  });
+
   testWidgets('Galerie : factures et ordres de virement', (tester) async {
     await tester.runAsync(() async {
       await loadFonts();
@@ -95,9 +115,9 @@ void main() {
             issuer: BillParty(name: 'DUPONT & ASSOCIÉS SARL', address: '12 rue des Lilas, Lyon', phone: '+33 1 00 00 00 00', email: 'contact@exemple.fr', taxId: 'SIRET 000 000 000 00018'),
             client: BillParty(name: 'Société EXEMPLE SA', address: '3 avenue de la Gare, Bordeaux', phone: '+33 1 00 00 00 00'),
             lines: [
-              BillLine(ref: 'A01', label: 'Mission de conseil et d’accompagnement', qty: 2, unitPrice: 150000, vat: 18),
-              BillLine(ref: 'A02', label: 'Fourniture de matériel informatique', qty: 5, unitPrice: 42000, vat: 18),
-              BillLine(ref: 'A03', label: 'Formation du personnel', qty: 1, unitPrice: 90000, vat: 18),
+              BillLine(ref: 'A01', label: 'Mission de conseil et d’accompagnement', qty: 2, unitPrice: 150000, vat: 20),
+              BillLine(ref: 'A02', label: 'Fourniture de matériel informatique', qty: 5, unitPrice: 42000, vat: 20),
+              BillLine(ref: 'A03', label: 'Formation du personnel', qty: 1, unitPrice: 90000, vat: 20),
             ],
             bank: BankAccount(bank: 'Banque Exemple', holder: 'DUPONT & ASSOCIÉS SARL', agency: 'Lyon Centre', accountNumber: '0123456789', rib: '30006 00001 12345678901 89', iban: 'FR76 30006 00001 12345678901 89', bic: 'EXAMFRPP'),
             notes: 'Paiement à 30 jours. Pénalité de retard : 1 % par mois.',
