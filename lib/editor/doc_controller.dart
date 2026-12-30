@@ -328,6 +328,38 @@ class DocController extends ChangeNotifier {
     }
   }
 
+  /// Nombre de colonnes du paragraphe actif (1 si aucun).
+  int get activeColumns => activeParagraph?.columns ?? 1;
+
+  /// Met en colonnes (1 à 3) : [scope] = 'one' (ce paragraphe), 'run' (la suite de paragraphes
+  /// autour du curseur, bornée par un tableau ou un saut de page) ou 'all' (tout le document).
+  void setColumns(int n, {String scope = 'run'}) {
+    final p = activeParagraph;
+    if (p == null) return;
+    final i = model.blocks.indexOf(p);
+    if (i < 0) return;
+    snapshot();
+    var a = i, b = i;
+    if (scope == 'run') {
+      while (a > 0 && model.blocks[a - 1] is Paragraph) {
+        a--;
+      }
+      while (b + 1 < model.blocks.length && model.blocks[b + 1] is Paragraph) {
+        b++;
+      }
+    } else if (scope == 'all') {
+      a = 0;
+      b = model.blocks.length - 1;
+    }
+    for (var k = a; k <= b; k++) {
+      final bl = model.blocks[k];
+      if (bl is Paragraph) bl.columns = n.clamp(1, 3);
+    }
+    notifyListeners();
+    _changed();
+    refocus();
+  }
+
   void setAlign(ParaAlign a) => _mutateParagraph((p) => p.align = a);
 
   void setLineHeight(double v) => _mutateParagraph((p) => p.lineHeight = v);

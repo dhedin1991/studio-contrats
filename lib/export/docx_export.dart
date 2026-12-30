@@ -152,7 +152,41 @@ class DocxExporter {
     var lastNumbered = false;
     var curNum = 0;
     final numberings = <int>[];
-    for (final b in model.blocks) {
+
+    final h = model.header, f = model.footer;
+    final hasFirstDiff = (h.showsOn(0) != h.showsOn(1)) ||
+        f.showsOn(0) != f.showsOn(1) ||
+        firstAnchors.toString() != allAnchors.toString();
+
+    // Sections : un changement du nombre de colonnes ouvre une nouvelle section « continue ».
+    var sectionIndex = 0;
+    String sectPr(int cols) {
+      final sect = StringBuffer('<w:sectPr>');
+      if (sectionIndex == 0) {
+        sect
+          ..write('<w:headerReference w:type="default" r:id="rIdH1"/>')
+          ..write('<w:footerReference w:type="default" r:id="rIdF1"/>');
+        if (hasFirstDiff) {
+          sect.write('<w:headerReference w:type="first" r:id="rIdH2"/><w:footerReference w:type="first" r:id="rIdF2"/>');
+        }
+      } else {
+        sect.write('<w:type w:val="continuous"/>');
+      }
+      sect
+        ..write('<w:pgSz w:w="${_tw(s.pageWidth)}" w:h="${_tw(s.pageHeight)}"${s.landscape ? ' w:orient="landscape"' : ''}/>')
+        ..write('<w:pgMar w:top="${_tw(s.marginTop)}" w:right="${_tw(s.marginRight)}" w:bottom="${_tw(s.marginBottom)}" w:left="${_tw(s.marginLeft)}" w:header="${_tw(source.header.topOffset)}" w:footer="${_tw(math.max(14, s.marginBottom / 2 - 6))}" w:gutter="0"/>');
+      if (cols > 1) sect.write('<w:cols w:num="$cols" w:space="${_tw(kColumnGap)}"/>');
+      if (sectionIndex == 0 && hasFirstDiff) sect.write('<w:titlePg/>');
+      sect.write('</w:sectPr>');
+      sectionIndex++;
+      return sect.toString();
+    }
+
+    int colsOf(Block b) => b is Paragraph ? b.columns : 1;
+    for (var bi = 0; bi < model.blocks.length; bi++) {
+      final b = model.blocks[bi];
+      final endsSection = bi + 1 < model.blocks.length && colsOf(model.blocks[bi + 1]) != colsOf(b);
+      final endSect = endsSection ? sectPr(colsOf(b)) : '';
       if (b is Paragraph) {
         int? nid;
         if (b.list == ListKind.bullet) {
@@ -168,31 +202,18 @@ class DocxExporter {
         } else {
           lastNumbered = false;
         }
-        body.write(_para(b, nid, anchors: bodyAnchors[b.id]?.toString() ?? ''));
+        body.write(_para(b, nid, anchors: bodyAnchors[b.id]?.toString() ?? '', sect: endSect));
       } else if (b is PageBreakBlock) {
         lastNumbered = false;
         body.write('<w:p><w:r><w:br w:type="page"/></w:r></w:p>');
+        if (endSect.isNotEmpty) body.write('<w:p><w:pPr><w:spacing w:before="0" w:after="0"/>$endSect</w:pPr></w:p>');
       } else if (b is TableBlock) {
         lastNumbered = false;
         body.write(_table(b, s.contentWidth, bodyAnchors[b.id]?.toString() ?? ''));
+        if (endSect.isNotEmpty) body.write('<w:p><w:pPr><w:spacing w:before="0" w:after="0"/>$endSect</w:pPr></w:p>');
       }
     }
-    // dernier paragraphe obligatoire avant sectPr
-    final h = model.header, f = model.footer;
-    final hasFirstDiff = (h.showsOn(0) != h.showsOn(1)) ||
-        f.showsOn(0) != f.showsOn(1) ||
-        firstAnchors.toString() != allAnchors.toString();
-    final sect = StringBuffer('<w:sectPr>')
-      ..write('<w:headerReference w:type="default" r:id="rIdH1"/>')
-      ..write('<w:footerReference w:type="default" r:id="rIdF1"/>');
-    if (hasFirstDiff) {
-      sect.write('<w:headerReference w:type="first" r:id="rIdH2"/><w:footerReference w:type="first" r:id="rIdF2"/>');
-    }
-    sect
-      ..write('<w:pgSz w:w="${_tw(s.pageWidth)}" w:h="${_tw(s.pageHeight)}"${s.landscape ? ' w:orient="landscape"' : ''}/>')
-      ..write('<w:pgMar w:top="${_tw(s.marginTop)}" w:right="${_tw(s.marginRight)}" w:bottom="${_tw(s.marginBottom)}" w:left="${_tw(s.marginLeft)}" w:header="${_tw(source.header.topOffset)}" w:footer="${_tw(math.max(14, s.marginBottom / 2 - 6))}" w:gutter="0"/>');
-    if (hasFirstDiff) sect.write('<w:titlePg/>');
-    sect.write('</w:sectPr>');
+    final sect = sectPr(model.blocks.isEmpty ? 1 : colsOf(model.blocks.last));
 
     const ns =
         'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" '
@@ -329,7 +350,7 @@ class DocxExporter {
     return b.toString();
   }
 
-  String _para(Paragraph p, int? numId, {String anchors = ''}) {
+  String _para(Paragraph p, int? numId, {String anchors = '', String sect = ''}) {
     final jc = switch (p.align) {
       ParaAlign.left => 'left',
       ParaAlign.center => 'center',
@@ -350,7 +371,7 @@ class DocxExporter {
     if (numId != null) b.write('<w:numPr><w:ilvl w:val="0"/><w:numId w:val="$numId"/></w:numPr>');
     b.write('<w:spacing w:before="${_tw(p.spaceBefore)}" w:after="${_tw(p.spaceAfter)}" w:line="${(p.lineHeight * 240).round()}" w:lineRule="auto"/>');
     if (p.indent > 0) b.write('<w:ind w:left="${_tw(p.indent + (numId != null ? 22 : 0))}"/>');
-    b.write('<w:jc w:val="$jc"/>${_rpr(first)}</w:pPr>');
+    b.write('<w:jc w:val="$jc"/>${_rpr(first)}$sect</w:pPr>');
     if (anchors.isNotEmpty) b.write('<w:r>$anchors</w:r>');
     b.write(_runs(p.runs));
     b.write('</w:p>');

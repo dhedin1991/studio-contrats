@@ -274,6 +274,7 @@ class EditorToolbar extends StatelessWidget {
                     PopupMenuItem(value: 'toc', child: ListTile(dense: true, leading: const Icon(Icons.format_list_numbered), title: Text(doc.hasToc ? 'Mettre à jour la table des matières' : 'Table des matières'))),
                     PopupMenuItem(value: 'draft', child: ListTile(dense: true, leading: const Icon(Icons.edit_note_outlined), title: Text(doc.hasDraftWatermark ? 'Retirer le filigrane BROUILLON' : 'Filigrane BROUILLON'))),
                     const PopupMenuDivider(),
+                    const PopupMenuItem(value: 'columns', child: Text('Colonnes de texte…')),
                     const PopupMenuItem(value: 'pagebreak', child: Text('Saut de page')),
                     const PopupMenuItem(value: 'table', child: Text('Tableau…')),
                     if (doc.activeTable != null) ...const [
@@ -432,6 +433,70 @@ class EditorToolbar extends StatelessWidget {
     for (final c in [amount, rate, months]) {
       Future.delayed(const Duration(milliseconds: 500), c.dispose);
     }
+  }
+
+  Future<void> _columnsDialog(BuildContext context) async {
+    if (doc.activeParagraph == null) {
+      ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Placez d’abord le curseur dans un paragraphe.')));
+      return;
+    }
+    var n = doc.activeColumns;
+    var scope = 'run';
+    final ok = await showDialog<bool>(
+      context: context,
+      builder: (d) => StatefulBuilder(
+        builder: (d, setS) => AlertDialog(
+          title: const Text('Colonnes de texte'),
+          content: SizedBox(
+            width: 360,
+            child: Column(mainAxisSize: MainAxisSize.min, crossAxisAlignment: CrossAxisAlignment.start, children: [
+              const Text('Le texte coule d’une colonne à l’autre ; sur la dernière page, les colonnes sont équilibrées.', style: TextStyle(fontSize: 12)),
+              const SizedBox(height: 10),
+              SegmentedButton<int>(
+                segments: const [
+                  ButtonSegment(value: 1, label: Text('1 colonne')),
+                  ButtonSegment(value: 2, label: Text('2 colonnes')),
+                  ButtonSegment(value: 3, label: Text('3 colonnes')),
+                ],
+                selected: {n},
+                onSelectionChanged: (v) => setS(() => n = v.first),
+              ),
+              const SizedBox(height: 12),
+              const Text('Appliquer à :', style: TextStyle(fontSize: 12, fontWeight: FontWeight.w600)),
+              RadioListTile<String>(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                value: 'one',
+                groupValue: scope,
+                onChanged: (v) => setS(() => scope = v!),
+                title: const Text('Ce paragraphe seulement'),
+              ),
+              RadioListTile<String>(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                value: 'run',
+                groupValue: scope,
+                onChanged: (v) => setS(() => scope = v!),
+                title: const Text('Les paragraphes qui l’entourent (jusqu’au tableau ou saut de page)'),
+              ),
+              RadioListTile<String>(
+                dense: true,
+                contentPadding: EdgeInsets.zero,
+                value: 'all',
+                groupValue: scope,
+                onChanged: (v) => setS(() => scope = v!),
+                title: const Text('Tout le document'),
+              ),
+            ]),
+          ),
+          actions: [
+            TextButton(onPressed: () => Navigator.of(d).pop(false), child: const Text('Annuler')),
+            FilledButton(onPressed: () => Navigator.of(d).pop(true), child: const Text('Appliquer')),
+          ],
+        ),
+      ),
+    );
+    if (ok == true) doc.setColumns(n, scope: scope);
   }
 
   Future<void> _coverDialog(BuildContext context) async {
@@ -630,6 +695,8 @@ class EditorToolbar extends StatelessWidget {
         await _fillDialog(context);
       case 'widthsDialog':
         await _widthsDialog(context);
+      case 'columns':
+        await _columnsDialog(context);
       case 'layers':
         onOpenLayers?.call();
       case 'pagebreak':

@@ -187,6 +187,7 @@ class Paragraph extends Block {
     this.spaceAfter = 6,
     this.lineHeight = 1.15,
     this.indent = 0,
+    this.columns = 1,
   })  : runs = runs ?? [const TextRun('', CharStyle())],
         super(id ?? newId());
 
@@ -198,6 +199,10 @@ class Paragraph extends Block {
   double spaceAfter;
   double lineHeight;
   double indent;
+
+  /// Nombre de colonnes de texte (1 à 3). Les paragraphes consécutifs ayant le même nombre
+  /// forment une zone en colonnes où le texte coule d'une colonne à l'autre.
+  int columns;
 
   String get text => runs.map((r) => r.text).join();
 
@@ -225,6 +230,7 @@ class Paragraph extends Block {
         spaceAfter: spaceAfter,
         lineHeight: lineHeight,
         indent: indent,
+        columns: columns,
       );
 
   @override
@@ -239,6 +245,7 @@ class Paragraph extends Block {
         'sa': spaceAfter,
         'lh': lineHeight,
         'ind': indent,
+        if (columns > 1) 'cl': columns,
       };
 
   factory Paragraph.fromJson(Map<String, Object?> m) {
@@ -253,6 +260,7 @@ class Paragraph extends Block {
       spaceAfter: (m['sa'] as num?)?.toDouble() ?? 6,
       lineHeight: (m['lh'] as num?)?.toDouble() ?? 1.15,
       indent: (m['ind'] as num?)?.toDouble() ?? 0,
+      columns: ((m['cl'] as num?)?.toInt() ?? 1).clamp(1, 3),
     );
   }
 }
@@ -595,7 +603,8 @@ class DocModel {
               spaceBefore: b.spaceBefore,
               spaceAfter: b.spaceAfter,
               lineHeight: b.lineHeight,
-              indent: b.indent)
+              indent: b.indent,
+              columns: b.columns)
         else if (b is TableBlock)
           TableBlock(id: b.id, borders: b.borders, weights: b.weights, headerRow: b.headerRow, fills: Map.of(b.fills), spans: Map.of(b.spans), cells: [
             for (final row in b.cells) [for (final cell in row) sub(cell)]
