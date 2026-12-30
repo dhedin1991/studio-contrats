@@ -343,12 +343,13 @@ List<DecorOp> designOps(PageSetup s, String designId, String paletteId) {
         ..add(RectOp(Rect.fromLTWH(0, h - 10, w * 0.38, 10), c2))
         ..add(RectOp(Rect.fromLTWH(w * 0.38, h - 10, w * 0.62, 10), c1));
     case 'geometrique':
+      final q = (s.marginRight < s.marginLeft ? s.marginRight : s.marginLeft).clamp(24.0, 62.0) - 6;
       ops
-        ..add(RectOp(Rect.fromLTWH(w - 96, 0, 96, 96), c1))
-        ..add(RectOp(Rect.fromLTWH(w - 160, 0, 64, 64), c2))
-        ..add(RectOp(Rect.fromLTWH(w - 96, 96, 40, 40), c2))
-        ..add(RectOp(Rect.fromLTWH(0, h - 64, 64, 64), c1))
-        ..add(RectOp(Rect.fromLTWH(64, h - 40, 40, 40), c2))
+        // Les carrés restent dans les marges : ils ne recouvrent jamais l'en-tête ni le pied de page.
+        ..add(RectOp(Rect.fromLTWH(w - q, 0, q, q), c1))
+        ..add(RectOp(Rect.fromLTWH(w - q, q, q * 0.45, q * 0.45), c2))
+        ..add(RectOp(Rect.fromLTWH(0, h - q, q, q), c1))
+        ..add(RectOp(Rect.fromLTWH(0, h - q - q * 0.45, q * 0.45, q * 0.45), c2))
         ..add(LineOp(Offset(s.marginLeft, h - 38), Offset(w - s.marginRight, h - 38), c1, 0.5));
     case 'minimal':
       ops
@@ -391,13 +392,14 @@ List<DecorOp> pageNumberOps(PageSetup s, int pageIndex, int pageCount) {
 
 void runOps(Canvas canvas, List<DecorOp> ops, Map<String, ui.Image> images, {bool dark = false}) {
   Color col(int v) => dark ? paperColor(Color(v)) : Color(v);
+  Color fill(int v) => dark ? paperFill(Color(v)) : Color(v);
   for (final op in ops) {
     switch (op) {
       case TextOp():
         _tp(op.text, op.size, col(op.colorValue), weight: op.bold ? FontWeight.w700 : FontWeight.w400)
             .paint(canvas, Offset(op.left, op.top));
       case RectOp():
-        canvas.drawRect(op.rect, Paint()..color = col(op.colorValue));
+        canvas.drawRect(op.rect, Paint()..color = fill(op.colorValue));
       case LineOp():
         canvas.drawLine(op.a, op.b, Paint()
           ..color = col(op.colorValue)

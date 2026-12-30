@@ -60,7 +60,7 @@ class PagePainter extends CustomPainter {
           ..style = PaintingStyle.stroke
           ..strokeWidth = 0.6;
         for (final c in it.cells) {
-          if (c.fill != null) canvas.drawRect(c.rect, Paint()..color = dark ? paperColor(Color(c.fill!)) : Color(c.fill!));
+          if (c.fill != null) canvas.drawRect(c.rect, Paint()..color = dark ? paperFill(Color(c.fill!)) : Color(c.fill!));
           if (it.borders) canvas.drawRect(c.rect, line);
           final tp = buildPainter(c.runs, width: c.rect.width - 2 * kCellPadding, map: map);
           tp.paint(canvas, c.rect.topLeft + const Offset(kCellPadding, kCellPadding));

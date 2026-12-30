@@ -11,6 +11,10 @@ Color paperColor(Color c) {
   return h.withLightness(l).toColor();
 }
 
+/// Aplats (bandeaux, carrés de couleur, fonds de cellule) : les couleurs foncées restent telles quelles,
+/// seules les couleurs claires sont assombries. Un bandeau marine reste marine au lieu de devenir bleu clair éblouissant.
+Color paperFill(Color c) => HSLColor.fromColor(c).lightness > 0.6 ? paperColor(c) : c;
+
 /// Fond d'une page en papier sombre.
 final Color kPaperDarkBg = paperColor(const Color(0xFFFFFFFF));
 
