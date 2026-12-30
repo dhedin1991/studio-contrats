@@ -23,6 +23,9 @@ class StyledTextController extends TextEditingController {
   String _prev;
   double lineHeight;
 
+  /// Transformation de couleur pour l'affichage seul (papier sombre).
+  Color Function(Color)? colorMap;
+
   /// Appelé après chaque modification du texte ou du style.
   VoidCallback? onEdited;
 
@@ -173,7 +176,7 @@ class StyledTextController extends TextEditingController {
         j++;
       }
       children.add(TextSpan(
-          text: t.substring(i, j), style: toTextStyle(st, lineHeight: lineHeight)));
+          text: t.substring(i, j), style: toTextStyle(st, lineHeight: lineHeight, map: colorMap)));
       i = j;
     }
     return TextSpan(style: style, children: children);

@@ -70,7 +70,13 @@ class StudioApp extends ConsumerWidget {
         GlobalCupertinoLocalizations.delegate,
       ],
       debugShowCheckedModeBanner: false,
-      theme: buildTheme(paletteById(settings.themeId), density: settings.density.visual),
+      theme: buildTheme(paletteById(settings.lightThemeId), density: settings.density.visual),
+      darkTheme: buildTheme(paletteById(settings.themeId), density: settings.density.visual),
+      themeMode: switch (settings.appearance) {
+        Appearance.sombre => ThemeMode.dark,
+        Appearance.systeme => ThemeMode.system,
+        Appearance.clair => ThemeMode.light,
+      },
       navigatorKey: _navKey,
       builder: (context, child) => CallbackShortcuts(
         bindings: globalBindings(ref, _navKey),

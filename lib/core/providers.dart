@@ -165,9 +165,25 @@ extension DensityInfo on Density {
 Density parseDensity(String? s) =>
     Density.values.firstWhere((d) => d.name == s, orElse: () => Density.compact);
 
+/// Apparence générale : sombre par défaut (confort), ou suit le système, ou clair.
+enum Appearance { sombre, systeme, clair }
+
+Appearance parseAppearance(String? s) => Appearance.values.firstWhere((a) => a.name == s, orElse: () => Appearance.sombre);
+
+/// Papier de rédaction : automatique (suit l'apparence), toujours sombre, ou toujours blanc.
+/// Affichage seulement : les exports gardent toujours les couleurs réelles du document.
+enum PaperMode { auto, sombre, blanc }
+
+PaperMode parsePaperMode(String? s) => PaperMode.values.firstWhere((a) => a.name == s, orElse: () => PaperMode.auto);
+
+const kDefaultLightThemeId = 'classique';
+
 class AppSettings {
   const AppSettings({
     this.themeId = kDefaultThemeId,
+    this.lightThemeId = kDefaultLightThemeId,
+    this.appearance = Appearance.sombre,
+    this.paper = PaperMode.auto,
     this.zoom = 1.0,
     this.windowMode = WindowMode.tabs,
     this.showHistory = true,
@@ -178,7 +194,13 @@ class AppSettings {
     this.formStyle = FormStyle.cartes,
   });
 
+  /// Thème sombre choisi.
   final String themeId;
+
+  /// Thème clair choisi (utilisé seulement si l'apparence est « clair » ou « système » en mode clair).
+  final String lightThemeId;
+  final Appearance appearance;
+  final PaperMode paper;
   final double zoom;
   final WindowMode windowMode;
   final bool showHistory;
@@ -190,6 +212,9 @@ class AppSettings {
 
   AppSettings copyWith({
     String? themeId,
+    String? lightThemeId,
+    Appearance? appearance,
+    PaperMode? paper,
     double? zoom,
     WindowMode? windowMode,
     bool? showHistory,
@@ -201,6 +226,9 @@ class AppSettings {
   }) =>
       AppSettings(
         themeId: themeId ?? this.themeId,
+        lightThemeId: lightThemeId ?? this.lightThemeId,
+        appearance: appearance ?? this.appearance,
+        paper: paper ?? this.paper,
         zoom: zoom ?? this.zoom,
         windowMode: windowMode ?? this.windowMode,
         showHistory: showHistory ?? this.showHistory,
@@ -212,10 +240,21 @@ class AppSettings {
       );
 
   static Future<AppSettings> load(AppDatabase db) async {
-    final theme = paletteById(await db.getSetting('theme')).id;
+    // Anciennes versions : un seul thème, clair ou sombre. Un thème clair déjà choisi reste le thème clair.
+    final stored = paletteById(await db.getSetting('theme'));
+    final lightStored = await db.getSetting('lightTheme');
+    final lightPal = paletteById(lightStored);
+    final lightId = stored.dark ? (lightPal.dark ? kDefaultLightThemeId : lightPal.id) : stored.id;
+    final darkId = stored.dark ? stored.id : kDefaultThemeId;
+    final appearance = (await db.getSetting('appearance')) == null
+        ? (stored.dark ? Appearance.sombre : Appearance.clair)
+        : parseAppearance(await db.getSetting('appearance'));
     final zoom = double.tryParse(await db.getSetting('zoom') ?? '') ?? 1.0;
     return AppSettings(
-      themeId: theme,
+      themeId: darkId,
+      lightThemeId: lightId,
+      appearance: appearance,
+      paper: parsePaperMode(await db.getSetting('paper')),
       zoom: zoom.clamp(kZoomSteps.first, kZoomSteps.last).toDouble(),
       windowMode: parseWindowMode(await db.getSetting('windowMode')),
       showHistory: (await db.getSetting('showHistory')) != '0',
@@ -245,9 +284,26 @@ class SettingsController extends Notifier<AppSettings> {
     }
   }
 
+  /// Choisit un thème : un thème sombre remplace le thème sombre, un thème clair le thème clair.
   void setTheme(String id) {
-    state = state.copyWith(themeId: id);
-    _save('theme', id);
+    final p = paletteById(id);
+    if (p.dark) {
+      state = state.copyWith(themeId: p.id);
+      _save('theme', p.id);
+    } else {
+      state = state.copyWith(lightThemeId: p.id);
+      _save('lightTheme', p.id);
+    }
+  }
+
+  void setAppearance(Appearance a) {
+    state = state.copyWith(appearance: a);
+    _save('appearance', a.name);
+  }
+
+  void setPaper(PaperMode m) {
+    state = state.copyWith(paper: m);
+    _save('paper', m.name);
   }
 
   void setZoom(double z) {

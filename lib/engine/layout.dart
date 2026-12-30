@@ -11,7 +11,8 @@ const double kListIndent = 22;
 const double kCellPadding = 4;
 const double kMinRowHeight = 20;
 
-TextStyle toTextStyle(CharStyle s, {double lineHeight = 1.15}) => TextStyle(
+/// [map] : transformation de couleur pour l'affichage seul (papier sombre) ; jamais utilisée pour les exports.
+TextStyle toTextStyle(CharStyle s, {double lineHeight = 1.15, Color Function(Color)? map}) => TextStyle(
       fontFamily: s.font,
       fontSize: s.size,
       fontWeight: s.bold ? FontWeight.w700 : FontWeight.w400,
@@ -19,8 +20,8 @@ TextStyle toTextStyle(CharStyle s, {double lineHeight = 1.15}) => TextStyle(
       decoration: s.underline || s.strike
           ? TextDecoration.combine([if (s.underline) TextDecoration.underline, if (s.strike) TextDecoration.lineThrough])
           : TextDecoration.none,
-      backgroundColor: s.highlight != 0 ? Color(s.highlight) : null,
-      color: Color(s.color),
+      backgroundColor: s.highlight != 0 ? (map?.call(Color(s.highlight)) ?? Color(s.highlight)) : null,
+      color: map?.call(Color(s.color)) ?? Color(s.color),
       height: lineHeight,
       leadingDistribution: TextLeadingDistribution.even,
     );
@@ -38,6 +39,7 @@ TextPainter buildPainter(
   required double width,
   ParaAlign align = ParaAlign.left,
   double lineHeight = 1.15,
+  Color Function(Color)? map,
 }) {
   final hasText = runs.any((r) => r.text.isNotEmpty);
   final base = runs.isEmpty ? const CharStyle() : runs.first.style;
@@ -45,9 +47,9 @@ TextPainter buildPainter(
       ? TextSpan(children: [
           for (final r in runs)
             if (r.text.isNotEmpty)
-              TextSpan(text: r.text, style: toTextStyle(r.style, lineHeight: lineHeight))
+              TextSpan(text: r.text, style: toTextStyle(r.style, lineHeight: lineHeight, map: map))
         ])
-      : TextSpan(text: ' ', style: toTextStyle(base, lineHeight: lineHeight));
+      : TextSpan(text: ' ', style: toTextStyle(base, lineHeight: lineHeight, map: map));
   final tp = TextPainter(
     text: span,
     textDirection: TextDirection.ltr,

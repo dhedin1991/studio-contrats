@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import '../engine/design.dart';
 import '../engine/elements.dart';
 import '../engine/model.dart';
+import 'paper_theme.dart';
 
 /// Tout ce qui se dessine sur la page en plus du texte : éléments, en-tête, pied de page.
 class PageDecor {
@@ -48,10 +49,10 @@ class PageDecor {
 
 /// Calques derrière le texte ou devant, dans l'ordre de la liste.
 void paintElements(Canvas canvas, PageSetup s, PageDecor d, int pageIndex,
-    {required bool front}) {
+    {required bool front, bool dark = false}) {
   for (final e in d.elements) {
     if (e.front != front || !e.appliesTo(pageIndex)) continue;
-    _paintElement(canvas, s, e, d.images);
+    _paintElement(canvas, s, e, d.images, dark);
   }
 }
 
@@ -78,7 +79,7 @@ void paintSelection(Canvas canvas, PageSetup s, PageDecor d, int pageIndex, doub
   }
 }
 
-void _paintElement(Canvas canvas, PageSetup s, DocElement e, Map<String, ui.Image> images) {
+void _paintElement(Canvas canvas, PageSetup s, DocElement e, Map<String, ui.Image> images, bool dark) {
   final r = e.fullPage ? Rect.fromLTWH(0, 0, s.pageWidth, s.pageHeight) : e.rect;
   canvas.save();
   canvas.translate(r.center.dx, r.center.dy);
@@ -110,7 +111,7 @@ void _paintElement(Canvas canvas, PageSetup s, DocElement e, Map<String, ui.Imag
             ..color = Color.fromRGBO(255, 255, 255, e.opacity));
     }
   } else {
-    final base = Color(e.colorValue);
+    final base = dark ? paperColor(Color(e.colorValue)) : Color(e.colorValue);
     final tp = TextPainter(
       text: TextSpan(
         text: e.text,
@@ -388,17 +389,18 @@ List<DecorOp> pageNumberOps(PageSetup s, int pageIndex, int pageCount) {
   ];
 }
 
-void runOps(Canvas canvas, List<DecorOp> ops, Map<String, ui.Image> images) {
+void runOps(Canvas canvas, List<DecorOp> ops, Map<String, ui.Image> images, {bool dark = false}) {
+  Color col(int v) => dark ? paperColor(Color(v)) : Color(v);
   for (final op in ops) {
     switch (op) {
       case TextOp():
-        _tp(op.text, op.size, Color(op.colorValue), weight: op.bold ? FontWeight.w700 : FontWeight.w400)
+        _tp(op.text, op.size, col(op.colorValue), weight: op.bold ? FontWeight.w700 : FontWeight.w400)
             .paint(canvas, Offset(op.left, op.top));
       case RectOp():
-        canvas.drawRect(op.rect, Paint()..color = Color(op.colorValue));
+        canvas.drawRect(op.rect, Paint()..color = col(op.colorValue));
       case LineOp():
         canvas.drawLine(op.a, op.b, Paint()
-          ..color = Color(op.colorValue)
+          ..color = col(op.colorValue)
           ..strokeWidth = op.width);
       case ImageOp():
         final img = images[op.assetId];
@@ -415,17 +417,17 @@ void runOps(Canvas canvas, List<DecorOp> ops, Map<String, ui.Image> images) {
   }
 }
 
-void paintDesign(Canvas canvas, PageSetup s, PageDecor d) =>
-    runOps(canvas, designOps(s, d.designId, d.designPalette), const {});
+void paintDesign(Canvas canvas, PageSetup s, PageDecor d, {bool dark = false}) =>
+    runOps(canvas, designOps(s, d.designId, d.designPalette), const {}, dark: dark);
 
-void paintHeader(Canvas canvas, PageSetup s, PageDecor d, int pageIndex) =>
-    runOps(canvas, headerOps(s, d, pageIndex), d.images);
+void paintHeader(Canvas canvas, PageSetup s, PageDecor d, int pageIndex, {bool dark = false}) =>
+    runOps(canvas, headerOps(s, d, pageIndex), d.images, dark: dark);
 
-void paintFooter(Canvas canvas, PageSetup s, PageDecor d, int pageIndex) =>
-    runOps(canvas, footerOps(s, d, pageIndex), d.images);
+void paintFooter(Canvas canvas, PageSetup s, PageDecor d, int pageIndex, {bool dark = false}) =>
+    runOps(canvas, footerOps(s, d, pageIndex), d.images, dark: dark);
 
-void paintPageNumber(Canvas canvas, PageSetup s, int pageIndex, int pageCount) =>
-    runOps(canvas, pageNumberOps(s, pageIndex, pageCount), const {});
+void paintPageNumber(Canvas canvas, PageSetup s, int pageIndex, int pageCount, {bool dark = false}) =>
+    runOps(canvas, pageNumberOps(s, pageIndex, pageCount), const {}, dark: dark);
 
 /// Dimensions (points) d'un filigrane texte, utilisées pour le cadre de sélection.
 Size measureWatermark(String text, double fontSize) {

@@ -5,6 +5,7 @@ import 'package:flutter/material.dart';
 
 import '../engine/layout.dart';
 import 'decor.dart';
+import 'paper_theme.dart';
 import 'doc_controller.dart';
 import '../engine/elements.dart';
 import '../engine/model.dart';
@@ -18,8 +19,11 @@ class PagePainter extends CustomPainter {
     required this.pageCount,
     required this.scale,
     this.decor,
+    this.darkPaper = false,
   });
 
+  /// Papier sombre : affichage seulement, les couleurs réelles du document ne changent pas.
+  final bool darkPaper;
   final List<Placed> items;
   final PageSetup setup;
   final int pageIndex;
@@ -32,41 +36,43 @@ class PagePainter extends CustomPainter {
     canvas.save();
     canvas.scale(scale);
     final dc = decor;
-    if (dc != null) paintDesign(canvas, setup, dc);
-    if (dc != null) paintElements(canvas, setup, dc, pageIndex, front: false);
+    final dark = darkPaper;
+    final map = dark ? paperColor : null;
+    if (dc != null) paintDesign(canvas, setup, dc, dark: dark);
+    if (dc != null) paintElements(canvas, setup, dc, pageIndex, front: false, dark: dark);
     for (final it in items) {
       if (it is PlacedText) {
         final tp = buildPainter(it.runs,
-            width: it.rect.width, align: it.align, lineHeight: it.lineHeight);
+            width: it.rect.width, align: it.align, lineHeight: it.lineHeight, map: map);
         tp.paint(canvas, it.rect.topLeft);
         if (it.marker != null && it.markerStyle != null) {
           final mp = TextPainter(
             text: TextSpan(
                 text: it.marker,
-                style: toTextStyle(it.markerStyle!, lineHeight: it.lineHeight)),
+                style: toTextStyle(it.markerStyle!, lineHeight: it.lineHeight, map: map)),
             textDirection: TextDirection.ltr,
           )..layout();
           mp.paint(canvas, Offset(it.rect.left - kListIndent + 2, it.rect.top));
         }
       } else if (it is PlacedTable) {
         final line = Paint()
-          ..color = const Color(0xFF555555)
+          ..color = dark ? paperColor(const Color(0xFF555555)) : const Color(0xFF555555)
           ..style = PaintingStyle.stroke
           ..strokeWidth = 0.6;
         for (final c in it.cells) {
-          if (c.fill != null) canvas.drawRect(c.rect, Paint()..color = Color(c.fill!));
+          if (c.fill != null) canvas.drawRect(c.rect, Paint()..color = dark ? paperColor(Color(c.fill!)) : Color(c.fill!));
           if (it.borders) canvas.drawRect(c.rect, line);
-          final tp = buildPainter(c.runs, width: c.rect.width - 2 * kCellPadding);
+          final tp = buildPainter(c.runs, width: c.rect.width - 2 * kCellPadding, map: map);
           tp.paint(canvas, c.rect.topLeft + const Offset(kCellPadding, kCellPadding));
         }
       }
     }
     if (dc != null) {
-      paintElements(canvas, setup, dc, pageIndex, front: true);
-      paintHeader(canvas, setup, dc, pageIndex);
-      paintFooter(canvas, setup, dc, pageIndex);
+      paintElements(canvas, setup, dc, pageIndex, front: true, dark: dark);
+      paintHeader(canvas, setup, dc, pageIndex, dark: dark);
+      paintFooter(canvas, setup, dc, pageIndex, dark: dark);
     }
-    paintPageNumber(canvas, setup, pageIndex, pageCount);
+    paintPageNumber(canvas, setup, pageIndex, pageCount, dark: dark);
     if (dc != null) paintSelection(canvas, setup, dc, pageIndex, scale);
     canvas.restore();
   }
@@ -85,8 +91,11 @@ class PagePreview extends StatefulWidget {
     required this.zoom,
     this.doc,
     this.images = const {},
+    this.darkPaper = false,
   });
 
+  /// Papier sombre (affichage seulement).
+  final bool darkPaper;
   final LayoutResult layout;
 
   /// 1.0 = page ajustée à la largeur disponible.
@@ -194,6 +203,7 @@ class _PagePreviewState extends State<PagePreview> {
                 pageIndex: i,
                 pageCount: layout.pageCount,
                 scale: scale,
+                darkPaper: widget.darkPaper,
                 decor: doc == null
                     ? null
                     : PageDecor.of(doc.model, widget.images, selectedId: doc.selectedId),
@@ -207,8 +217,8 @@ class _PagePreviewState extends State<PagePreview> {
           child: Container(
             width: pw,
             height: ph,
-            decoration: const BoxDecoration(
-              color: Colors.white,
+            decoration: BoxDecoration(
+              color: paperBackground(dark: widget.darkPaper),
               boxShadow: [
                 BoxShadow(color: Color(0x55000000), blurRadius: 8, offset: Offset(0, 2)),
               ],

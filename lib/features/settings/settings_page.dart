@@ -34,13 +34,11 @@ class SettingsPage extends ConsumerWidget {
             ),
         ]);
 
-    final left = <Widget>[
-      h('Thème (${kPalettes.length} au choix)'),
-      Wrap(
+    Widget themeGrid(List<AppPalette> ps, String selectedId) => Wrap(
         spacing: 6,
         runSpacing: 6,
         children: [
-          for (final p in kPalettes)
+          for (final p in ps)
             InkWell(
               key: ValueKey('theme-${p.id}'),
               onTap: () => st.setTheme(p.id),
@@ -50,8 +48,8 @@ class SettingsPage extends ConsumerWidget {
                 decoration: BoxDecoration(
                   color: p.panel,
                   border: Border.all(
-                      color: p.id == s.themeId ? scheme.primary : scheme.outline,
-                      width: p.id == s.themeId ? 2 : 1),
+                      color: selectedId == p.id ? scheme.primary : scheme.outline,
+                      width: selectedId == p.id ? 2 : 1),
                   borderRadius: BorderRadius.circular(4),
                 ),
                 child: Column(
@@ -74,14 +72,30 @@ class SettingsPage extends ConsumerWidget {
                           child: Text(p.name,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(fontSize: 11.5, color: p.text))),
-                      if (p.id == s.themeId) Icon(Icons.check, size: 13, color: p.primary),
+                      if (selectedId == p.id) Icon(Icons.check, size: 13, color: p.primary),
                     ]),
                   ],
                 ),
               ),
             ),
         ],
-      ),
+      );
+
+    final left = <Widget>[
+      h('Apparence'),
+      chips<Appearance>(Appearance.values, s.appearance,
+          (a) => switch (a) { Appearance.sombre => 'Toujours sombre', Appearance.systeme => 'Suivre le système', Appearance.clair => 'Toujours clair' }, st.setAppearance),
+      const SizedBox(height: 4),
+      Text('Sombre par défaut pour ménager les yeux. « Suivre le système » passe en clair ou en sombre comme votre appareil.', style: muted),
+      h('Papier de rédaction'),
+      chips<PaperMode>(PaperMode.values, s.paper,
+          (m) => switch (m) { PaperMode.auto => 'Automatique', PaperMode.sombre => 'Sombre', PaperMode.blanc => 'Blanc' }, st.setPaper),
+      const SizedBox(height: 4),
+      Text('Le papier sombre ne change que l’affichage de la rédaction et de l’aperçu. Le PDF, le Word et l’impression gardent exactement les couleurs du document, sur papier blanc.', style: muted),
+      h('Thème sombre (${kPalettes.where((p) => p.dark).length} au choix)'),
+      themeGrid(kPalettes.where((p) => p.dark).toList(), s.themeId),
+      h('Thème clair (${kPalettes.where((p) => !p.dark).length} au choix)'),
+      themeGrid(kPalettes.where((p) => !p.dark).toList(), s.lightThemeId),
       h('Logo'),
       Wrap(spacing: 6, runSpacing: 6, children: [
         for (final id in kLogoIds)

@@ -23,6 +23,7 @@ import 'package:desktop_drop/desktop_drop.dart';
 import 'elements_panel.dart';
 import 'editor_toolbar.dart';
 import 'page_preview.dart';
+import 'paper_theme.dart';
 import 'assistant_dialog.dart';
 import 'fields_dialog.dart';
 import '../features/templates/templates_page.dart' show saveAsTemplate;
@@ -179,11 +180,14 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
       final img = ref.watch(assetImageProvider(id)).valueOrNull;
       if (img != null) images[id] = img;
     }
+    final paperMode = ref.watch(settingsProvider.select((s) => s.paper));
+    final darkPaper = paperMode == PaperMode.sombre || (paperMode == PaperMode.auto && Theme.of(context).brightness == Brightness.dark);
+    doc.setPaperDark(darkPaper);
     final editor = CallbackShortcuts(
       bindings: _bindings(doc),
       child: LayoutBuilder(builder: (context, box) {
         final wide = box.maxWidth >= 900;
-        final preview = PagePreview(layout: layout, zoom: _zoom, doc: doc, images: images);
+        final preview = PagePreview(layout: layout, zoom: _zoom, doc: doc, images: images, darkPaper: darkPaper);
         return Column(
           children: [
             EditorToolbar(doc: doc, onOpenLayers: () => _openLayers(wide, images), onPasteImage: () => pasteClipboardImage(context, ref, doc)),
@@ -192,7 +196,7 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
               child: wide
                   ? Row(
                       children: [
-                        Expanded(child: _EditArea(doc: doc)),
+                        Expanded(child: _EditArea(doc: doc, dark: darkPaper)),
                         const VerticalDivider(width: 1),
                         Expanded(child: preview),
                         if (_showPanel) ...[
@@ -201,7 +205,7 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
                         ],
                       ],
                     )
-                  : (_showPreview ? preview : _EditArea(doc: doc)),
+                  : (_showPreview ? preview : _EditArea(doc: doc, dark: darkPaper)),
             ),
             const Divider(height: 1),
             _statusBar(layout, wide, doc, images),
@@ -358,6 +362,12 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
               ]),
             ),
           ),
+          Builder(builder: (context) {
+            final mode = ref.watch(settingsProvider.select((s) => s.paper));
+            final dark = mode == PaperMode.sombre || (mode == PaperMode.auto && Theme.of(context).brightness == Brightness.dark);
+            return bar(Icons.contrast, dark ? 'Papier blanc (couleurs réelles)' : 'Papier sombre (confort)',
+                () => ref.read(settingsProvider.notifier).setPaper(dark ? PaperMode.blanc : PaperMode.sombre));
+          }),
           if (!wide)
             bar(_showPreview ? Icons.edit : Icons.visibility_outlined, _showPreview ? 'Rédaction' : 'Aperçu A4',
                 () => setState(() => _showPreview = !_showPreview)),
@@ -382,7 +392,7 @@ class _EditorPageState extends ConsumerState<EditorPage> with WidgetsBindingObse
 
 /// Champ de rédaction sans aucun cadre ni fond : le thème de l'application (cadres arrondis)
 /// ne doit jamais s'appliquer à la page A4.
-InputDecoration _editorDecoration({String? hint}) => InputDecoration(
+InputDecoration _editorDecoration({String? hint, bool dark = false}) => InputDecoration(
       isCollapsed: true,
       filled: false,
       border: InputBorder.none,
@@ -393,18 +403,25 @@ InputDecoration _editorDecoration({String? hint}) => InputDecoration(
       focusedErrorBorder: InputBorder.none,
       contentPadding: EdgeInsets.zero,
       hintText: hint,
-      hintStyle: const TextStyle(color: Colors.black38),
+      hintStyle: TextStyle(color: dark ? Colors.white38 : Colors.black38),
     );
 
 class _EditArea extends StatelessWidget {
-  const _EditArea({required this.doc});
+  const _EditArea({required this.doc, this.dark = false});
 
   final DocController doc;
+
+  /// Papier sombre : affichage seulement, le document garde ses couleurs réelles.
+  final bool dark;
+
+  Color get _ink => dark ? Colors.white : Colors.black;
+  Color get _faint => dark ? Colors.white38 : Colors.black38;
+  Color get _mid => dark ? Colors.white60 : Colors.black54;
 
   @override
   Widget build(BuildContext context) {
     return Container(
-      color: Colors.white,
+      color: paperBackground(dark: dark),
       child: AnimatedBuilder(
         animation: doc,
         builder: (context, _) {
@@ -477,7 +494,7 @@ class _BlockTile extends StatelessWidget {
       child: const SizedBox(
         width: 28,
         height: 24,
-        child: Icon(Icons.more_vert, size: 16, color: Colors.black38),
+        child: Icon(Icons.more_vert, size: 16, color: _faint),
       ),
       onSelected: (v) {
         switch (v) {
@@ -507,7 +524,7 @@ class _BlockTile extends StatelessWidget {
   Widget _paragraph(Paragraph p) {
     final ctl = doc.controllerFor(p.id, p.runs, lineHeight: p.lineHeight);
     final focus = doc.focusNodeFor(p.id);
-    final style = toTextStyle(ctl.typing, lineHeight: p.lineHeight);
+    final style = toTextStyle(ctl.typing, lineHeight: p.lineHeight, map: dark ? paperColor : null);
     final isOnlyEmpty = doc.model.blocks.length == 1 && ctl.text.isEmpty;
     final marker = switch (p.list) {
       ListKind.bullet => '•',
@@ -532,9 +549,10 @@ class _BlockTile extends StatelessWidget {
               keyboardType: TextInputType.multiline,
               textAlign: toTextAlign(p.align),
               style: style,
-              cursorColor: Colors.black,
+              cursorColor: _ink,
               decoration: _editorDecoration(
                 hint: isOnlyEmpty ? 'Écrivez votre document ici…' : null,
+                dark: dark,
               ),
             ),
           ),
@@ -548,7 +566,7 @@ class _BlockTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: Table(
-        border: TableBorder.all(color: Colors.black38, width: 0.7),
+        border: TableBorder.all(color: _faint, width: 0.7),
         columnWidths: {for (var i = 0; i < t.colCount; i++) i: FlexColumnWidth(t.fractions[i])},
         children: [
           for (var r = 0; r < t.rowCount; r++)
@@ -563,11 +581,11 @@ class _BlockTile extends StatelessWidget {
   /// Tableau avec cellules fusionnées : une rangée de cellules de largeurs proportionnelles.
   Widget _spannedTable(TableBlock t) {
     final fr = t.fractions;
-    const side = BorderSide(color: Colors.black38, width: 0.7);
+    final side = BorderSide(color: _faint, width: 0.7);
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 6),
       child: DecoratedBox(
-        decoration: const BoxDecoration(border: Border(left: side, top: side)),
+        decoration: BoxDecoration(border: Border(left: side, top: side)),
         child: Column(children: [
           for (var r = 0; r < t.rowCount; r++)
             IntrinsicHeight(
@@ -577,7 +595,7 @@ class _BlockTile extends StatelessWidget {
                     Expanded(
                       flex: (([for (var k = c; k < c + t.spanAt(r, c); k++) fr[k]].reduce((a, b) => a + b)) * 10000).round(),
                       child: DecoratedBox(
-                        decoration: const BoxDecoration(border: Border(right: side, bottom: side)),
+                        decoration: BoxDecoration(border: Border(right: side, bottom: side)),
                         child: _cell(t, r, c),
                       ),
                     ),
@@ -597,9 +615,9 @@ class _BlockTile extends StatelessWidget {
         controller: ctl,
         focusNode: doc.focusNodeFor(key),
         maxLines: null,
-        style: toTextStyle(ctl.typing),
-        cursorColor: Colors.black,
-        decoration: _editorDecoration(),
+        style: toTextStyle(ctl.typing, map: dark ? paperColor : null),
+        cursorColor: _ink,
+        decoration: _editorDecoration(dark: dark),
       ),
     );
   }
@@ -608,14 +626,14 @@ class _BlockTile extends StatelessWidget {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
-        children: const [
-          Expanded(child: Divider(color: Colors.black38)),
+        children: [
+          Expanded(child: Divider(color: _faint)),
           Padding(
-            padding: EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
             child: Text('Saut de page',
-                style: TextStyle(color: Colors.black54, fontSize: 12)),
+                style: TextStyle(color: _mid, fontSize: 12)),
           ),
-          Expanded(child: Divider(color: Colors.black38)),
+          Expanded(child: Divider(color: _faint)),
         ],
       ),
     );

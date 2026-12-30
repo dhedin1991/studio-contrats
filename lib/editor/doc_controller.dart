@@ -11,6 +11,7 @@ import '../engine/find_replace.dart';
 import '../engine/schedule.dart';
 import '../engine/toc.dart';
 import 'decor.dart';
+import 'paper_theme.dart';
 import 'styled_text_controller.dart';
 
 /// Chef d'orchestre de l'édition : modèle du document, contrôleurs de texte,
@@ -100,13 +101,24 @@ class DocController extends ChangeNotifier {
 
   static String cellKey(String blockId, int r, int c) => '$blockId:$r:$c';
 
+  Color Function(Color)? _paperMap;
+
+  /// Papier sombre : ne change que l'affichage de la rédaction, jamais le document.
+  void setPaperDark(bool dark) {
+    _paperMap = dark ? paperColor : null;
+    for (final c in _ctl.values) {
+      c.colorMap = _paperMap;
+    }
+  }
+
   StyledTextController controllerFor(String key, List<TextRun> runs,
       {double lineHeight = 1.15}) {
     var c = _ctl[key];
     if (c == null) {
       c = StyledTextController(runs: runs, lineHeight: lineHeight)
         ..onEdited = _edited
-        ..onNewline = _newline;
+        ..onNewline = _newline
+        ..colorMap = _paperMap;
       _ctl[key] = c;
     }
     c.lineHeight = lineHeight;

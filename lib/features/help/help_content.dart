@@ -71,6 +71,8 @@ const kHelpChapters = <HelpChapter>[
     'Paramètres ▸ Thème : 13 thèmes (sombres et clairs). Le changement est immédiat.',
     'Zoom : de 70 % à 300 %. Raccourcis Ctrl + (agrandir), Ctrl − (réduire), Ctrl 0 (100 %), ou le contrôle − / + dans la barre d’outils et la barre d’état.',
     'Densité : Compact (le plus d’informations à l’écran, par défaut), Normal, Aéré (plus d’espace). Réglage dans Paramètres ▸ Densité ou menu Affichage.',
+      'Apparence : sombre par défaut pour ménager les yeux ; « Suivre le système » suit le mode clair ou sombre de votre appareil. Paramètres ▸ Apparence, puis choisissez un thème sombre et un thème clair.',
+    'Papier de rédaction : le papier peut être sombre pendant que vous écrivez (bouton papier dans la barre du bas de l’éditeur, ou Paramètres). C’est un confort d’affichage seulement : le PDF, le Word et l’impression gardent exactement les couleurs du document, sur papier blanc. Les images ne changent jamais.',
   ]),
   HelpChapter('Sécurité : identifiant, mot de passe, empreinte', [
     'Paramètres ▸ Sécurité : choisissez vous-même un identifiant (3 caractères minimum) et un mot de passe (6 minimum, à confirmer).',
