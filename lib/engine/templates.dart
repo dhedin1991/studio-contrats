@@ -7,6 +7,12 @@ import 'model.dart';
 const kTemplateDisclaimer =
     'Base de rédaction à vérifier et à adapter à la législation applicable ; elle ne remplace pas un conseil juridique.';
 
+/// Mention placée en tête de chaque contrat créé depuis un modèle. Le contrôle avant exportation
+/// prévient tant qu'elle n'est pas supprimée.
+const kDraftNoteMarker = 'NOTE À SUPPRIMER AVANT ENVOI';
+const kDraftNote =
+    '$kDraftNoteMarker — Base de rédaction non validée par un juriste : faites-la relire par un avocat, un notaire ou un juriste avant tout usage réel, puis supprimez cette note.';
+
 const kTemplateCategories = <String, String>{
   'financement': 'Contrats de financement',
   'pret': 'Contrats de prêt',
@@ -1027,6 +1033,7 @@ DocModel buildTemplate(TemplateDef t,
       blocks.add(_p(t.title.toUpperCase(), preset: ParaPreset.title, align: ParaAlign.center, after: 4));
       blocks.add(_p('Contrat n° {{numero_contrat}}', align: ParaAlign.center, italic: true, color: _kMuted, size: 10.5, after: 6));
       blocks.add(_ornament(c2));
+      blocks.add(_p(kDraftNote, italic: true, size: 8.5, color: 0xFFB3261E, align: ParaAlign.center, after: 8));
       blocks.add(_p('ENTRE LES SOUSSIGNÉS', bold: true, size: 10.5, color: c2, after: 6));
       final n = t.roles.length;
       blocks.add(TableBlock(borders: true, cells: [

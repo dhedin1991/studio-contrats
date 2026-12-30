@@ -1,6 +1,7 @@
 import 'billing.dart';
 import 'model.dart';
 import 'quality.dart';
+import 'templates.dart' show kDraftNoteMarker;
 
 DateTime? _date(String s) {
   final m = RegExp(r'^\s*(\d{1,2})[/.\-](\d{1,2})[/.\-](\d{4})\s*$').firstMatch(s);
@@ -43,6 +44,13 @@ List<QcIssue> checkConsistency(DocModel model, {bool hasSignature = false}) {
     if (RegExp(r'\d').hasMatch(f(k)) && _date(f(k)) == null && RegExp(r'^[\d/.\- ]+$').hasMatch(f(k))) {
       out.add(QcIssue(QcLevel.warning, 'Date invalide', 'La date « ${f(k)} » n’existe pas. Format attendu : JJ/MM/AAAA.'));
     }
+  }
+
+  // Note de base de rédaction encore présente
+  final note = model.blocks.whereType<Paragraph>().any((p) => p.text.startsWith(kDraftNoteMarker));
+  if (note) {
+    out.add(const QcIssue(QcLevel.warning, 'Note « à supprimer » encore présente',
+        'Le contrat contient toujours la note indiquant qu’il s’agit d’une base de rédaction non validée. Faites-le relire par un professionnel du droit, puis supprimez la note avant l’envoi.'));
   }
 
   // Parties

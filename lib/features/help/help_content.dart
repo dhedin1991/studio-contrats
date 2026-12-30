@@ -113,6 +113,7 @@ const kHelpChapters = <HelpChapter>[
   HelpChapter('Modèles, champs automatiques, assistant', [
     'Rubrique « Mes modèles » : plus de 50 modèles rédigés (prêts, financement, travail, commerce, partenariats, prestations, accords, documents administratifs, courriers). Recherchez, filtrez par catégorie, puis cliquez un modèle pour créer un document à partir de lui. « Page vierge » permet toujours de partir de zéro.',
     'Ce sont des bases de rédaction à vérifier et à adapter à la législation applicable ; elles ne remplacent pas un conseil juridique.',
+    'Chaque contrat créé depuis un modèle commence par une note rouge « À SUPPRIMER AVANT ENVOI » : le texte n’a pas été validé par un juriste. Faites-le relire par un avocat, un notaire ou un juriste, puis supprimez cette note. Tant qu’elle est présente, le contrôle avant exportation vous le signale.',
     'Champs automatiques : écrivez {{nom_client}}, {{montant}}, {{date}}… dans le texte (ou Outils ▸ Champs automatiques, puis le bouton du champ, à l’endroit du curseur). Remplissez chaque valeur une seule fois : l’aperçu la reprend partout. Un champ vide reste visible sous la forme {{nom}}, pour ne rien oublier.',
     'Dans l’éditeur, la zone de rédaction montre les champs {{ainsi}} ; l’aperçu A4 montre les valeurs.',
     'Modèles personnels : Outils ▸ Enregistrer comme modèle. Le texte, l’en-tête, le pied de page, les images, cachets, signatures et valeurs des champs sont repris.',

@@ -2,6 +2,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:studio_contrats/engine/billing.dart';
 import 'package:studio_contrats/engine/legal_check.dart';
 import 'package:studio_contrats/engine/model.dart';
+import 'package:studio_contrats/engine/templates.dart';
 
 DocModel _m(Map<String, String> f, [List<String> lines = const []]) =>
     DocModel(fields: f, blocks: [for (final l in lines) Paragraph(runs: [TextRun(l, const CharStyle())])]);
@@ -37,6 +38,17 @@ void main() {
     final t = checkConsistency(m, hasSignature: false).map((i) => i.title).toSet();
     expect(t, containsAll(['Passages à compléter', 'Aucune signature insérée']));
     expect(_titles(_m({'partie_1': 'A'}, ['Texte normal'])), isNot(contains('Passages à compléter')));
+  });
+
+  test('la note « à supprimer » des modèles de contrat déclenche un avertissement jusqu’à sa suppression', () {
+    final contrat = kTemplates.firstWhere((t) => t.kind == TemplateKind.contract);
+    final m = buildTemplate(contrat);
+    expect(_titles(m), contains('Note « à supprimer » encore présente'));
+    m.blocks.removeWhere((b) => b is Paragraph && b.text.startsWith(kDraftNoteMarker));
+    expect(_titles(m), isNot(contains('Note « à supprimer » encore présente')));
+    // Les courriers et documents n'ont pas cette note.
+    final courrier = kTemplates.firstWhere((t) => t.kind == TemplateKind.letter);
+    expect(_titles(buildTemplate(courrier)), isNot(contains('Note « à supprimer » encore présente')));
   });
 
   test('un document propre n’a aucune remarque', () {
