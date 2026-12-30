@@ -414,9 +414,6 @@ class _EditArea extends StatelessWidget {
   /// Papier sombre : affichage seulement, le document garde ses couleurs réelles.
   final bool dark;
 
-  Color get _ink => dark ? Colors.white : Colors.black;
-  Color get _faint => dark ? Colors.white38 : Colors.black38;
-  Color get _mid => dark ? Colors.white60 : Colors.black54;
 
   @override
   Widget build(BuildContext context) {
@@ -446,6 +443,7 @@ class _EditArea extends StatelessWidget {
               block: blocks[i],
               index: i,
               number: numbers[i],
+              dark: dark,
             ),
           );
         },
@@ -461,12 +459,21 @@ class _BlockTile extends StatelessWidget {
     required this.block,
     required this.index,
     required this.number,
+    this.dark = false,
   });
 
   final DocController doc;
   final Block block;
   final int index;
   final int number;
+
+  /// Papier sombre : affichage seulement.
+  final bool dark;
+
+  Color get _ink => dark ? Colors.white : Colors.black;
+  Color get _faint => dark ? Colors.white38 : Colors.black38;
+  Color get _mid => dark ? Colors.white60 : Colors.black54;
+
 
   @override
   Widget build(BuildContext context) {
@@ -491,7 +498,7 @@ class _BlockTile extends StatelessWidget {
       tooltip: 'Options du bloc',
       padding: EdgeInsets.zero,
       // Pas d'IconButton : sa hauteur minimale (48) écartait inutilement tous les paragraphes.
-      child: const SizedBox(
+      child: SizedBox(
         width: 28,
         height: 24,
         child: Icon(Icons.more_vert, size: 16, color: _faint),
