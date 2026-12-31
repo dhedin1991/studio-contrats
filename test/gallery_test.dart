@@ -9,6 +9,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:studio_contrats/engine/billing.dart';
 import 'package:studio_contrats/engine/design.dart';
 import 'package:studio_contrats/engine/layout.dart';
+import 'package:studio_contrats/engine/model.dart';
 import 'package:studio_contrats/engine/signature.dart';
 import 'package:studio_contrats/engine/signature_presets.dart';
 import 'package:studio_contrats/engine/stamp_presets.dart';
@@ -35,6 +36,12 @@ Future<void> loadFonts() async {
     'Caladea': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
     'LiberationSans': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
     'LiberationSerif': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'Lora': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'EBGaramond': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'PlayfairDisplay': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'Montserrat': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'OpenSans': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'LibreBaskerville': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
   };
   for (final e in files.entries) {
     final loader = FontLoader(e.key);
@@ -98,6 +105,25 @@ void main() {
         dumpFile('papier_${d}_blanc.png', await renderPagePng(layout, m, const {}, 0, scale: 0.9));
         dumpFile('papier_${d}_sombre.png', await renderPagePng(layout, m, const {}, 0, scale: 0.9, darkPaper: true));
       }
+    });
+  });
+
+  testWidgets('Galerie : spécimen des polices', (tester) async {
+    await tester.runAsync(() async {
+      await loadFonts();
+      final m = DocModel(blocks: [
+        for (final e in kFonts.entries) ...[
+          Paragraph(spaceAfter: 0, runs: [TextRun(e.value, const CharStyle(size: 8, color: 0xFF666666))]),
+          Paragraph(spaceAfter: 5, runs: [
+            TextRun('Article 1 — Objet du contrat. « Le Prêteur remet 10 000 € à l’Emprunteur » ', CharStyle(font: e.key, size: 12)),
+            TextRun('gras ', CharStyle(font: e.key, size: 12, bold: true)),
+            TextRun('italique ', CharStyle(font: e.key, size: 12, italic: true)),
+            TextRun('gras italique', CharStyle(font: e.key, size: 12, bold: true, italic: true)),
+          ]),
+        ],
+      ]);
+      final png = await renderPagePng(paginate(m), m, const {}, 0, scale: 1.2);
+      dumpFile('polices.png', png);
     });
   });
 
