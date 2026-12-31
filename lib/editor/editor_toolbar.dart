@@ -96,14 +96,7 @@ class EditorToolbar extends StatelessWidget {
                   items: {for (final v in ParaPreset.values) v: v.label},
                   onSelected: doc.setPreset,
                 ),
-                _menu<String>(
-                  context,
-                  label: (kFonts[st.font] ?? st.font).split(' (').first,
-                  width: 122,
-                  tooltip: 'Police',
-                  items: {for (final e in kFonts.entries) e.key: e.value},
-                  onSelected: (f) => doc.applyCharStyle((s) => s.copyWith(font: f)),
-                ),
+                _fontMenu(context, st.font),
                 _menu<double>(
                   context,
                   label: _sizeLabel(st.size),
@@ -318,6 +311,57 @@ class EditorToolbar extends StatelessWidget {
       icon: Icon(icon, size: 20, color: selected ? scheme.primary : null),
       style: IconButton.styleFrom(
         backgroundColor: selected ? scheme.primary.withAlpha(36) : null,
+      ),
+    );
+  }
+
+  /// Menu des polices : regroupé par usage, chaque nom écrit dans sa propre police.
+  Widget _fontMenu(BuildContext context, String current) {
+    final scheme = Theme.of(context).colorScheme;
+    return PopupMenuButton<String>(
+      tooltip: 'Police',
+      onSelected: (f) => doc.applyCharStyle((s) => s.copyWith(font: f)),
+      itemBuilder: (_) => [
+        for (final g in kFontGroups.entries) ...[
+          PopupMenuItem<String>(
+            enabled: false,
+            height: 28,
+            child: Text(g.key.toUpperCase(),
+                style: TextStyle(fontSize: 10.5, fontWeight: FontWeight.w700, letterSpacing: 0.6, color: scheme.primary)),
+          ),
+          for (final k in g.value)
+            PopupMenuItem<String>(
+              value: k,
+              height: 38,
+              child: Row(children: [
+                Icon(Icons.check, size: 16, color: k == current ? scheme.primary : Colors.transparent),
+                const SizedBox(width: 6),
+                Expanded(
+                  child: Text((kFonts[k] ?? k).split(' (').first, style: TextStyle(fontFamily: k, fontSize: 16), overflow: TextOverflow.ellipsis),
+                ),
+                Text(((kFonts[k] ?? '').contains('(') ? (kFonts[k]!).split(' (').last.replaceAll(')', '') : ''),
+                    style: TextStyle(fontSize: 10.5, color: scheme.onSurfaceVariant)),
+              ]),
+            ),
+        ],
+      ],
+      child: Container(
+        width: 140,
+        height: 32,
+        margin: const EdgeInsets.symmetric(horizontal: 3, vertical: 7),
+        padding: const EdgeInsets.only(left: 8, right: 2),
+        decoration: BoxDecoration(
+          color: scheme.surface,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(color: scheme.outlineVariant),
+        ),
+        child: Row(children: [
+          Expanded(
+            child: Text((kFonts[current] ?? current).split(' (').first,
+                overflow: TextOverflow.ellipsis, style: TextStyle(fontSize: 13, fontFamily: kFonts.containsKey(current) ? current : null)),
+          ),
+          const Icon(Icons.arrow_drop_down, size: 18),
+        ]),
       ),
     );
   }

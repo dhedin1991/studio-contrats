@@ -41,6 +41,18 @@ const kFonts = <String, String>{
   'Anton': 'Anton (type Impact, sans gras ni italique)',
 };
 
+/// Regroupement des polices dans le menu de l'éditeur (chaque police figure dans un seul groupe).
+const kFontGroups = <String, List<String>>{
+  'Équivalents des polices Word': [
+    'Carlito', 'Caladea', 'LiberationSans', 'LiberationSerif', 'Gelasio', 'Cousine', 'Poppins', 'ComicNeue', 'FiraSans', 'LibreFranklin', 'NotoSans',
+  ],
+  'Contrats et textes sérieux': [
+    'LibreBaskerville', 'EBGaramond', 'CrimsonPro', 'Lora', 'PTSerif', 'SourceSerif4', 'NotoSerif', 'Merriweather',
+  ],
+  'Modernes': ['Montserrat', 'OpenSans', 'Roboto', 'SourceSans3', 'Raleway', 'Nunito'],
+  'Titres et fantaisie': ['PlayfairDisplay', 'LibreBodoni', 'Cinzel', 'DancingScript', 'Anton'],
+};
+
 const kFontSizes = <double>[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72];
 
 class CharStyle {

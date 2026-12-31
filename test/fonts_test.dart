@@ -15,6 +15,12 @@ void main() {
     expect(kFonts.keys, containsAll(['Lora', 'EBGaramond', 'PlayfairDisplay', 'Montserrat', 'OpenSans', 'LibreBaskerville']));
   });
 
+  test('le menu regroupe chaque police dans un seul groupe', () {
+    final all = [for (final g in kFontGroups.values) ...g];
+    expect(all.length, kFonts.length);
+    expect(all.toSet(), kFonts.keys.toSet());
+  });
+
   for (final font in kFonts.keys) {
     test('police $font : PDF avec les quatre graisses, Word avec le bon nom de police', () async {
       const text = '« Contrat de prêt » — 10 000 € versés été 2027';
