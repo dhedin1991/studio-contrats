@@ -58,7 +58,13 @@ class ImportException implements Exception {
 
 String _font(String? name) {
   final n = (name ?? '').toLowerCase();
-  if (n.contains('times') || n.contains('garamond') || n.contains('serif') && !n.contains('sans')) return 'LiberationSerif';
+  if (n.contains('garamond')) return 'EBGaramond';
+  if (n.trim().startsWith('lora')) return 'Lora';
+  if (n.contains('playfair')) return 'PlayfairDisplay';
+  if (n.contains('montserrat')) return 'Montserrat';
+  if (n.contains('open sans') || n.contains('opensans')) return 'OpenSans';
+  if (n.contains('baskerville')) return 'LibreBaskerville';
+  if (n.contains('times') || n.contains('serif') && !n.contains('sans')) return 'LiberationSerif';
   if (n.contains('arial') || n.contains('helvetica') || n.contains('verdana') || n.contains('tahoma')) return 'LiberationSans';
   if (n.contains('cambria') || n.contains('georgia') || n.contains('palatino') || n.contains('book')) return 'Caladea';
   return kDefaultFont;

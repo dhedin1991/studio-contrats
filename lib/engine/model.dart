@@ -13,6 +13,12 @@ const kFonts = <String, String>{
   'Caladea': 'Caladea (type Cambria)',
   'LiberationSans': 'Liberation Sans (type Arial)',
   'LiberationSerif': 'Liberation Serif (type Times)',
+  'Lora': 'Lora (élégante, textes)',
+  'EBGaramond': 'EB Garamond (classique, prestige)',
+  'PlayfairDisplay': 'Playfair Display (titres)',
+  'Montserrat': 'Montserrat (moderne)',
+  'OpenSans': 'Open Sans (lisible)',
+  'LibreBaskerville': 'Libre Baskerville (sérieuse)',
 };
 
 const kFontSizes = <double>[8, 9, 10, 11, 12, 14, 16, 18, 20, 24, 28, 32, 36, 48, 72];

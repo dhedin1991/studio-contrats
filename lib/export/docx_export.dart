@@ -22,6 +22,12 @@ const _wordFonts = {
   'Caladea': 'Cambria',
   'LiberationSans': 'Arial',
   'LiberationSerif': 'Times New Roman',
+  'Lora': 'Lora',
+  'EBGaramond': 'EB Garamond',
+  'PlayfairDisplay': 'Playfair Display',
+  'Montserrat': 'Montserrat',
+  'OpenSans': 'Open Sans',
+  'LibreBaskerville': 'Libre Baskerville',
 };
 
 String _esc(String s) => s
