@@ -2,4 +2,5 @@ Polices embarquées (SIL Open Font License 1.1, redistribution et intégration a
 - Carlito (métriquement compatible Calibri) et Caladea (compatible Cambria) — Google / Carlito & Caladea projects
 - Liberation Sans et Liberation Serif (compatibles Arial et Times New Roman) — Red Hat, Inc.
 - Lora, EB Garamond, Playfair Display, Montserrat, Open Sans, Libre Baskerville — polices Google Fonts (versions statiques Normal, Gras, Italique, Gras italique, limitées aux caractères latins) ; droits d'auteur de leurs auteurs respectifs
+- Gelasio, Cousine, Roboto, Noto Sans, Noto Serif, Source Sans 3, Source Serif 4, Fira Sans, Libre Franklin, Poppins, Raleway, Nunito, PT Serif, Merriweather, Crimson Pro, Libre Bodoni, Cinzel, Dancing Script, Comic Neue, Anton — polices Google Fonts sous licences libres (SIL OFL), mêmes réserves que ci-dessus
 Texte complet de la licence : https://openfontlicense.org

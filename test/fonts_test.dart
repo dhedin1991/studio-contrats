@@ -10,8 +10,8 @@ import 'package:studio_contrats/export/pdf_export.dart';
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
-  test('10 polices proposées, dont les six polices professionnelles', () {
-    expect(kFonts.length, 10);
+  test('30 polices proposées, dont les polices professionnelles', () {
+    expect(kFonts.length, 30);
     expect(kFonts.keys, containsAll(['Lora', 'EBGaramond', 'PlayfairDisplay', 'Montserrat', 'OpenSans', 'LibreBaskerville']));
   });
 
@@ -29,18 +29,7 @@ void main() {
       expect(l.pageCount, 1);
       final docx = await DocxExporter().build(m, const {});
       final xml = utf8.decode(ZipDecoder().decodeBytes(docx).findFile('word/document.xml')!.content as List<int>);
-      final word = {
-        'Carlito': 'Calibri',
-        'Caladea': 'Cambria',
-        'LiberationSans': 'Arial',
-        'LiberationSerif': 'Times New Roman',
-        'Lora': 'Lora',
-        'EBGaramond': 'EB Garamond',
-        'PlayfairDisplay': 'Playfair Display',
-        'Montserrat': 'Montserrat',
-        'OpenSans': 'Open Sans',
-        'LibreBaskerville': 'Libre Baskerville',
-      }[font]!;
+      final word = kWordFontNames[font]!;
       expect(xml, contains('w:ascii="$word"'));
     });
   }

@@ -17,7 +17,8 @@ import '../engine/model.dart';
 /// L'en-tête est reconstruit avec des éléments Word : il est proche du rendu à l'écran sans être identique
 /// au pixel près ; le PDF reste la référence visuelle exacte.
 
-const _wordFonts = {
+/// Nom de police écrit dans le Word exporté pour chaque police du logiciel.
+const kWordFontNames = {
   'Carlito': 'Calibri',
   'Caladea': 'Cambria',
   'LiberationSans': 'Arial',
@@ -28,6 +29,26 @@ const _wordFonts = {
   'Montserrat': 'Montserrat',
   'OpenSans': 'Open Sans',
   'LibreBaskerville': 'Libre Baskerville',
+  'Gelasio': 'Georgia',
+  'Cousine': 'Courier New',
+  'Roboto': 'Roboto',
+  'NotoSans': 'Noto Sans',
+  'NotoSerif': 'Noto Serif',
+  'SourceSans3': 'Source Sans 3',
+  'SourceSerif4': 'Source Serif 4',
+  'FiraSans': 'Fira Sans',
+  'LibreFranklin': 'Libre Franklin',
+  'Poppins': 'Poppins',
+  'Raleway': 'Raleway',
+  'Nunito': 'Nunito',
+  'PTSerif': 'PT Serif',
+  'Merriweather': 'Merriweather',
+  'CrimsonPro': 'Crimson Pro',
+  'LibreBodoni': 'Libre Bodoni',
+  'Cinzel': 'Cinzel',
+  'DancingScript': 'Dancing Script',
+  'ComicNeue': 'Comic Neue',
+  'Anton': 'Anton',
 };
 
 String _esc(String s) => s
@@ -332,7 +353,7 @@ class DocxExporter {
   // ---------------------------------------------------------------- texte
 
   String _rpr(CharStyle st) {
-    final font = _wordFonts[st.font] ?? 'Calibri';
+    final font = kWordFontNames[st.font] ?? 'Calibri';
     return '<w:rPr><w:rFonts w:ascii="$font" w:hAnsi="$font" w:eastAsia="$font" w:cs="$font"/>'
         '${st.bold ? '<w:b/><w:bCs/>' : ''}${st.italic ? '<w:i/><w:iCs/>' : ''}'
         '${st.strike ? '<w:strike/>' : ''}'

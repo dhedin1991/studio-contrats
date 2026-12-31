@@ -137,3 +137,203 @@ flutter:
         - asset: assets/fonts/LibreBaskerville-BoldItalic.ttf
           weight: 700
           style: italic
+    - family: Gelasio
+      fonts:
+        - asset: assets/fonts/Gelasio-Regular.ttf
+        - asset: assets/fonts/Gelasio-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Gelasio-Italic.ttf
+          style: italic
+        - asset: assets/fonts/Gelasio-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: Cousine
+      fonts:
+        - asset: assets/fonts/Cousine-Regular.ttf
+        - asset: assets/fonts/Cousine-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Cousine-Italic.ttf
+          style: italic
+        - asset: assets/fonts/Cousine-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: Roboto
+      fonts:
+        - asset: assets/fonts/Roboto-Regular.ttf
+        - asset: assets/fonts/Roboto-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Roboto-Italic.ttf
+          style: italic
+        - asset: assets/fonts/Roboto-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: NotoSans
+      fonts:
+        - asset: assets/fonts/NotoSans-Regular.ttf
+        - asset: assets/fonts/NotoSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/NotoSans-Italic.ttf
+          style: italic
+        - asset: assets/fonts/NotoSans-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: NotoSerif
+      fonts:
+        - asset: assets/fonts/NotoSerif-Regular.ttf
+        - asset: assets/fonts/NotoSerif-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/NotoSerif-Italic.ttf
+          style: italic
+        - asset: assets/fonts/NotoSerif-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: SourceSans3
+      fonts:
+        - asset: assets/fonts/SourceSans3-Regular.ttf
+        - asset: assets/fonts/SourceSans3-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/SourceSans3-Italic.ttf
+          style: italic
+        - asset: assets/fonts/SourceSans3-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: SourceSerif4
+      fonts:
+        - asset: assets/fonts/SourceSerif4-Regular.ttf
+        - asset: assets/fonts/SourceSerif4-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/SourceSerif4-Italic.ttf
+          style: italic
+        - asset: assets/fonts/SourceSerif4-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: FiraSans
+      fonts:
+        - asset: assets/fonts/FiraSans-Regular.ttf
+        - asset: assets/fonts/FiraSans-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/FiraSans-Italic.ttf
+          style: italic
+        - asset: assets/fonts/FiraSans-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: LibreFranklin
+      fonts:
+        - asset: assets/fonts/LibreFranklin-Regular.ttf
+        - asset: assets/fonts/LibreFranklin-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/LibreFranklin-Italic.ttf
+          style: italic
+        - asset: assets/fonts/LibreFranklin-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: Poppins
+      fonts:
+        - asset: assets/fonts/Poppins-Regular.ttf
+        - asset: assets/fonts/Poppins-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Poppins-Italic.ttf
+          style: italic
+        - asset: assets/fonts/Poppins-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: Raleway
+      fonts:
+        - asset: assets/fonts/Raleway-Regular.ttf
+        - asset: assets/fonts/Raleway-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Raleway-Italic.ttf
+          style: italic
+        - asset: assets/fonts/Raleway-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: Nunito
+      fonts:
+        - asset: assets/fonts/Nunito-Regular.ttf
+        - asset: assets/fonts/Nunito-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Nunito-Italic.ttf
+          style: italic
+        - asset: assets/fonts/Nunito-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: PTSerif
+      fonts:
+        - asset: assets/fonts/PTSerif-Regular.ttf
+        - asset: assets/fonts/PTSerif-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/PTSerif-Italic.ttf
+          style: italic
+        - asset: assets/fonts/PTSerif-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: Merriweather
+      fonts:
+        - asset: assets/fonts/Merriweather-Regular.ttf
+        - asset: assets/fonts/Merriweather-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Merriweather-Italic.ttf
+          style: italic
+        - asset: assets/fonts/Merriweather-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: CrimsonPro
+      fonts:
+        - asset: assets/fonts/CrimsonPro-Regular.ttf
+        - asset: assets/fonts/CrimsonPro-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/CrimsonPro-Italic.ttf
+          style: italic
+        - asset: assets/fonts/CrimsonPro-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: LibreBodoni
+      fonts:
+        - asset: assets/fonts/LibreBodoni-Regular.ttf
+        - asset: assets/fonts/LibreBodoni-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/LibreBodoni-Italic.ttf
+          style: italic
+        - asset: assets/fonts/LibreBodoni-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: Cinzel
+      fonts:
+        - asset: assets/fonts/Cinzel-Regular.ttf
+        - asset: assets/fonts/Cinzel-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Cinzel-Italic.ttf
+          style: italic
+        - asset: assets/fonts/Cinzel-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: DancingScript
+      fonts:
+        - asset: assets/fonts/DancingScript-Regular.ttf
+        - asset: assets/fonts/DancingScript-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/DancingScript-Italic.ttf
+          style: italic
+        - asset: assets/fonts/DancingScript-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: ComicNeue
+      fonts:
+        - asset: assets/fonts/ComicNeue-Regular.ttf
+        - asset: assets/fonts/ComicNeue-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/ComicNeue-Italic.ttf
+          style: italic
+        - asset: assets/fonts/ComicNeue-BoldItalic.ttf
+          weight: 700
+          style: italic
+    - family: Anton
+      fonts:
+        - asset: assets/fonts/Anton-Regular.ttf
+        - asset: assets/fonts/Anton-Bold.ttf
+          weight: 700
+        - asset: assets/fonts/Anton-Italic.ttf
+          style: italic
+        - asset: assets/fonts/Anton-BoldItalic.ttf
+          weight: 700
+          style: italic

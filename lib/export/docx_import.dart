@@ -58,6 +58,26 @@ class ImportException implements Exception {
 
 String _font(String? name) {
   final n = (name ?? '').toLowerCase();
+  if (n.contains('georgia')) return 'Gelasio';
+  if (n.contains('courier') || n.contains('consolas') || n.contains('lucida console') || n.contains('mono')) return 'Cousine';
+  if (n.contains('century gothic') || n.contains('avant garde')) return 'Poppins';
+  if (n.contains('comic')) return 'ComicNeue';
+  if (n.contains('impact')) return 'Anton';
+  if (n.contains('bodoni')) return 'LibreBodoni';
+  if (n.contains('franklin')) return 'LibreFranklin';
+  if (n.contains('trebuchet')) return 'FiraSans';
+  if (n.contains('trajan') || n.contains('copperplate')) return 'Cinzel';
+  if (n.contains('brush') || n.contains('script') || n.contains('handwriting') || n.contains('lucida calligraphy')) return 'DancingScript';
+  if (n.contains('roboto')) return 'Roboto';
+  if (n.contains('noto sans')) return 'NotoSans';
+  if (n.contains('noto serif')) return 'NotoSerif';
+  if (n.contains('source sans')) return 'SourceSans3';
+  if (n.contains('source serif')) return 'SourceSerif4';
+  if (n.contains('raleway')) return 'Raleway';
+  if (n.contains('nunito')) return 'Nunito';
+  if (n.contains('pt serif')) return 'PTSerif';
+  if (n.contains('merriweather')) return 'Merriweather';
+  if (n.contains('crimson')) return 'CrimsonPro';
   if (n.contains('garamond')) return 'EBGaramond';
   if (n.trim().startsWith('lora')) return 'Lora';
   if (n.contains('playfair')) return 'PlayfairDisplay';
@@ -66,7 +86,7 @@ String _font(String? name) {
   if (n.contains('baskerville')) return 'LibreBaskerville';
   if (n.contains('times') || n.contains('serif') && !n.contains('sans')) return 'LiberationSerif';
   if (n.contains('arial') || n.contains('helvetica') || n.contains('verdana') || n.contains('tahoma')) return 'LiberationSans';
-  if (n.contains('cambria') || n.contains('georgia') || n.contains('palatino') || n.contains('book')) return 'Caladea';
+  if (n.contains('cambria') || n.contains('palatino') || n.contains('book')) return 'Caladea';
   return kDefaultFont;
 }
 

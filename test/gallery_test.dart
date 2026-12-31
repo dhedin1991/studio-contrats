@@ -42,6 +42,26 @@ Future<void> loadFonts() async {
     'Montserrat': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
     'OpenSans': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
     'LibreBaskerville': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'Gelasio': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'Cousine': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'Roboto': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'NotoSans': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'NotoSerif': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'SourceSans3': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'SourceSerif4': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'FiraSans': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'LibreFranklin': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'Poppins': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'Raleway': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'Nunito': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'PTSerif': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'Merriweather': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'CrimsonPro': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'LibreBodoni': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'Cinzel': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'DancingScript': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'ComicNeue': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
+    'Anton': ['Regular', 'Bold', 'Italic', 'BoldItalic'],
   };
   for (final e in files.entries) {
     final loader = FontLoader(e.key);
@@ -122,8 +142,10 @@ void main() {
           ]),
         ],
       ]);
-      final png = await renderPagePng(paginate(m), m, const {}, 0, scale: 1.2);
-      dumpFile('polices.png', png);
+      final lay = paginate(m);
+      for (var pg = 0; pg < lay.pageCount; pg++) {
+        dumpFile('polices_${pg + 1}.png', await renderPagePng(lay, m, const {}, pg, scale: 1.0));
+      }
     });
   });
 
